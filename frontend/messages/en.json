@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "DigitAlem Quantum",
+    "description": "An educational platform for quantum computing with SpinQ devices"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "skip": "Skip to content",
+    "disciplines": "Courses",
+    "labs": "Labs",
+    "composer": "Circuit composer",
+    "glossary": "Glossary",
+    "library": "Library",
+    "login": "Sign in"
+  },
+  "home": {
+    "label": "Educational platform · KazNU",
+    "title": "Quantum computing: from theory to a real qubit",
+    "lead": "A practical course for students and lecturers of an IT faculty: theory, an in-browser simulator and lab work on SpinQ devices."
+  },
+  "footer": {
+    "rights": "© 2026 DigitAlem LLP"
+  }
+}

@@ -1,0 +1,150 @@
+"""Критерии приёмки ТЗ БД, раздел 10, п. 2: ограничения работают на уровне базы."""
+
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+
+async def _insert(db: AsyncConnection, sql: str, **params: object) -> uuid.UUID:
+    row = (await db.execute(text(sql + " RETURNING id"), params)).one()
+    return row[0]  # type: ignore[no-any-return]
+
+
+async def _user(db: AsyncConnection, email: str = "s@kaznu.kz") -> uuid.UUID:
+    return await _insert(
+        db,
+        "INSERT INTO users (id, email, password_hash, full_name) "
+        "VALUES (gen_random_uuid(), :e, 'x', 'Тест')",
+        e=email,
+    )
+
+
+async def _lesson(db: AsyncConnection) -> uuid.UUID:
+    d = await _insert(
+        db,
+        "INSERT INTO disciplines (id, code, slug) VALUES (gen_random_uuid(), 'TEST 1', 'test-1')",
+    )
+    m = await _insert(
+        db, "INSERT INTO modules (id, discipline_id, number) VALUES (gen_random_uuid(), :d, 1)",
+        d=d,
+    )
+    return await _insert(
+        db,
+        "INSERT INTO lessons (id, module_id, discipline_id, number, slug) "
+        "VALUES (gen_random_uuid(), :m, :d, 1, 'l1')",
+        m=m,
+        d=d,
+    )
+
+
+async def _expect_violation(db: AsyncConnection, sql: str, **params: object) -> None:
+    """Выполняет запрос в точке сохранения и ждёт ошибку ограничения."""
+    nested = await db.begin_nested()
+    with pytest.raises((IntegrityError, DBAPIError)):
+        await db.execute(text(sql), params)
+    await nested.rollback()
+
+
+async def test_email_unique_case_insensitive(db: AsyncConnection) -> None:
+    await _user(db, "ConstraintTest@KazNU.kz")
+    await _expect_violation(
+        db,
+        "INSERT INTO users (id, email, password_hash, full_name) "
+        "VALUES (gen_random_uuid(), 'constrainttest@kaznu.kz', 'x', 'Дубль')",
+    )
+
+
+async def test_device_slots_cannot_overlap(db: AsyncConnection) -> None:
+    dev = await _insert(
+        db,
+        "INSERT INTO devices (id, name, model, qubits) "
+        "VALUES (gen_random_uuid(), 'SpinQ constraint test', 'Gemini Mini', 2)",
+    )
+    slot = (
+        "INSERT INTO device_slots (id, device_id, starts_at, ends_at) "
+        "VALUES (gen_random_uuid(), :d, :s, :e)"
+    )
+    t0 = datetime(2026, 11, 20, 10, 0, tzinfo=timezone(timedelta(hours=5)))
+    h = timedelta(hours=1)
+    await db.execute(text(slot), {"d": dev, "s": t0, "e": t0 + h})
+    await _expect_violation(db, slot, d=dev, s=t0 + h / 2, e=t0 + h * 1.5)
+    # Соседний слот без пересечения разрешён.
+    await db.execute(text(slot), {"d": dev, "s": t0 + h, "e": t0 + 2 * h})
+
+
+async def test_question_has_one_correct_option(db: AsyncConnection) -> None:
+    lesson = await _lesson(db)
+    quiz = await _insert(
+        db, "INSERT INTO quizzes (id, lesson_id) VALUES (gen_random_uuid(), :l)", l=lesson
+    )
+    q = await _insert(
+        db,
+        "INSERT INTO quiz_questions (id, quiz_id, position) VALUES (gen_random_uuid(), :q, 1)",
+        q=quiz,
+    )
+    opt = (
+        "INSERT INTO quiz_options (id, question_id, position, is_correct) "
+        "VALUES (gen_random_uuid(), :q, :p, :c)"
+    )
+    await db.execute(text(opt), {"q": q, "p": 1, "c": True})
+    await db.execute(text(opt), {"q": q, "p": 2, "c": False})
+    await _expect_violation(db, opt, q=q, p=3, c=True)
+
+
+@pytest.mark.parametrize(
+    ("block_type", "extra"),
+    [
+        ("formula", ""),  # формула без TeX
+        ("figure", ""),  # рисунок без файла и alt
+        ("callout", ", text"),  # callout без вида
+        ("heading", ", text"),  # заголовок без уровня и anchor
+    ],
+)
+async def test_block_requires_fields_of_its_type(
+    db: AsyncConnection, block_type: str, extra: str
+) -> None:
+    lesson = await _lesson(db)
+    cols = "id, lesson_id, locale, position, type" + extra
+    vals = "gen_random_uuid(), :l, 'ru', 1, :t" + (", 'текст'" if extra else "")
+    await _expect_violation(
+        db, f"INSERT INTO lesson_blocks ({cols}) VALUES ({vals})", l=lesson, t=block_type
+    )
+
+
+async def test_used_file_and_term_cannot_be_deleted(db: AsyncConnection) -> None:
+    lesson = await _lesson(db)
+    f = await _insert(
+        db,
+        "INSERT INTO files (id, bucket, object_key, filename, mime_type, size_bytes) "
+        "VALUES (gen_random_uuid(), 'quantum', 'a/b.png', 'b.png', 'image/png', 10)",
+    )
+    await db.execute(
+        text(
+            "INSERT INTO lesson_blocks (id, lesson_id, locale, position, type, file_id, alt) "
+            "VALUES (gen_random_uuid(), :l, 'ru', 1, 'figure', :f, 'Сфера Блоха')"
+        ),
+        {"l": lesson, "f": f},
+    )
+    await _expect_violation(db, "DELETE FROM files WHERE id = :f", f=f)
+
+    term = await _insert(
+        db, "INSERT INTO terms (id, slug) VALUES (gen_random_uuid(), 'test-term-qubit')"
+    )
+    await db.execute(
+        text("INSERT INTO lesson_terms (lesson_id, term_id) VALUES (:l, :t)"),
+        {"l": lesson, "t": term},
+    )
+    await _expect_violation(db, "DELETE FROM terms WHERE id = :t", t=term)
+
+
+async def test_translation_locale_is_checked(db: AsyncConnection) -> None:
+    lesson = await _lesson(db)
+    await _expect_violation(
+        db,
+        "INSERT INTO lesson_translations (lesson_id, locale, title) VALUES (:l, 'de', 'X')",
+        l=lesson,
+    )

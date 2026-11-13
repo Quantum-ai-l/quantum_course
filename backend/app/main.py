@@ -1,0 +1,34 @@
+import uuid
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import health
+from app.core.config import get_settings
+
+settings = get_settings()
+
+app = FastAPI(title="DigitAlem Quantum API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """Каждый ответ содержит X-Request-ID (тот же id попадёт в логи)."""
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    response: Response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+app.include_router(health.router)  # /health и /ready без префикса, для проверок контейнеров
+app.include_router(health.router, prefix="/api/v1")
