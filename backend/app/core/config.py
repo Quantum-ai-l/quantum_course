@@ -40,7 +40,15 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    @property
+    def allowed_domains(self) -> set[str]:
+        return {d.strip().lower() for d in self.allowed_email_domains.split(",") if d.strip()}
+
+    @property
+    def is_local(self) -> bool:
+        return self.app_env in {"local", "test"}
+
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]
+    return Settings()

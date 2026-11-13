@@ -11,7 +11,13 @@
     "composer": "Circuit composer",
     "glossary": "Glossary",
     "library": "Library",
-    "login": "Sign in"
+    "login": "Sign in",
+    "logout": "Sign out",
+    "role": {
+      "student": "Student",
+      "teacher": "Lecturer",
+      "admin": "Administrator"
+    }
   },
   "home": {
     "label": "Educational platform · KazNU",
@@ -20,5 +26,66 @@
   },
   "footer": {
     "rights": "© 2026 DigitAlem LLP"
+  },
+  "auth": {
+    "tagline": "A platform for quantum education",
+    "footnote": "Al-Farabi KazNU · SpinQ laboratory",
+    "tabsLabel": "Sign in or sign up",
+    "tabLogin": "Sign in",
+    "tabRegister": "Sign up",
+    "email": "University email",
+    "emailHint": "An address on kaznu.kz or live.kaznu.kz",
+    "password": "Password",
+    "passwordHint": "At least 10 characters",
+    "passwordConfirm": "Repeat password",
+    "newPassword": "New password",
+    "fullName": "Full name",
+    "forgot": "Forgot password?",
+    "submitLogin": "Sign in",
+    "submitRegister": "Sign up",
+    "roleNote": "After signing up you get the student role. The lecturer role is assigned by an administrator.",
+    "checkEmailTitle": "Check your email",
+    "checkEmailText": "We sent a link to {email}. Open it to confirm your email. The link is valid for 24 hours.",
+    "toLogin": "← Back to sign in",
+    "toRegister": "Sign up again",
+    "forgotTitle": "Reset password",
+    "forgotText": "Enter the email you signed up with. We will send you a link to change your password.",
+    "forgotSubmit": "Send link",
+    "forgotDone": "If this email is registered, the message has been sent. The link is valid for 1 hour.",
+    "resetTitle": "New password",
+    "resetSubmit": "Save password",
+    "resetDone": "Password changed. Sign in with your new password.",
+    "verifyTitle": "Email confirmation",
+    "verifyPending": "Checking the link…",
+    "verifyDone": "Your email is confirmed. You can sign in now.",
+    "v": {
+      "email": "Enter a valid email address",
+      "required": "This field is required",
+      "fullName": "Enter your first and last name",
+      "passwordMin": "The password must be at least 10 characters",
+      "passwordMatch": "Passwords do not match"
+    }
+  },
+  "errors": {
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "NETWORK_ERROR": "Cannot reach the server. Check your internet connection.",
+    "SERVER_ERROR": "Server error. Please try later.",
+    "VALIDATION_ERROR": "Please check the fields.",
+    "INVALID_CREDENTIALS": "Wrong email or password.",
+    "EMAIL_NOT_VERIFIED": "Your email is not confirmed. Open the link from the email.",
+    "USER_BLOCKED": "The account is blocked. Contact the administrator.",
+    "TOO_MANY_ATTEMPTS": "Too many sign-in attempts. Try again in 15 minutes.",
+    "EMAIL_TAKEN": "This email is already registered.",
+    "EMAIL_DOMAIN_NOT_ALLOWED": "A university email is required (kaznu.kz or live.kaznu.kz).",
+    "PASSWORD_TOO_SHORT": "The password must be at least 10 characters.",
+    "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
+    "TOKEN_INVALID": "The link is invalid or expired.",
+    "NOT_AUTHENTICATED": "Please sign in.",
+    "TOKEN_EXPIRED": "Your session has expired. Sign in again.",
+    "TOKEN_REUSED": "Your session was ended for security reasons. Sign in again.",
+    "SESSION_EXPIRED": "Your session has expired. Sign in again.",
+    "FORBIDDEN": "Not enough rights.",
+    "NOT_FOUND": "Not found.",
+    "WRONG_PASSWORD": "The current password is wrong."
   }
 }

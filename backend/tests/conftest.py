@@ -10,6 +10,8 @@ os.environ.setdefault("S3_ENDPOINT", "http://localhost:8333")
 os.environ.setdefault("S3_ACCESS_KEY", "k")
 os.environ.setdefault("S3_SECRET_KEY", "s")
 os.environ.setdefault("JWT_SECRET", "test")
+# свой цикл событий у каждого теста — без пула соединений
+os.environ["DB_NULLPOOL"] = "1"
 
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine  # noqa: E402
 

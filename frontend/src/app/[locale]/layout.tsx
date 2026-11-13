@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { AuthProvider } from "@/lib/auth";
 import "../globals.css";
 
 // next/font требует литералы прямо в вызове.
@@ -56,11 +55,7 @@ export default async function LocaleLayout({
     <html lang={locale} className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body className="flex min-h-screen flex-col">
         <NextIntlClientProvider messages={messages}>
-          <Header />
-          <main id="content" className="flex-1">
-            {children}
-          </main>
-          <Footer />
+          <AuthProvider>{children}</AuthProvider>
         </NextIntlClientProvider>
       </body>
     </html>

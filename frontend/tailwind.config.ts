@@ -27,6 +27,7 @@ const config: Config = {
       2: "8px",
       4: "16px",
       6: "24px",
+      11: "44px", // высота кнопок и полей (ТЗ, 4.1)
       12: "48px",
       15: "60px",
       24: "96px",
@@ -56,7 +57,8 @@ const config: Config = {
       h1: ["48px", { lineHeight: "56px" }],
     },
     extend: {
-      maxWidth: { page: "1200px", lesson: "720px" },
+      // ширины колонок по сетке golden canon (ТЗ, 4.1)
+      maxWidth: { page: "1200px", lesson: "720px", 60: "240px", 90: "360px", 120: "480px" },
       transitionDuration: { DEFAULT: "150ms" },
     },
   },

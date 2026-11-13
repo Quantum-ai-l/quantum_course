@@ -3,8 +3,9 @@ import uuid
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health
+from app.api.v1 import auth, health, me
 from app.core.config import get_settings
+from app.core.errors import install_error_handlers
 
 settings = get_settings()
 
@@ -16,7 +17,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Request-ID", "Retry-After"],
 )
+install_error_handlers(app)
 
 
 @app.middleware("http")
@@ -31,4 +34,7 @@ async def request_id_middleware(request: Request, call_next):  # type: ignore[no
 
 
 app.include_router(health.router)  # /health и /ready без префикса, для проверок контейнеров
-app.include_router(health.router, prefix="/api/v1")
+api_prefix = "/api/v1"
+app.include_router(health.router, prefix=api_prefix)
+app.include_router(auth.router, prefix=api_prefix)
+app.include_router(me.router, prefix=api_prefix)

@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { UserMenu } from "./UserMenu";
 
 const NAV = [
   { href: "/disciplines", key: "disciplines" },
@@ -35,12 +36,7 @@ export function Header() {
           </nav>
           <div className="flex items-center gap-4">
             <LanguageSwitch />
-            <Link
-              href="/login"
-              className="inline-flex h-[44px] items-center rounded border border-ink px-4 text-ink"
-            >
-              {t("login")}
-            </Link>
+            <UserMenu />
           </div>
         </div>
       </header>
