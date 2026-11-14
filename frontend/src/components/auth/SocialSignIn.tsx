@@ -17,7 +17,7 @@ const NAMES: Record<SocialProvider, string> = {
 function Logo({ provider }: { provider: SocialProvider }) {
   if (provider === "microsoft") {
     return (
-      <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true" fill="currentColor">
+      <svg viewBox="0 0 20 20" width={20} height={20} className="shrink-0" aria-hidden="true" fill="currentColor">
         <rect x="1" y="1" width="8.5" height="8.5" />
         <rect x="10.5" y="1" width="8.5" height="8.5" />
         <rect x="1" y="10.5" width="8.5" height="8.5" />
@@ -27,7 +27,7 @@ function Logo({ provider }: { provider: SocialProvider }) {
   }
   const icon = { google: siGoogle, apple: siApple, github: siGithub }[provider];
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" fill="currentColor">
+    <svg viewBox="0 0 24 24" width={20} height={20} className="shrink-0" aria-hidden="true" fill="currentColor">
       <path d={icon.path} />
     </svg>
   );
