@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 48. Не редактировать вручную.
+Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 50. Не редактировать вручную.
 
 ```mermaid
 erDiagram
@@ -14,23 +14,46 @@ erDiagram
         uuid id PK
         datetime created_at
     }
-    auth_sessions {
+    auth_accounts {
         uuid user_id FK
-        text token_hash
-        text user_agent
-        inet ip
+        text provider_id
+        text account_id
+        text password
+        text access_token
+        text refresh_token
+        text id_token
+        datetime access_token_expires_at
+        datetime refresh_token_expires_at
+        text scope
+        uuid id PK
+        datetime updated_at
+        datetime created_at
+    }
+    auth_jwks {
+        text public_key
+        text private_key
         datetime expires_at
-        datetime revoked_at
+        text alg
+        text crv
         uuid id PK
         datetime created_at
     }
-    auth_tokens {
+    auth_sessions {
         uuid user_id FK
-        varchar purpose
-        text token_hash
+        text token
         datetime expires_at
-        datetime used_at
+        text ip_address
+        text user_agent
         uuid id PK
+        datetime updated_at
+        datetime created_at
+    }
+    auth_verifications {
+        text identifier
+        text value
+        datetime expires_at
+        uuid id PK
+        datetime updated_at
         datetime created_at
     }
     certificates {
@@ -194,8 +217,11 @@ erDiagram
         smallint points
     }
     lab_submissions {
-        uuid assignment_id FK
+        uuid lab_id FK
         uuid user_id FK
+        uuid assignment_id FK
+        smallint current_step
+        numeric circuit_fidelity
         uuid circuit_id FK
         uuid simulation_job_id FK
         uuid device_run_id FK
@@ -203,6 +229,7 @@ erDiagram
         numeric tvd
         uuid report_file_id FK
         varchar status
+        datetime accepted_at
         smallint total_score
         text teacher_comment
         uuid grader_id FK
@@ -223,7 +250,11 @@ erDiagram
         uuid lesson_id FK
         smallint number
         uuid template_circuit_id FK
+        uuid reference_circuit_id FK
+        boolean requires_device
         smallint min_qubits
+        numeric min_fidelity
+        uuid demo_device_run_id FK
         smallint max_score
         varchar status
         uuid id PK
@@ -375,6 +406,7 @@ erDiagram
     }
     quizzes {
         uuid lesson_id FK
+        uuid lab_id FK
         numeric pass_ratio
         boolean is_final
         uuid id PK
@@ -408,21 +440,20 @@ erDiagram
     }
     users {
         citext email
-        text password_hash
+        boolean email_verified
         text full_name
+        text image_url
         varchar role
-        varchar status
         text locale
-        datetime email_verified_at
-        datetime last_login_at
+        boolean lab_access
+        datetime banned_at
         uuid id PK
         datetime updated_at
         datetime created_at
-        datetime deleted_at
     }
     users |o--o{ audit_log : actor_id
+    users ||--o{ auth_accounts : user_id
     users ||--o{ auth_sessions : user_id
-    users ||--o{ auth_tokens : user_id
     disciplines ||--o{ certificates : discipline_id
     files |o--o{ certificates : file_id
     users ||--o{ certificates : user_id
@@ -459,16 +490,19 @@ erDiagram
     labs ||--o{ lab_questions : lab_id
     lab_criteria ||--o{ lab_scores : criterion_id
     lab_submissions ||--o{ lab_scores : submission_id
-    lab_assignments ||--o{ lab_submissions : assignment_id
+    lab_assignments |o--o{ lab_submissions : assignment_id
     circuits |o--o{ lab_submissions : circuit_id
     device_runs |o--o{ lab_submissions : device_run_id
     users |o--o{ lab_submissions : grader_id
+    labs ||--o{ lab_submissions : lab_id
     files |o--o{ lab_submissions : report_file_id
     simulation_jobs |o--o{ lab_submissions : simulation_job_id
     users ||--o{ lab_submissions : user_id
     labs ||--o{ lab_translations : lab_id
+    device_runs |o--o{ labs : demo_device_run_id
     disciplines ||--o{ labs : discipline_id
     lessons |o--o{ labs : lesson_id
+    circuits ||--o{ labs : reference_circuit_id
     circuits |o--o{ labs : template_circuit_id
     learning_outcomes ||--o{ learning_outcome_translations : outcome_id
     disciplines ||--o{ learning_outcomes : discipline_id
@@ -498,7 +532,8 @@ erDiagram
     quiz_questions ||--o{ quiz_options : question_id
     quiz_questions ||--o{ quiz_question_translations : question_id
     quizzes ||--o{ quiz_questions : quiz_id
-    lessons ||--o{ quizzes : lesson_id
+    labs |o--o{ quizzes : lab_id
+    lessons |o--o{ quizzes : lesson_id
     circuits |o--o{ simulation_jobs : circuit_id
     users ||--o{ simulation_jobs : user_id
     terms ||--o{ term_translations : term_id

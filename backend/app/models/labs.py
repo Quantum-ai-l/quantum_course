@@ -69,7 +69,15 @@ class DeviceSlot(UUIDPk, CreatedAt, Base):
 
 class Lab(UUIDPk, Base):
     __tablename__ = "labs"
-    __table_args__ = (sa.UniqueConstraint("discipline_id", "number"),)
+    __table_args__ = (
+        sa.UniqueConstraint("discipline_id", "number"),
+        sa.CheckConstraint("min_fidelity BETWEEN 0 AND 1", name="min_fidelity_range"),
+        # у лабораторной на симуляторе нет параметров устройства
+        sa.CheckConstraint(
+            "requires_device OR (min_fidelity IS NULL AND demo_device_run_id IS NULL)",
+            name="device_params",
+        ),
+    )
 
     discipline_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), fk("disciplines.id", "CASCADE"), nullable=False
@@ -81,8 +89,28 @@ class Lab(UUIDPk, Base):
     template_circuit_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), fk("circuits.id", "SET NULL"), index=True
     )
+    # Эталон: с ним сравнивается схема пользователя (автопроверка). Наружу не отдаётся.
+    reference_circuit_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("circuits.id", "RESTRICT"), nullable=False, index=True
+    )
+    requires_device: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default="true"
+    )
     min_qubits: Mapped[int | None] = mapped_column(sa.SmallInteger)
-    max_score: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    min_fidelity: Mapped[Decimal | None] = mapped_column(sa.Numeric(3, 2))
+    # Запуск на настоящем SpinQ, записанный администратором, — для пользователей
+    # без доступа в лабораторию. use_alter: device_runs создаётся позже labs.
+    demo_device_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        fk(
+            "device_runs.id",
+            "SET NULL",
+            use_alter=True,
+            name="fk_labs_demo_device_run_id_device_runs",
+        ),
+        index=True,
+    )
+    max_score: Mapped[int | None] = mapped_column(sa.SmallInteger)  # v2: ручная проверка
     status: Mapped[PublishStatus] = mapped_column(
         pg_enum(PublishStatus, "publish_status"),
         nullable=False,
@@ -193,20 +221,30 @@ class DeviceRun(UUIDPk, CreatedAt, Base):
 
 
 class LabSubmission(UUIDPk, Base):
+    """Работа пользователя по лабораторной; засчитывается автопроверкой."""
+
     __tablename__ = "lab_submissions"
     __table_args__ = (
-        sa.UniqueConstraint("assignment_id", "user_id"),
+        sa.UniqueConstraint("lab_id", "user_id"),
+        sa.CheckConstraint("current_step BETWEEN 1 AND 6", name="current_step_range"),
+        sa.CheckConstraint("circuit_fidelity BETWEEN 0 AND 1", name="circuit_fidelity_range"),
         sa.CheckConstraint("fidelity BETWEEN 0 AND 1", name="fidelity_range"),
         sa.CheckConstraint("tvd BETWEEN 0 AND 1", name="tvd_range"),
-        sa.Index("ix_lab_submissions_queue", "status", "submitted_at"),
+        sa.Index("ix_lab_submissions_user_recent", "user_id", sa.text("updated_at DESC")),
     )
 
-    assignment_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), fk("lab_assignments.id", "CASCADE"), nullable=False
+    lab_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("labs.id", "CASCADE"), nullable=False
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), fk("users.id", "CASCADE"), nullable=False, index=True
     )
+    # v2: работа по назначению группы
+    assignment_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("lab_assignments.id", "SET NULL"), index=True
+    )
+    current_step: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, server_default="1")
+    circuit_fidelity: Mapped[Decimal | None] = mapped_column(sa.Numeric(5, 4))
     circuit_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), fk("circuits.id", "SET NULL"), index=True
     )
@@ -226,6 +264,8 @@ class LabSubmission(UUIDPk, Base):
         nullable=False,
         server_default=SubmissionStatus.draft.value,
     )
+    accepted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    # v2: ручная проверка преподавателем
     total_score: Mapped[int | None] = mapped_column(sa.SmallInteger)
     teacher_comment: Mapped[str | None] = mapped_column(sa.Text)
     grader_id: Mapped[uuid.UUID | None] = mapped_column(

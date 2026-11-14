@@ -1,22 +1,12 @@
 /**
- * API-клиент.
- * - access-токен хранится только в памяти (ТЗ фронтенда, раздел 6);
- * - refresh-токен лежит в HttpOnly-cookie, браузер отправляет его сам;
- * - на 401 клиент один раз вызывает /auth/refresh (одновременные запросы ждут
- *   один и тот же refresh) и повторяет запрос.
+ * API-клиент FastAPI (ТЗ фронтенда, раздел 6).
+ * - JWT (15 минут) выдаёт Better Auth: authClient.token(); храним только в памяти;
+ * - одновременные запросы ждут одно и то же получение токена;
+ * - на 401 токен один раз получаем заново и повторяем запрос.
  */
+import { authClient } from "./auth-client";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
-
-export type User = {
-  id: string;
-  email: string;
-  full_name: string;
-  role: "student" | "teacher" | "admin";
-  locale: "kk" | "ru" | "en";
-};
-
-export type TokenResponse = { access_token: string; expires_in: number; user: User };
 
 export type FieldError = { field: string; code: string; message?: string };
 
@@ -30,16 +20,41 @@ export class ApiError extends Error {
   }
 }
 
-let accessToken: string | null = null;
-let refreshing: Promise<TokenResponse | null> | null = null;
-let onAuthLost: (() => void) | null = null;
+let cached: { token: string; exp: number } | null = null;
+let pending: Promise<string | null> | null = null;
 
-export function setAccessToken(token: string | null) {
-  accessToken = token;
+/** Срок действия из полезной нагрузки JWT (секунды). Подпись проверяет сервер. */
+function expOf(token: string): number {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return Number(JSON.parse(atob(payload)).exp) || 0;
+  } catch {
+    return 0;
+  }
 }
 
-export function setOnAuthLost(fn: (() => void) | null) {
-  onAuthLost = fn;
+/** JWT для API; null — пользователь не вошёл. */
+async function getToken(force = false): Promise<string | null> {
+  const now = Date.now() / 1000;
+  if (!force && cached && cached.exp - 30 > now) return cached.token;
+  pending ??= (async () => {
+    try {
+      const { data } = await authClient.token();
+      cached = data?.token ? { token: data.token, exp: expOf(data.token) } : null;
+      return cached?.token ?? null;
+    } catch {
+      cached = null;
+      return null;
+    } finally {
+      pending = null;
+    }
+  })();
+  return pending;
+}
+
+/** Сбросить токен — после выхода или смены пользователя. */
+export function clearApiToken() {
+  cached = null;
 }
 
 async function parseError(res: Response): Promise<ApiError> {
@@ -51,48 +66,28 @@ async function parseError(res: Response): Promise<ApiError> {
   }
 }
 
-/** Обновить пару токенов. Возвращает null, если сессии нет. */
-export function refreshSession(): Promise<TokenResponse | null> {
-  refreshing ??= (async () => {
+type Options = { method?: string; body?: unknown; auth?: boolean };
+
+export async function api<T>(path: string, { method = "GET", body, auth = true }: Options = {}): Promise<T> {
+  const send = async (token: string | null) => {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers.Authorization = `Bearer ${token}`;
     try {
-      const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include" });
-      if (!res.ok) return null;
-      const data = (await res.json()) as TokenResponse;
-      accessToken = data.access_token;
-      return data;
+      return await fetch(`${API_URL}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
     } catch {
-      return null;
-    } finally {
-      refreshing = null;
+      throw new ApiError(0, "NETWORK_ERROR");
     }
-  })();
-  return refreshing;
-}
+  };
 
-type Options = { method?: string; body?: unknown; retry?: boolean };
-
-export async function api<T>(path: string, { method = "GET", body, retry = true }: Options = {}): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      credentials: "include",
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(0, "NETWORK_ERROR");
-  }
-
-  if (res.status === 401 && retry && accessToken) {
-    const fresh = await refreshSession();
-    if (fresh) return api<T>(path, { method, body, retry: false });
-    accessToken = null;
-    onAuthLost?.();
+  const token = auth ? await getToken() : null;
+  let res = await send(token);
+  if (res.status === 401 && token) {
+    res = await send(await getToken(true));
   }
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;

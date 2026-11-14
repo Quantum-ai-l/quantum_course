@@ -1,4 +1,8 @@
-"""Зависимости API: текущий пользователь и проверка роли."""
+"""Зависимости API: текущий пользователь и проверка роли.
+
+Токен выпускает Better Auth; роль и блокировка читаются из базы, а не из токена,
+поэтому смена роли и блокировка действуют сразу (ТЗ бэкенда, раздел 4.3).
+"""
 
 import uuid
 from collections.abc import Callable, Coroutine
@@ -8,10 +12,10 @@ import jwt
 from fastapi import Depends, Request
 
 from app.core.errors import AppError
-from app.core.security import decode_access_token
+from app.core.security import JWKSUnavailable, decode_access_token
 from app.db.session import SessionDep
 from app.models import User
-from app.models.common import UserRole, UserStatus
+from app.models.common import UserRole
 
 _UNAUTH = {"WWW-Authenticate": "Bearer"}
 
@@ -27,14 +31,19 @@ async def _load_user(session: SessionDep, request: Request) -> User | None:
     if token is None:
         return None
     try:
-        payload = decode_access_token(token)
+        payload = await decode_access_token(token)
+        user_id = uuid.UUID(str(payload["sub"]))
+    except JWKSUnavailable:
+        raise AppError(503, "AUTH_UNAVAILABLE", "Cannot verify token right now") from None
     except jwt.ExpiredSignatureError:
-        raise AppError(401, "TOKEN_EXPIRED", "Access token expired", headers=_UNAUTH) from None
-    except jwt.InvalidTokenError:
-        raise AppError(401, "NOT_AUTHENTICATED", "Invalid token", headers=_UNAUTH) from None
-    user = await session.get(User, uuid.UUID(payload["sub"]))
-    if user is None or user.deleted_at is not None or user.status != UserStatus.active:
-        raise AppError(401, "NOT_AUTHENTICATED", "User is not active", headers=_UNAUTH)
+        raise AppError(401, "AUTH_TOKEN_EXPIRED", "Token expired", headers=_UNAUTH) from None
+    except (jwt.InvalidTokenError, ValueError):
+        raise AppError(401, "AUTH_INVALID_TOKEN", "Invalid token", headers=_UNAUTH) from None
+    user = await session.get(User, user_id)
+    if user is None:
+        raise AppError(401, "AUTH_INVALID_TOKEN", "User not found", headers=_UNAUTH)
+    if user.banned_at is not None:
+        raise AppError(401, "AUTH_BANNED", "User is banned", headers=_UNAUTH)
     return user
 
 
@@ -61,6 +70,9 @@ def require_roles(*roles: UserRole) -> Callable[..., Coroutine[Any, Any, User]]:
         return user
 
     return _check
+
+
+AdminUser = Annotated[User, Depends(require_roles(UserRole.admin))]
 
 
 def client_ip(request: Request) -> str | None:

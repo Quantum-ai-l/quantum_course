@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -9,16 +9,17 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { Link } from "@/i18n/routing";
-import { api } from "@/lib/api";
-import { useApiErrorText } from "@/lib/use-api-error";
+import { authClient } from "@/lib/auth-client";
+import { useAuthErrorText } from "@/lib/use-api-error";
 
 export default function ForgotPasswordPage() {
   const t = useTranslations("auth");
-  const errorText = useApiErrorText();
+  const authError = useAuthErrorText();
+  const locale = useLocale();
   const [done, setDone] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const schema = z.object({ email: z.string().trim().email(t("v.email")) });
+  const schema = z.object({ email: z.string().trim().pipe(z.email(t("v.email"))) });
   type Values = z.infer<typeof schema>;
   const {
     register,
@@ -28,12 +29,13 @@ export default function ForgotPasswordPage() {
 
   const onSubmit = handleSubmit(async ({ email }) => {
     setFormError(null);
-    try {
-      await api("/auth/password/forgot", { method: "POST", body: { email }, retry: false });
-      setDone(true);
-    } catch (err) {
-      setFormError(errorText(err));
-    }
+    // ответ одинаковый, есть такая почта или нет
+    const { error } = await authClient.requestPasswordReset({
+      email,
+      redirectTo: `/${locale}/reset-password`,
+    });
+    if (error) setFormError(authError(error));
+    else setDone(true);
   });
 
   return (

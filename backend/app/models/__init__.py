@@ -45,11 +45,20 @@ from app.models.quizzes import (
     QuizQuestion,
     QuizQuestionTranslation,
 )
-from app.models.users import AuthSession, AuthToken, Group, GroupMember, User
+from app.models.users import (
+    AuthAccount,
+    AuthJwk,
+    AuthSession,
+    AuthVerification,
+    Group,
+    GroupMember,
+    User,
+)
 
 __all__ = [
     "Base",
-    "AuditLog", "AuthSession", "AuthToken", "Certificate", "Circuit", "Device", "DeviceRun",
+    "AuditLog", "AuthAccount", "AuthJwk", "AuthSession", "AuthVerification", "Certificate",
+    "Circuit", "Device", "DeviceRun",
     "DeviceSlot", "Discipline", "DisciplineAuthor", "DisciplineTranslation", "Enrollment",
     "File", "Group", "GroupMember", "Lab", "LabAnswer", "LabAssignment", "LabCriterion",
     "LabCriterionTranslation", "LabQuestion", "LabQuestionTranslation", "LabScore",

@@ -10,14 +10,16 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { Link, useRouter } from "@/i18n/routing";
-import { api, ApiError } from "@/lib/api";
-import { useApiErrorText } from "@/lib/use-api-error";
+import { authClient } from "@/lib/auth-client";
+import { useAuthErrorText } from "@/lib/use-api-error";
 
 function ResetForm() {
   const t = useTranslations("auth");
-  const errorText = useApiErrorText();
+  const authError = useAuthErrorText();
   const router = useRouter();
-  const token = useSearchParams().get("token");
+  const params = useSearchParams();
+  // Better Auth возвращает сюда ?token=… или ?error=INVALID_TOKEN
+  const token = params.get("error") ? null : params.get("token");
   const [formError, setFormError] = useState<string | null>(null);
 
   const schema = z
@@ -34,19 +36,17 @@ function ResetForm() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
-  if (!token) return <Notice kind="error">{errorText(new ApiError(400, "TOKEN_INVALID"))}</Notice>;
+  if (!token) return <Notice kind="error">{authError({ code: "INVALID_TOKEN" })}</Notice>;
 
   const onSubmit = handleSubmit(async ({ password }) => {
     setFormError(null);
-    try {
-      await api("/auth/password/reset", { method: "POST", body: { token, password }, retry: false });
+    const { error } = await authClient.resetPassword({ newPassword: password, token });
+    if (!error) {
       router.replace("/login?reset=1");
-    } catch (err) {
-      if (err instanceof ApiError && err.errors.some((e) => e.field === "password")) {
-        setError("password", { message: errorText(err) });
-      } else {
-        setFormError(errorText(err));
-      }
+    } else if (error.code === "PASSWORD_TOO_COMMON" || error.code === "PASSWORD_TOO_SHORT") {
+      setError("password", { message: authError(error) });
+    } else {
+      setFormError(authError(error));
     }
   });
 

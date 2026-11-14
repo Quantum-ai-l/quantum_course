@@ -14,8 +14,8 @@ dependencies = [
   "celery[redis]>=5.4",
   "redis>=5.2",
   "httpx>=0.28",
-  "argon2-cffi>=23.1",
-  "pyjwt>=2.10",
+  "argon2-cffi>=23.1",  # только для make seed: тот же argon2id, что у Better Auth
+  "pyjwt[crypto]>=2.10",
   "openpyxl>=3.1",
   "structlog>=24.4",
 ]

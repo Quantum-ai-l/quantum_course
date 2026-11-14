@@ -17,8 +17,7 @@ async def _insert(db: AsyncConnection, sql: str, **params: object) -> uuid.UUID:
 async def _user(db: AsyncConnection, email: str = "s@kaznu.kz") -> uuid.UUID:
     return await _insert(
         db,
-        "INSERT INTO users (id, email, password_hash, full_name) "
-        "VALUES (gen_random_uuid(), :e, 'x', 'Тест')",
+        "INSERT INTO users (id, email, full_name) VALUES (gen_random_uuid(), :e, 'Тест')",
         e=email,
     )
 
@@ -53,8 +52,8 @@ async def test_email_unique_case_insensitive(db: AsyncConnection) -> None:
     await _user(db, "ConstraintTest@KazNU.kz")
     await _expect_violation(
         db,
-        "INSERT INTO users (id, email, password_hash, full_name) "
-        "VALUES (gen_random_uuid(), 'constrainttest@kaznu.kz', 'x', 'Дубль')",
+        "INSERT INTO users (id, email, full_name) "
+        "VALUES (gen_random_uuid(), 'constrainttest@kaznu.kz', 'Дубль')",
     )
 
 
@@ -147,4 +146,72 @@ async def test_translation_locale_is_checked(db: AsyncConnection) -> None:
         db,
         "INSERT INTO lesson_translations (lesson_id, locale, title) VALUES (:l, 'de', 'X')",
         l=lesson,
+    )
+
+
+async def test_quiz_belongs_to_exactly_one_owner(db: AsyncConnection) -> None:
+    """Тест принадлежит занятию или лабораторной — не обоим и не никому."""
+    lesson = await _lesson(db)
+    await _expect_violation(db, "INSERT INTO quizzes (id) VALUES (gen_random_uuid())")
+    lab = await _lab(db)
+    await _expect_violation(
+        db,
+        "INSERT INTO quizzes (id, lesson_id, lab_id) VALUES (gen_random_uuid(), :l, :b)",
+        l=lesson,
+        b=lab,
+    )
+    await db.execute(
+        text("INSERT INTO quizzes (id, lab_id) VALUES (gen_random_uuid(), :b)"), {"b": lab}
+    )
+
+
+async def test_login_method_is_unique(db: AsyncConnection) -> None:
+    u1 = await _user(db, "acc-1@example.com")
+    u2 = await _user(db, "acc-2@example.com")
+    acc = (
+        "INSERT INTO auth_accounts (id, user_id, provider_id, account_id) "
+        "VALUES (gen_random_uuid(), :u, 'github', '12345')"
+    )
+    await db.execute(text(acc), {"u": u1})
+    await _expect_violation(db, acc, u=u2)
+
+
+async def test_one_submission_per_lab_and_user(db: AsyncConnection) -> None:
+    lab = await _lab(db)
+    user = await _user(db, "lab-user@example.com")
+    sub = (
+        "INSERT INTO lab_submissions (id, lab_id, user_id) VALUES (gen_random_uuid(), :b, :u)"
+    )
+    await db.execute(text(sub), {"b": lab, "u": user})
+    await _expect_violation(db, sub, b=lab, u=user)
+
+
+async def test_simulator_lab_has_no_device_params(db: AsyncConnection) -> None:
+    lab = await _lab(db)
+    await _expect_violation(
+        db, "UPDATE labs SET requires_device = false, min_fidelity = 0.8 WHERE id = :b", b=lab
+    )
+
+
+async def _lab(db: AsyncConnection) -> uuid.UUID:
+    owner = await _user(db, f"lab-owner-{uuid.uuid4().hex[:6]}@example.com")
+    d = await _insert(
+        db,
+        "INSERT INTO disciplines (id, code, slug) "
+        "VALUES (gen_random_uuid(), :c, :s)",
+        c=f"LAB {uuid.uuid4().hex[:6]}",
+        s=f"lab-{uuid.uuid4().hex[:6]}",
+    )
+    circuit = await _insert(
+        db,
+        "INSERT INTO circuits (id, owner_id, title, num_qubits, definition) "
+        "VALUES (gen_random_uuid(), :o, 'Белл', 2, '{}')",
+        o=owner,
+    )
+    return await _insert(
+        db,
+        "INSERT INTO labs (id, discipline_id, number, reference_circuit_id) "
+        "VALUES (gen_random_uuid(), :d, 1, :c)",
+        d=d,
+        c=circuit,
     )

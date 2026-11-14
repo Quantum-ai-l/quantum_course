@@ -13,16 +13,12 @@
     "library": "Library",
     "login": "Sign in",
     "logout": "Sign out",
-    "role": {
-      "student": "Student",
-      "teacher": "Lecturer",
-      "admin": "Administrator"
-    }
+    "admin": "Administrator"
   },
   "home": {
     "label": "Educational platform · KazNU",
     "title": "Quantum computing: from theory to a real qubit",
-    "lead": "A practical course for students and lecturers of an IT faculty: theory, an in-browser simulator and lab work on SpinQ devices."
+    "lead": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on real SpinQ devices."
   },
   "footer": {
     "rights": "© 2026 DigitAlem LLP"
@@ -33,21 +29,17 @@
     "tabsLabel": "Sign in or sign up",
     "tabLogin": "Sign in",
     "tabRegister": "Sign up",
-    "email": "University email",
-    "emailHint": "An address on kaznu.kz or live.kaznu.kz",
+    "email": "Email",
     "password": "Password",
     "passwordHint": "At least 10 characters",
     "passwordConfirm": "Repeat password",
     "newPassword": "New password",
-    "fullName": "Full name",
     "forgot": "Forgot password?",
     "submitLogin": "Sign in",
-    "submitRegister": "Sign up",
-    "roleNote": "After signing up you get the student role. The lecturer role is assigned by an administrator.",
+    "submitRegister": "Create account",
     "checkEmailTitle": "Check your email",
     "checkEmailText": "We sent a link to {email}. Open it to confirm your email. The link is valid for 24 hours.",
     "toLogin": "← Back to sign in",
-    "toRegister": "Sign up again",
     "forgotTitle": "Reset password",
     "forgotText": "Enter the email you signed up with. We will send you a link to change your password.",
     "forgotSubmit": "Send link",
@@ -56,36 +48,52 @@
     "resetSubmit": "Save password",
     "resetDone": "Password changed. Sign in with your new password.",
     "verifyTitle": "Email confirmation",
-    "verifyPending": "Checking the link…",
-    "verifyDone": "Your email is confirmed. You can sign in now.",
+    "verifyDone": "Your email is confirmed and you are signed in.",
     "v": {
       "email": "Enter a valid email address",
       "required": "This field is required",
-      "fullName": "Enter your first and last name",
       "passwordMin": "The password must be at least 10 characters",
-      "passwordMatch": "Passwords do not match"
-    }
+      "passwordMatch": "Passwords do not match",
+      "name": "Enter your name",
+      "passwordMax": "Password must be at most 128 characters"
+    },
+    "name": "Name",
+    "or": "or",
+    "continueWith": "Continue with {provider}",
+    "magicToggle": "Email me a sign-in link",
+    "passwordToggle": "Sign in with a password",
+    "magicSubmit": "Send link",
+    "magicSent": "We sent a sign-in link to {email}. It is valid for 15 minutes and works once.",
+    "notVerified": "Your email is not confirmed yet. Open the link from the email.",
+    "resend": "Send the email again",
+    "resendWait": "You can resend in {seconds} s",
+    "resent": "Email sent.",
+    "toHome": "Go to home page",
+    "errorSocial": "Could not sign in with the external service. Try again or sign in with email.",
+    "errorLink": "The sign-in link is invalid or expired. Request a new one."
   },
   "errors": {
     "UNKNOWN": "Something went wrong. Please try again.",
     "NETWORK_ERROR": "Cannot reach the server. Check your internet connection.",
     "SERVER_ERROR": "Server error. Please try later.",
     "VALIDATION_ERROR": "Please check the fields.",
-    "INVALID_CREDENTIALS": "Wrong email or password.",
     "EMAIL_NOT_VERIFIED": "Your email is not confirmed. Open the link from the email.",
-    "USER_BLOCKED": "The account is blocked. Contact the administrator.",
-    "TOO_MANY_ATTEMPTS": "Too many sign-in attempts. Try again in 15 minutes.",
-    "EMAIL_TAKEN": "This email is already registered.",
-    "EMAIL_DOMAIN_NOT_ALLOWED": "A university email is required (kaznu.kz or live.kaznu.kz).",
-    "PASSWORD_TOO_SHORT": "The password must be at least 10 characters.",
+    "PASSWORD_TOO_SHORT": "Password must be at least 10 characters.",
     "PASSWORD_TOO_COMMON": "This password is too common. Choose another one.",
-    "TOKEN_INVALID": "The link is invalid or expired.",
     "NOT_AUTHENTICATED": "Please sign in.",
-    "TOKEN_EXPIRED": "Your session has expired. Sign in again.",
-    "TOKEN_REUSED": "Your session was ended for security reasons. Sign in again.",
-    "SESSION_EXPIRED": "Your session has expired. Sign in again.",
+    "TOKEN_EXPIRED": "The link has expired. Request a new one.",
     "FORBIDDEN": "Not enough rights.",
     "NOT_FOUND": "Not found.",
-    "WRONG_PASSWORD": "The current password is wrong."
+    "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
+    "USER_ALREADY_EXISTS": "An account with this email already exists. Sign in or reset your password.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Sign in or reset your password.",
+    "PASSWORD_TOO_LONG": "Password must be at most 128 characters.",
+    "INVALID_TOKEN": "The link is invalid or expired.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Wait a little and try again.",
+    "FAILED_TO_CREATE_SESSION": "Could not sign in. If this keeps happening, the account may be blocked.",
+    "AUTH_BANNED": "This account is blocked.",
+    "AUTH_INVALID_TOKEN": "Your session is invalid. Please sign in again.",
+    "AUTH_TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "AUTH_UNAVAILABLE": "Cannot verify sign-in right now. Try again in a minute."
   }
 }

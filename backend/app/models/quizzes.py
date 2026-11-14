@@ -13,10 +13,18 @@ from app.models.common import UUIDPk, fk, locale_check
 
 
 class Quiz(UUIDPk, Base):
-    __tablename__ = "quizzes"
+    """Тест занятия (самопроверка) или тест анализа лабораторной — ровно одно из двух."""
 
-    lesson_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), fk("lessons.id", "CASCADE"), unique=True, nullable=False
+    __tablename__ = "quizzes"
+    __table_args__ = (
+        sa.CheckConstraint("num_nonnulls(lesson_id, lab_id) = 1", name="one_owner"),
+    )
+
+    lesson_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("lessons.id", "CASCADE"), unique=True
+    )
+    lab_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("labs.id", "CASCADE"), unique=True
     )
     pass_ratio: Mapped[Decimal] = mapped_column(
         sa.Numeric(3, 2), nullable=False, server_default="0.60"

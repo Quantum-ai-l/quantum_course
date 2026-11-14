@@ -2,6 +2,8 @@
 
 Повторный запуск не дублирует данные: каждая сущность ищется по уникальному ключу.
 Пароли демо-пользователей берутся из SEED_*_PASSWORD (.env), в коде их нет.
+Пароль записывается в auth_accounts (способ входа `credential`) хешем argon2id —
+Better Auth проверяет его так же, как пароль, заданный при регистрации.
 
 Программа курса QC 101 здесь демонстрационная — настоящие тексты занятий
 вносит администратор в редакторе дисциплины.
@@ -11,30 +13,26 @@ import asyncio
 import os
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
+from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_password
 from app.db.base import Base
 from app.db.ids import uuid7
 from app.db.session import SessionLocal, engine
 from app.models import (
+    AuthAccount,
     Circuit,
     Device,
+    DeviceRun,
     Discipline,
     DisciplineAuthor,
     DisciplineTranslation,
     Enrollment,
-    Group,
-    GroupMember,
     Lab,
-    LabAssignment,
-    LabCriterion,
-    LabCriterionTranslation,
-    LabQuestion,
-    LabQuestionTranslation,
     LabTranslation,
     LearningOutcome,
     LearningOutcomeTranslation,
@@ -60,8 +58,8 @@ from app.models.common import (
     DeviceStatus,
     LibraryKind,
     PublishStatus,
+    RunSource,
     UserRole,
-    UserStatus,
 )
 
 NOW = datetime.now(UTC)
@@ -88,47 +86,37 @@ async def get_or_create[M: Base](
     return obj
 
 
-# ---------- люди, группа, устройства ----------
+# ---------- люди и устройства ----------
+
+_hasher = PasswordHasher()  # argon2id, формат PHC — его же проверяет Better Auth
 
 
 async def seed_people(s: AsyncSession) -> dict[str, User]:
+    # (почта, имя, роль, доступ в лабораторию, переменная с паролем)
     people = {
-        "admin": ("admin@kaznu.kz", "Администратор DigitAlem", UserRole.admin, "SEED_ADMIN_PASSWORD"),
-        "teacher": ("teacher@kaznu.kz", "Сапаров А. К.", UserRole.teacher, "SEED_TEACHER_PASSWORD"),
-        "student": ("student@kaznu.kz", "Студент Первый", UserRole.student, "SEED_STUDENT_PASSWORD"),
-        "student2": ("student2@kaznu.kz", "Студент Второй", UserRole.student, "SEED_STUDENT_PASSWORD"),
+        "admin": ("admin@digitalem.kz", "Администратор", UserRole.admin, True,
+                  "SEED_ADMIN_PASSWORD"),
+        "user": ("user@digitalem.kz", "Алия Касымова", UserRole.student, True,
+                 "SEED_USER_PASSWORD"),
+        "user2": ("user2@digitalem.kz", "Данияр Омаров", UserRole.student, False,
+                  "SEED_USER_PASSWORD"),
     }
     users: dict[str, User] = {}
-    for key, (email, name, role, pw_var) in people.items():
-        users[key] = await get_or_create(
-            s,
-            User,
-            {"email": email},
-            full_name=name,
-            role=role,
-            status=UserStatus.active,
-            email_verified_at=NOW,
-            password_hash=hash_password(_password(pw_var)),
+    for key, (email, name, role, lab_access, pw_var) in people.items():
+        user = await get_or_create(
+            s, User, {"email": email},
+            full_name=name, role=role, lab_access=lab_access, email_verified=True,
         )
+        await get_or_create(
+            s, AuthAccount, {"provider_id": "credential", "account_id": str(user.id)},
+            user_id=user.id, password=_hasher.hash(_password(pw_var)),
+        )
+        users[key] = user
     return users
 
 
-async def seed_group(s: AsyncSession, users: dict[str, User]) -> Group:
-    group = await get_or_create(
-        s,
-        Group,
-        {"code": "ИС-22-1"},
-        faculty="Факультет информационных технологий",
-        admission_year=2022,
-        curator_id=users["teacher"].id,
-    )
-    for key in ("student", "student2"):
-        await get_or_create(s, GroupMember, {"group_id": group.id, "user_id": users[key].id})
-    return group
-
-
-async def seed_devices(s: AsyncSession) -> None:
-    await get_or_create(
+async def seed_devices(s: AsyncSession) -> Device:
+    gemini = await get_or_create(
         s,
         Device,
         {"name": "SpinQ Gemini Mini"},
@@ -150,6 +138,7 @@ async def seed_devices(s: AsyncSession) -> None:
         location="Лаборатория квантовых вычислений",
         specs={"temperature": "комнатная"},
     )
+    return gemini
 
 
 # ---------- курс QC 101 ----------
@@ -295,7 +284,27 @@ async def _add_blocks(
     await s.flush()
 
 
-async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> None:
+async def _add_quiz(
+    s: AsyncSession, quiz: Quiz, questions: list[tuple[str, str, list[str], int]]
+) -> None:
+    """Вопросы: (текст, объяснение, варианты, номер верного с нуля)."""
+    s.add(quiz)
+    await s.flush()
+    for qpos, (prompt, expl, options, correct) in enumerate(questions, start=1):
+        q = QuizQuestion(id=uuid7(), quiz_id=quiz.id, position=qpos)
+        s.add(q)
+        await s.flush()
+        s.add(QuizQuestionTranslation(question_id=q.id, locale="ru", prompt=prompt,
+                                      explanation=expl))
+        for opos, text in enumerate(options):
+            o = QuizOption(id=uuid7(), question_id=q.id, position=opos + 1,
+                           is_correct=(opos == correct))
+            s.add(o)
+            await s.flush()
+            s.add(QuizOptionTranslation(option_id=o.id, locale="ru", text=text))
+
+
+async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -> None:
     existing = (
         await s.execute(select(Discipline).filter_by(code="QC 101"))
     ).scalar_one_or_none()
@@ -305,7 +314,7 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
 
     d = Discipline(
         id=uuid7(), code="QC 101", slug="qc101", credits=5, semester=1,
-        status=PublishStatus.published, owner_id=users["teacher"].id, published_at=NOW,
+        status=PublishStatus.published, owner_id=users["admin"].id, published_at=NOW,
     )
     s.add(d)
     await s.flush()
@@ -386,10 +395,7 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
     await _add_blocks(s, lessons[2], _blocks_lesson_2(h_circuit.id), term_ids)
 
     # Тест к занятию 2
-    quiz = Quiz(id=uuid7(), lesson_id=lessons[2].id)
-    s.add(quiz)
-    await s.flush()
-    questions = [
+    await _add_quiz(s, Quiz(id=uuid7(), lesson_id=lessons[2].id), [
         ("Кубит в состоянии 0.8|0⟩ + 0.6|1⟩. С какой вероятностью выпадет 0?",
          "Вероятность равна квадрату амплитуды: 0.8² = 0.64.",
          ["0.8", "0.64", "0.36", "0.6"], 1),
@@ -399,23 +405,21 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
         ("Что происходит с суперпозицией при измерении?",
          "Измерение переводит кубит в одно из базисных состояний.",
          ["Сохраняется", "Разрушается", "Усиливается", "Меняет фазу"], 1),
-    ]
-    for qpos, (prompt, expl, options, correct) in enumerate(questions, start=1):
-        q = QuizQuestion(id=uuid7(), quiz_id=quiz.id, position=qpos)
-        s.add(q)
-        await s.flush()
-        s.add(QuizQuestionTranslation(question_id=q.id, locale="ru", prompt=prompt,
-                                      explanation=expl))
-        for opos, text in enumerate(options):
-            o = QuizOption(id=uuid7(), question_id=q.id, position=opos + 1,
-                           is_correct=(opos == correct))
-            s.add(o)
-            await s.flush()
-            s.add(QuizOptionTranslation(option_id=o.id, locale="ru", text=text))
+    ])
 
-    # Лабораторная «Состояния Белла»
+    # Лабораторная «Состояния Белла»: эталон — схема Белла, тест анализа,
+    # эталонный запуск на настоящем SpinQ для пользователей без доступа в лабораторию
+    demo_run = DeviceRun(
+        id=uuid7(), device_id=device.id, user_id=users["admin"].id,
+        circuit_snapshot=BELL_CIRCUIT, shots=1024,
+        counts={"00": 479, "01": 35, "10": 30, "11": 480},
+        source=RunSource.manual, ran_at=NOW - timedelta(days=3),
+    )
+    s.add(demo_run)
+    await s.flush()
     lab = Lab(id=uuid7(), discipline_id=d.id, lesson_id=lessons[8].id, number=1,
-              template_circuit_id=bell.id, min_qubits=2, max_score=20,
+              reference_circuit_id=bell.id, requires_device=True, min_qubits=2,
+              min_fidelity=Decimal("0.80"), demo_device_run_id=demo_run.id,
               status=PublishStatus.published)
     s.add(lab)
     await s.flush()
@@ -424,25 +428,18 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
         goal="Приготовить состояние Белла |Φ⁺⟩ на симуляторе и устройстве SpinQ и сравнить "
              "результаты.",
     ))
-    for pos, text in enumerate([
-        "Чем объясняется появление исходов 01 и 10 на устройстве SpinQ?",
-        "Достаточна ли полученная точность (fidelity) для вывода о запутанности?",
-    ], start=1):
-        lq = LabQuestion(id=uuid7(), lab_id=lab.id, position=pos)
-        s.add(lq)
-        await s.flush()
-        s.add(LabQuestionTranslation(question_id=lq.id, locale="ru", text=text))
-    for pos, (title, pts) in enumerate([
-        ("Схема собрана верно", 5), ("Результаты симулятора", 5),
-        ("Результаты устройства и сравнение", 5), ("Ответы на вопросы", 5),
-    ], start=1):
-        c = LabCriterion(id=uuid7(), lab_id=lab.id, position=pos, max_points=pts)
-        s.add(c)
-        await s.flush()
-        s.add(LabCriterionTranslation(criterion_id=c.id, locale="ru", title=title))
-    s.add(LabAssignment(id=uuid7(), lab_id=lab.id, group_id=group.id,
-                        teacher_id=users["teacher"].id, opens_at=NOW,
-                        due_at=NOW + timedelta(days=14)))
+    await _add_quiz(s, Quiz(id=uuid7(), lab_id=lab.id), [
+        ("Почему на устройстве SpinQ появляются исходы 01 и 10, которых нет на симуляторе?",
+         "Настоящее устройство шумит: релаксация спинов и неточность импульсов дают "
+         "небольшую вероятность «запрещённых» исходов.",
+         ["Ошибка в схеме", "Шум устройства: релаксация и неточность импульсов",
+          "Так работает вентиль CNOT", "Мало shots"], 1),
+        ("Что показывает fidelity F = 0.93 между устройством и симулятором?",
+         "F близка к 1: распределения почти совпадают, состояние Белла приготовлено "
+         "с небольшими искажениями от шума.",
+         ["Распределения почти совпадают", "Кубиты не запутаны",
+          "Устройство неисправно", "Результат случайный"], 0),
+    ])
 
     # Библиотека
     for pos, (kind, authors, title, source, year, url) in enumerate([
@@ -458,8 +455,8 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
         s.add(LibraryItem(id=uuid7(), discipline_id=d.id, kind=kind, position=pos,
                           authors=authors, title=title, source=source, year=year, url=url))
 
-    for key in ("student", "student2"):
-        s.add(Enrollment(user_id=users[key].id, discipline_id=d.id, group_id=group.id))
+    for key in ("user", "user2"):
+        s.add(Enrollment(user_id=users[key].id, discipline_id=d.id))
     await s.flush()
     print("seed: курс QC 101 создан")
 
@@ -467,9 +464,8 @@ async def seed_course(s: AsyncSession, users: dict[str, User], group: Group) -> 
 async def main() -> None:
     async with SessionLocal() as s, s.begin():
         users = await seed_people(s)
-        group = await seed_group(s, users)
-        await seed_devices(s)
-        await seed_course(s, users, group)
+        device = await seed_devices(s)
+        await seed_course(s, users, device)
     await engine.dispose()
     print("seed: готово")
 

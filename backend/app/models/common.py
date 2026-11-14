@@ -59,12 +59,6 @@ class UserRole(enum.StrEnum):
     admin = "admin"
 
 
-class UserStatus(enum.StrEnum):
-    pending = "pending"
-    active = "active"
-    blocked = "blocked"
-
-
 class PublishStatus(enum.StrEnum):
     draft = "draft"
     published = "published"
@@ -84,6 +78,8 @@ class EnrollmentStatus(enum.StrEnum):
 
 
 class SubmissionStatus(enum.StrEnum):
+    """draft и accepted (автопроверка); submitted и returned — v2, ручная проверка."""
+
     draft = "draft"
     submitted = "submitted"
     returned = "returned"
@@ -117,12 +113,6 @@ class RunSource(enum.StrEnum):
     api = "api"
 
 
-class TokenPurpose(enum.StrEnum):
-    verify_email = "verify_email"
-    reset_password = "reset_password"
-    invite = "invite"
-
-
 class BlockType(enum.StrEnum):
     heading = "heading"
     paragraph = "paragraph"
@@ -151,7 +141,6 @@ class LibraryKind(enum.StrEnum):
 
 ALL_ENUMS: list[tuple[type[enum.Enum], str]] = [
     (UserRole, "user_role"),
-    (UserStatus, "user_status"),
     (PublishStatus, "publish_status"),
     (ProgressStatus, "progress_status"),
     (EnrollmentStatus, "enrollment_status"),
@@ -160,7 +149,6 @@ ALL_ENUMS: list[tuple[type[enum.Enum], str]] = [
     (DeviceStatus, "device_status"),
     (SlotStatus, "slot_status"),
     (RunSource, "run_source"),
-    (TokenPurpose, "token_purpose"),
     (BlockType, "block_type"),
     (CalloutKind, "callout_kind"),
     (LibraryKind, "library_kind"),

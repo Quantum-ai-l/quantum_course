@@ -13,17 +13,24 @@
     "gen:api": "openapi-typescript http://localhost:8000/openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.9.1",
+    "@hookform/resolvers": "^5.9.2",
+    "@node-rs/argon2": "^2.2.2",
+    "better-auth": "^1.7.23",
     "lucide-react": "^0.460.0",
     "next": "^15.1.0",
     "next-intl": "^4.0.0",
+    "nodemailer": "^10.5.0",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.0",
-    "zod": "^3.24.0"
+    "simple-icons": "^16.37.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",

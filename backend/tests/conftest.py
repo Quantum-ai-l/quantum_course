@@ -9,7 +9,6 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("S3_ENDPOINT", "http://localhost:8333")
 os.environ.setdefault("S3_ACCESS_KEY", "k")
 os.environ.setdefault("S3_SECRET_KEY", "s")
-os.environ.setdefault("JWT_SECRET", "test")
 # свой цикл событий у каждого теста — без пула соединений
 os.environ["DB_NULLPOOL"] = "1"
 

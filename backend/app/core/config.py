@@ -17,10 +17,10 @@ class Settings(BaseSettings):
     s3_secret_key: str
     s3_bucket: str = "quantum"
 
-    jwt_secret: str
-    access_token_ttl_min: int = 15
-    refresh_token_ttl_days: int = 30
-    allowed_email_domains: str = "kaznu.kz,live.kaznu.kz"
+    # проверка JWT Better Auth (ТЗ бэкенда, раздел 4.3)
+    auth_jwks_url: str = "http://frontend:3000/api/auth/jwks"
+    auth_issuer: str = "http://localhost:3000"
+    auth_audience: str = "http://localhost:3000"
     cors_origins: str = "http://localhost:3000"
 
     smtp_host: str = "mailpit"
@@ -39,10 +39,6 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
-
-    @property
-    def allowed_domains(self) -> set[str]:
-        return {d.strip().lower() for d in self.allowed_email_domains.split(",") if d.strip()}
 
     @property
     def is_local(self) -> bool:

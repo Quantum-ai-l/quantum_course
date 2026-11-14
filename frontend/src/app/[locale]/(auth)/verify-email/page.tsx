@@ -2,46 +2,35 @@
 
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense } from "react";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/routing";
-import { api, ApiError } from "@/lib/api";
-import { useApiErrorText } from "@/lib/use-api-error";
+import { useAuthErrorText } from "@/lib/use-api-error";
 
-function Verify() {
+/**
+ * Сюда Better Auth возвращает после ссылки из письма: при успехе почта подтверждена
+ * и пользователь уже вошёл, при ошибке в адресе ?error=INVALID_TOKEN / TOKEN_EXPIRED.
+ */
+function Result() {
   const t = useTranslations("auth");
-  const errorText = useApiErrorText();
-  const token = useSearchParams().get("token");
-  const [state, setState] = useState<"pending" | "ok" | { error: string }>("pending");
-  const started = useRef(false); // в StrictMode эффект вызывается дважды, а ссылка одноразовая
+  const authError = useAuthErrorText();
+  const error = useSearchParams().get("error");
 
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    if (!token) {
-      setState({ error: errorText(new ApiError(400, "TOKEN_INVALID")) });
-      return;
-    }
-    api("/auth/verify-email", { method: "POST", body: { token }, retry: false })
-      .then(() => setState("ok"))
-      .catch((err) => setState({ error: errorText(err) }));
-  }, [token, errorText]);
-
-  if (state === "pending") return <p className="mt-6 text-muted">{t("verifyPending")}</p>;
-  if (state === "ok")
+  if (error) {
     return (
       <div className="mt-6 flex flex-col gap-6">
-        <Notice kind="success">{t("verifyDone")}</Notice>
+        <Notice kind="error">{authError({ code: error.toUpperCase() })}</Notice>
         <Link href="/login" className="text-primary hover:underline">
           {t("toLogin")}
         </Link>
       </div>
     );
+  }
   return (
     <div className="mt-6 flex flex-col gap-6">
-      <Notice kind="error">{state.error}</Notice>
-      <Link href="/register" className="text-primary hover:underline">
-        {t("toRegister")}
+      <Notice kind="success">{t("verifyDone")}</Notice>
+      <Link href="/" className="text-primary hover:underline">
+        {t("toHome")}
       </Link>
     </div>
   );
@@ -53,7 +42,7 @@ export default function VerifyEmailPage() {
     <>
       <h1 className="font-serif text-h3">{t("verifyTitle")}</h1>
       <Suspense>
-        <Verify />
+        <Result />
       </Suspense>
     </>
   );

@@ -1,4 +1,4 @@
-.PHONY: up down migrate seed test lint backup er
+.PHONY: up down migrate seed admin test lint backup er
 
 er:
 	docker compose exec -T -e PYTHONPATH=/app backend python scripts/gen_er.py > docs/er-diagram.md
@@ -14,6 +14,10 @@ migrate:
 
 seed:
 	docker compose exec backend python -m app.seed
+
+# make admin EMAIL=user@example.com — выдать роль администратора зарегистрированному
+admin:
+	docker compose exec backend python -m app.make_admin $(EMAIL)
 
 test:
 	docker compose exec backend pytest
