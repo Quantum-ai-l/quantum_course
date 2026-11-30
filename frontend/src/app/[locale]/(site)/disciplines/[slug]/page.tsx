@@ -134,14 +134,18 @@ export default async function SyllabusPage({ params }: { params: Params }) {
         {/* Авторы */}
         <section aria-labelledby="authors" className="flex flex-col gap-6">
           <SectionHeading id="authors" label={t("authorsLabel")} title={t("authorsTitle")} />
-          <ul className="border-t border-line">
-            {d.authors.map((a) => (
-              <li key={a.name} className="flex justify-between gap-4 border-b border-line py-4">
-                <span className="font-medium text-ink">{a.name}</span>
-                <span className="text-muted">{tr(a.role, locale)}</span>
-              </li>
-            ))}
-          </ul>
+          {d.authors.length === 0 ? (
+            <p className="text-muted">{t("authorsEmpty")}</p>
+          ) : (
+            <ul className="border-t border-line">
+              {d.authors.map((a) => (
+                <li key={a.name} className="flex justify-between gap-4 border-b border-line py-4">
+                  <span className="font-medium text-ink">{a.name}</span>
+                  <span className="text-muted">{tr(a.role, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Литература */}

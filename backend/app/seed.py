@@ -29,7 +29,6 @@ from app.models import (
     Device,
     DeviceRun,
     Discipline,
-    DisciplineAuthor,
     DisciplineTranslation,
     Enrollment,
     Lab,
@@ -334,13 +333,7 @@ async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -
             title="Кванттық есептеулер негіздері: кубиттен кванттық нейрондық желілерге дейін",
         ),
     ])
-    # авторы — из дизайн-спецификации платформы
-    for pos, name in enumerate(
-        ["Дарибаев", "Шинасылов", "Муханбет", "Азатбекулы", "Сарсенбай"], start=1
-    ):
-        role = "автор"
-        s.add(DisciplineAuthor(id=uuid7(), discipline_id=d.id, display_name=name,
-                               role=role, position=pos))
+    # авторы курса пока не указываются — раздел «Авторы» на сайте остаётся пустым
     for pos, text in enumerate([
         "Описывать состояние кубита и многокубитной системы в нотации Дирака",
         "Строить квантовые схемы из стандартных вентилей",

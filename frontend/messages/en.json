@@ -196,7 +196,8 @@
     "language": "Language",
     "versions": "Versions",
     "updated": "Updated",
-    "deviceNote": "Runs on the SpinQ device take place in the lab. Without lab access you can complete the work with reference run data."
+    "deviceNote": "Runs on the SpinQ device take place in the lab. Without lab access you can complete the work with reference run data.",
+    "authorsEmpty": "The list of authors will appear later."
   },
   "about": {
     "label": "About",
@@ -240,7 +241,8 @@
     "contactsTitle": "Contacts",
     "organization": "Organisation",
     "organizationName": "DigitAlem LLP",
-    "email": "Email"
+    "email": "Email",
+    "authorsEmpty": "The list of authors will appear later."
   },
   "glossary": {
     "label": "Reference",

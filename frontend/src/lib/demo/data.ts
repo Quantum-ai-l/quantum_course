@@ -139,13 +139,7 @@ export const DISCIPLINES: DemoDiscipline[] = [
         goal: { ru: "Приготовить состояние Белла |Φ⁺⟩ на симуляторе и устройстве SpinQ и сравнить результаты." },
       },
     ],
-    authors: [
-      { name: "Дарибаев", role: { ru: "автор", en: "author", kk: "автор" } },
-      { name: "Шинасылов", role: { ru: "автор", en: "author", kk: "автор" } },
-      { name: "Муханбет", role: { ru: "автор", en: "author", kk: "автор" } },
-      { name: "Азатбекулы", role: { ru: "автор", en: "author", kk: "автор" } },
-      { name: "Сарсенбай", role: { ru: "автор", en: "author", kk: "автор" } },
-    ],
+    authors: [], // авторы пока не указаны
   },
 ];
 

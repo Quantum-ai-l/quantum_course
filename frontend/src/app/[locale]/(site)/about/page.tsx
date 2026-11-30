@@ -81,14 +81,18 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       {/* Авторы */}
       <section aria-labelledby="authors" className="flex flex-col gap-6">
         <SectionHeading id="authors" label={t("authorsLabel")} title={t("authorsTitle")} />
-        <ul className="border-t border-line">
-          {authors.map((a) => (
-            <li key={a.name} className="grid gap-2 border-b border-line py-4 md:grid-cols-index">
-              <span className="font-medium text-ink">{a.name}</span>
-              <span className="text-muted">{tr(a.role, locale)}</span>
-            </li>
-          ))}
-        </ul>
+        {authors.length === 0 ? (
+          <p className="text-muted">{t("authorsEmpty")}</p>
+        ) : (
+          <ul className="border-t border-line">
+            {authors.map((a) => (
+              <li key={a.name} className="grid gap-2 border-b border-line py-4 md:grid-cols-index">
+                <span className="font-medium text-ink">{a.name}</span>
+                <span className="text-muted">{tr(a.role, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Правообладатель и контакты */}
