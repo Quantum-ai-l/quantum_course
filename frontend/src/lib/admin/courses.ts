@@ -97,10 +97,11 @@ export function initialLessonDoc(id: string): LessonDoc {
 }
 
 export function initialLab(id: string): AdminLab | null {
+  const [course, number] = id.split("--");
   for (const d of DISCIPLINES) {
-    const lab = d.labs.find((l) => l.id === id);
+    const lab = d.labs.find((l) => l.id === id || (d.slug === course && String(l.number) === number));
     if (!lab) continue;
-    const det = LAB_DETAILS[id];
+    const det = LAB_DETAILS[lab.id];
     return {
       id,
       title: l10n(lab.title),

@@ -99,6 +99,7 @@ async def _course_info(session: SessionDep, lesson: Lesson) -> dict[str, Any]:
     return {
         "id": str(lesson.discipline_id),
         "code": d.code if d else "",
+        "slug": d.slug if d else "",
         "modules": [{"id": str(mid), "number": n, "title": t or ""} for mid, n, t in modules],
     }
 

@@ -713,7 +713,13 @@
       "lessons": "Lessons",
       "labs": "Labs",
       "status": "Status",
-      "localNote": "Until the administration API exists, changes are saved in this browser."
+      "localNote": "Until the administration API exists, changes are saved in this browser.",
+      "nameHint": "Title in Russian; translations are in the course details.",
+      "exists": "This code or address is already used.",
+      "createError": "Could not create the course.",
+      "createSubmit": "Create",
+      "loadError": "Could not load courses ({code}).",
+      "loading": "Loading…"
     },
     "course": {
       "notFound": "Course not found.",
@@ -749,7 +755,20 @@
       "slugHint": "Latin letters, digits and hyphens: /disciplines/…",
       "credits": "Credits",
       "semester": "Semester",
-      "autosave": "Changes are saved immediately (in this browser until the API exists)."
+      "autosave": "Changes are saved immediately (in this browser until the API exists).",
+      "loading": "Loading the course…",
+      "loadError": "Could not load the course ({code}).",
+      "actionError": "The action failed ({code}).",
+      "published": "The course is published.",
+      "unpublished": "The course is unpublished.",
+      "saved": "Saved.",
+      "save": "Save",
+      "moduleUp": "Move module {n} up",
+      "moduleDown": "Move module {n} down",
+      "deleteLessonLabel": "Delete “{title}”",
+      "deleteLessonTitle": "Delete the lesson?",
+      "deleteLessonText": "The lesson “{title}” will disappear from the course. Users' progress on it stays in the history.",
+      "deleteLesson": "Delete lesson"
     },
     "lesson": {
       "notFound": "Lesson not found.",

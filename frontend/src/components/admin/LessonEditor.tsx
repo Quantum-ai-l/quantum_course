@@ -2,12 +2,12 @@
 
 import { Redo2, Save, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Notice } from "@/components/ui/Notice";
 import { api, ApiError } from "@/lib/api";
 import { blockId, buildLesson, validate, type Block, type BlockError } from "@/lib/admin/blocks";
-import { initialCourses, initialLessonDoc, STORE, type AdminCourse, type AdminLesson, type LessonDoc } from "@/lib/admin/courses";
+import { initialLessonDoc, STORE, type LessonDoc } from "@/lib/admin/courses";
 import type { CircuitDef } from "@/lib/demo";
 import { useStored } from "@/lib/admin/useStored";
 import { BlockEditor } from "./BlockEditor";
@@ -33,8 +33,20 @@ type ApiBlock = {
 };
 type ApiCircuit = { id: string; title: string; definition: CircuitDef };
 type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_preview: boolean };
+type CourseInfo = { id: string; code: string; slug: string; modules: { id: string; number: number; title: string }[] };
 type BlocksResponse = {
-  lesson: { id: string; slug: string; titles: Partial<Record<Lang, string>>; duration_min: number | null; colab_url: string | null; is_preview: boolean };
+  lesson: {
+    id: string;
+    number: number;
+    slug: string;
+    titles: Partial<Record<Lang, string>>;
+    duration_min: number | null;
+    colab_url: string | null;
+    is_preview: boolean;
+    status: "draft" | "published" | "archived";
+    module_id: string;
+  };
+  discipline: CourseInfo;
   blocks: ApiBlock[];
   circuits: ApiCircuit[];
 };
@@ -84,14 +96,20 @@ export function LessonEditor({
   calloutLabels: Record<Lang, Record<string, string>>;
 }) {
   const t = useTranslations("admin.lesson");
-  const [courses, setCourses, { ready }] = useStored<AdminCourse[]>(STORE.courses, initialCourses());
-  const course = courses.find((c) => c.lessons.some((l) => l.id === id));
-  const lesson = course?.lessons.find((l) => l.id === id);
   const fallback = useMemo(() => initialLessonDoc(id), [id]);
   // Тест занятия пока хранится в браузере: эндпоинт /admin/lessons/{id}/quiz — следующий шаг
   const [quiz, setQuiz, quizState] = useStored<LessonDoc["quiz"]>(`${STORE.lesson(id)}.quiz`, fallback.quiz);
   const [draft, setDraft, draftState] = useStored<LessonDoc | null>(STORE.lessonDraft(id), null);
-  const [remote, setRemote] = useState<{ uuid: string; blocks: Record<Lang, Block[]>; circuits: ApiCircuit[]; meta: Meta } | null>(null);
+  const [remote, setRemote] = useState<{
+    uuid: string;
+    blocks: Record<Lang, Block[]>;
+    circuits: ApiCircuit[];
+    meta: Meta;
+    course: CourseInfo;
+    number: number;
+    status: "draft" | "published" | "archived";
+    moduleId: string;
+  } | null>(null);
   // Название и настройки занятия: правка до «Сохранить», затем PATCH /admin/lessons/{id}
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -129,6 +147,10 @@ export function LessonEditor({
           blocks: { kk: res[0]!.blocks.map(fromApi), ru: res[1]!.blocks.map(fromApi), en: res[2]!.blocks.map(fromApi) },
           circuits: res[0]!.circuits,
           meta: serverMeta,
+          course: res[0]!.discipline,
+          number: l.number,
+          status: l.status,
+          moduleId: l.module_id,
         });
         setMeta(serverMeta);
       } catch (e) {
@@ -140,41 +162,51 @@ export function LessonEditor({
     };
   }, [id]);
 
-  // Правки, сделанные до подключения API, лежат в браузере «сохранёнными» —
-  // переносим их в черновик, чтобы их можно было отправить на сервер
+  // Правки, сделанные до подключения API, лежат в браузере под адресом «курс--slug»:
+  // черновик, «сохранённые» блоки и названия в структуре курса. Переносим их в черновик
+  // этого занятия (как бы ни был открыт редактор — по slug или по id), один раз.
+  const migrated = useRef(false);
   useEffect(() => {
-    if (!remote || !draftState.ready) return;
+    if (!remote || !draftState.ready || migrated.current) return;
+    migrated.current = true;
+    const legacyKey = `${remote.course.slug}--${remote.meta.slug}`;
     try {
-      const raw = localStorage.getItem(STORE.lesson(id));
-      const legacy = raw ? (JSON.parse(raw) as Partial<LessonDoc>) : null;
-      if (legacy?.blocks && !draft) {
+      let next: LessonDoc | null = draft;
+      const oldDraftRaw = legacyKey !== id ? localStorage.getItem(STORE.lessonDraft(legacyKey)) : null;
+      if (oldDraftRaw && !next) next = JSON.parse(oldDraftRaw) as LessonDoc;
+      const oldSavedRaw = localStorage.getItem(STORE.lesson(legacyKey));
+      const oldSaved = oldSavedRaw ? (JSON.parse(oldSavedRaw) as Partial<LessonDoc>) : null;
+      if (oldSaved?.blocks && !next) {
         const merged = { ...remote.blocks };
         let changed = false;
         for (const l of LANG_LIST) {
-          const old = legacy.blocks[l];
+          const old = oldSaved.blocks[l];
           if (old && old.length && !same(old, remote.blocks[l])) {
             merged[l] = old;
             changed = true;
           }
         }
-        if (changed) setDraft({ blocks: merged, quiz });
+        if (changed) next = { blocks: merged, quiz };
       }
-      if (legacy?.blocks) localStorage.removeItem(STORE.lesson(id));
-      // названия, введённые до подключения API (хранились в структуре курса в браузере)
-      if (lesson) {
+      if (next && next !== draft) setDraft(next);
+      if (oldDraftRaw) localStorage.removeItem(STORE.lessonDraft(legacyKey));
+      if (oldSaved?.blocks) localStorage.removeItem(STORE.lesson(legacyKey));
+
+      const coursesRaw = localStorage.getItem(STORE.courses);
+      const courses = coursesRaw ? (JSON.parse(coursesRaw) as { lessons: { id: string; title: Record<Lang, string> }[] }[]) : [];
+      const legacyLesson = courses.flatMap((c) => c.lessons).find((l) => l.id === legacyKey);
+      if (legacyLesson) {
         setMeta((m) => {
           if (!m) return m;
           const titles = { ...m.titles };
-          for (const l of LANG_LIST) if (!titles[l].trim() && lesson.title[l].trim()) titles[l] = lesson.title[l];
+          for (const l of LANG_LIST) if (!titles[l].trim() && legacyLesson.title[l]?.trim()) titles[l] = legacyLesson.title[l];
           return { ...m, titles };
         });
       }
     } catch {
       // нечего переносить
     }
-    // только при первой загрузке с сервера
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remote, draftState.ready]);
+  }, [remote, draftState.ready, draft, id, quiz, setDraft]);
 
   const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz }), [remote, fallback, quiz]);
   const doc = draft ?? saved;
@@ -296,11 +328,19 @@ export function LessonEditor({
   }, [dirty]);
 
   if (loadError) return <p className="p-12 text-danger">{t("loadError", { code: loadError })}</p>;
-  if (!ready || !quizState.ready || !draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
-  if (!course || !lesson) return <p className="p-12 text-muted">{t("notFound")}</p>;
+  if (!quizState.ready || !draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
 
-  const updateLesson = (patch: Partial<AdminLesson>) =>
-    setCourses((list) => list.map((c) => (c.id === course.id ? { ...c, lessons: c.lessons.map((l) => (l.id === id ? { ...l, ...patch } : l)) } : c)));
+  const status = remote.status === "published" ? "published" : "draft";
+  const togglePublish = async () => {
+    const next = status === "published" ? "draft" : "published";
+    try {
+      await api(`/admin/lessons/${remote.uuid}/status`, { method: "PUT", body: { status: next } });
+      setRemote({ ...remote, status: next });
+    } catch {
+      setNotice("failed");
+    }
+  };
+  const currentModule = remote.course.modules.find((m) => m.id === remote.moduleId);
   const missing = LANG_LIST.filter((l) => !meta.titles[l].trim() || doc.blocks[l].length === 0);
   const setTitle = (v: string) => setMeta((m) => (m ? { ...m, titles: { ...m.titles, [lang]: v } } : m));
 
@@ -311,22 +351,22 @@ export function LessonEditor({
           label={t("breadcrumbs")}
           items={[
             { href: "/admin/disciplines", label: t("disciplines") },
-            { href: `/admin/disciplines/${course.id}`, label: course.code },
-            { label: t("lessonN", { n: lesson.number }) },
+            { href: `/admin/disciplines/${remote.course.id}`, label: remote.course.code },
+            { label: t("lessonN", { n: remote.number }) },
           ]}
         />
       </div>
       <AdminHeader title={meta.titles[lang] || meta.titles.ru || t("untitled")}>
-        <PublishDot status={lesson.status} />
+        <PublishDot status={status} />
         {dirty && <span className="text-code text-muted">{t("unsaved")}</span>}
         <button
           type="button"
-          onClick={() => updateLesson({ status: lesson.status === "published" ? "draft" : "published" })}
-          disabled={lesson.status === "draft" && saved.blocks.ru.length === 0}
-          title={lesson.status === "draft" && saved.blocks.ru.length === 0 ? t("publishNeedsRu") : undefined}
+          onClick={() => void togglePublish()}
+          disabled={status === "draft" && saved.blocks.ru.length === 0}
+          title={status === "draft" && saved.blocks.ru.length === 0 ? t("publishNeedsRu") : undefined}
           className="inline-flex h-11 items-center rounded border border-ink px-6 font-medium text-ink hover:bg-surface disabled:opacity-40"
         >
-          {lesson.status === "published" ? t("unpublish") : t("publish")}
+          {status === "published" ? t("unpublish") : t("publish")}
         </button>
         <button type="button" onClick={() => void save()} disabled={saving} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
           <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
@@ -380,17 +420,16 @@ export function LessonEditor({
 
         {tab === "settings" && (
           <div className="grid max-w-lesson gap-6 md:grid-cols-2">
-            <Field label={t("number")} value={String(lesson.number)} onChange={() => undefined} readOnly hint={t("numberHint")} mono />
+            <Field label={t("number")} value={String(remote.number)} onChange={() => undefined} readOnly hint={t("numberHint")} mono />
             <Field label={t("slug")} value={meta.slug} onChange={(v) => setMeta({ ...meta, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono />
             <Field label={t("duration")} type="number" min={5} max={240} value={String(meta.duration_min)} onChange={(v) => setMeta({ ...meta, duration_min: Number(v) || 0 })} />
-            <label className="flex flex-col gap-1">
-              <span className="text-label uppercase text-muted">{t("module")}</span>
-              <select value={lesson.module} onChange={(e) => updateLesson({ module: e.target.value })} className="h-11 rounded border border-line bg-white px-4">
-                {course.modules.map((m) => (
-                  <option key={m.id} value={m.id}>{m.number}. {m.title.ru}</option>
-                ))}
-              </select>
-            </label>
+            <Field
+              label={t("module")}
+              value={currentModule ? `${currentModule.number}. ${currentModule.title}` : ""}
+              onChange={() => undefined}
+              readOnly
+              hint={t("numberHint")}
+            />
             <div className="md:col-span-2">
               <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ ...meta, colab_url: v })} placeholder="https://colab.research.google.com/…" />
             </div>
