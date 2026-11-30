@@ -15,7 +15,7 @@ from app.api.v1.catalog import Locale
 from app.content.build import BlockIn, build_lesson
 from app.core.errors import AppError
 from app.db.session import SessionDep
-from app.models import Discipline, Lesson, LessonTranslation
+from app.models import Discipline, Lesson, LessonTranslation, Module, ModuleTranslation
 from app.models.circuits import Circuit
 from app.services import audit
 from app.services.lessons import load_blocks, replace_blocks, row_to_block
@@ -84,6 +84,25 @@ async def _lesson(session: SessionDep, lesson_id: uuid.UUID) -> Lesson:
     return lesson
 
 
+async def _course_info(session: SessionDep, lesson: Lesson) -> dict[str, Any]:
+    """Курс и его модули — для хлебных крошек и подписи модуля в редакторе занятия."""
+    d = await session.get(Discipline, lesson.discipline_id)
+    modules = await session.execute(
+        sa.select(Module.id, Module.number, ModuleTranslation.title)
+        .outerjoin(
+            ModuleTranslation,
+            sa.and_(ModuleTranslation.module_id == Module.id, ModuleTranslation.locale == "ru"),
+        )
+        .where(Module.discipline_id == lesson.discipline_id)
+        .order_by(Module.number)
+    )
+    return {
+        "id": str(lesson.discipline_id),
+        "code": d.code if d else "",
+        "modules": [{"id": str(mid), "number": n, "title": t or ""} for mid, n, t in modules],
+    }
+
+
 @router.get("/lessons/lookup")
 async def lookup(discipline: str, slug: str, session: SessionDep, _: AdminUser) -> dict[str, str]:
     """id занятия по slug курса и занятия — для адресов редактора вида qc101--02-qubit."""
@@ -125,7 +144,10 @@ async def get_blocks(
             "duration_min": lesson.duration_min,
             "colab_url": lesson.colab_url,
             "is_preview": lesson.is_preview,
+            "status": lesson.status.value,
+            "module_id": str(lesson.module_id),
         },
+        "discipline": await _course_info(session, lesson),
         "locale": locale,
         "filled": filled,
         "blocks": [
