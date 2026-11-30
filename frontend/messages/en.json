@@ -462,5 +462,118 @@
     "retry": "Try again",
     "nextLesson": "Next lesson",
     "backToLesson": "Back to the lesson"
+  },
+  "composer": {
+    "untitled": "New circuit",
+    "gates": "Gates",
+    "group": {
+      "single": "Single-qubit",
+      "rotation": "Rotations",
+      "multi": "Multi-qubit",
+      "measure": "Measurement"
+    },
+    "gate": {
+      "h": "Hadamard (H)",
+      "x": "Pauli X",
+      "y": "Pauli Y",
+      "z": "Pauli Z",
+      "s": "Phase S",
+      "t": "T gate",
+      "sdg": "S†",
+      "tdg": "T†",
+      "sx": "√X",
+      "rx": "Rotation RX",
+      "ry": "Rotation RY",
+      "rz": "Rotation RZ",
+      "p": "Phase shift P",
+      "cx": "CNOT",
+      "cz": "CZ",
+      "swap": "SWAP",
+      "ccx": "Toffoli (CCX)",
+      "measure": "Measurement"
+    },
+    "paletteHint": "Drag a gate onto a qubit wire, or select it and click a cell. Keys H, X, Y, Z, S, T, M place a gate in the selected cell.",
+    "name": "Name",
+    "qubits": "Qubits",
+    "qubitsLess": "Remove a qubit",
+    "qubitsMore": "Add a qubit",
+    "template": "Template",
+    "templatePick": "Choose…",
+    "templates": {
+      "bell": "Bell state",
+      "ghz": "GHZ state",
+      "teleport": "Teleportation",
+      "grover": "Grover (2 qubits)",
+      "deutsch": "Deutsch algorithm"
+    },
+    "undo": "Undo (Ctrl+Z)",
+    "redo": "Redo (Ctrl+Shift+Z)",
+    "clear": "Clear",
+    "saveSoon": "Saving circuits is coming soon",
+    "loginToSave": "Sign in to save circuits",
+    "exportBtn": "Export",
+    "run": "Run",
+    "canvas": "Circuit canvas",
+    "cell": "q{q}, column {col}",
+    "emptyCell": "empty",
+    "roleControl": "control",
+    "roleWire": "link",
+    "canvasHint": "Arrows move between cells, Delete removes, Ctrl+Enter runs.",
+    "armedHint": "Gate {gate} selected: click a cell to place it. Esc to deselect.",
+    "pickControl": "{gate}: choose control qubit {n} in this column. Enter keeps it, Esc cancels.",
+    "pickTarget": "{gate}: choose the second qubit in this column. Enter keeps it, Esc cancels.",
+    "selectedLabel": "Selected gate",
+    "angle": "Angle",
+    "angleHint": "= {value} rad",
+    "angleError": "A number or an expression with pi, at most 4π in absolute value",
+    "remove": "Remove",
+    "stats": "Gates: {gates} · Depth: {depth}",
+    "mobileNote": "The composer works best on a computer. Here you can view the circuit.",
+    "errors": {
+      "empty": "The circuit is empty — add some gates.",
+      "MID_CIRCUIT_MEASUREMENT": "A gate cannot follow a measurement on the same qubit. Move the measurement to the end.",
+      "UNSUPPORTED_GATE": "This gate cannot be run yet.",
+      "unknown": "Could not compute the circuit."
+    },
+    "results": {
+      "label": "Results",
+      "title": "Simulation results",
+      "tab": {
+        "histogram": "Histogram",
+        "statevector": "Statevector",
+        "bloch": "Bloch sphere"
+      },
+      "shots": "Shots",
+      "idle": "Build a circuit and press “Run”.",
+      "running": "Computing…",
+      "stale": "The circuit has changed — run it again.",
+      "mode": "What to show",
+      "modeValue": {
+        "counts": "Counts",
+        "probabilities": "Probabilities"
+      },
+      "captionCounts": "Counts by outcome, {shots} shots",
+      "captionShare": "Share of outcomes, {shots} shots",
+      "captionExact": "Exact probabilities (no measurements in the circuit)",
+      "beforeMeasure": "State before measurements.",
+      "sv": {
+        "outcome": "Outcome",
+        "amplitude": "Amplitude",
+        "probability": "Probability",
+        "phase": "Phase, rad"
+      },
+      "blochNote": "Each qubit separately (partial trace). For entangled qubits the vector is shorter than one."
+    },
+    "export": {
+      "title": "Export circuit",
+      "format": "Format",
+      "qiskit": "Qiskit",
+      "pennylane": "PennyLane",
+      "qasm3": "OpenQASM 3",
+      "copy": "Copy",
+      "copied": "Copied",
+      "download": "Download .{ext}",
+      "close": "Close"
+    }
   }
 }
