@@ -25,11 +25,17 @@ export function QuizRunner({
   questions,
   nextHref,
   lessonHref,
+  onFinish,
+  finishedActions,
 }: {
   storageKey: string;
   questions: QuizQuestion[];
   nextHref: string | null;
   lessonHref: string;
+  /** Вызывается при завершении и при открытии уже завершённой попытки (тест анализа лабораторной) */
+  onFinish?: (score: number, total: number) => void;
+  /** Свои кнопки под итогом вместо «Следующее занятие» */
+  finishedActions?: React.ReactNode;
 }) {
   const t = useTranslations("quiz");
   const empty: State = { index: 0, answers: questions.map(() => null), finished: false };
@@ -71,6 +77,11 @@ export function QuizRunner({
     },
     [answered, state, save],
   );
+
+  // Сообщить наверх о результате завершённой попытки (в том числе восстановленной)
+  useEffect(() => {
+    if (state.finished) onFinish?.(score, questions.length);
+  }, [state.finished, score, questions.length, onFinish]);
 
   const goNext = () => {
     if (state.index + 1 < questions.length) save({ ...state, index: state.index + 1 });
@@ -138,13 +149,13 @@ export function QuizRunner({
           <Button variant="secondary" onClick={() => save(empty)}>
             <RotateCcw aria-hidden="true" size={16} strokeWidth={1.5} /> {t("retry")}
           </Button>
-          {nextHref ? (
+          {finishedActions ?? (nextHref ? (
             <LinkButton href={nextHref}>
               {t("nextLesson")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
             </LinkButton>
           ) : (
             <LinkButton href={lessonHref}>{t("backToLesson")}</LinkButton>
-          )}
+          ))}
         </div>
       </section>
     );

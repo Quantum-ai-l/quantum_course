@@ -437,7 +437,8 @@
     "lockedTitle": "Sign in to continue",
     "lockedText": "Sign in or create an account to read the full lesson, take the quiz and save your progress.",
     "register": "Create account",
-    "toQuiz": "Take the quiz"
+    "toQuiz": "Take the quiz",
+    "labTitle": "Lab {number}. {title}"
   },
   "quiz": {
     "title": "Quiz",
@@ -581,5 +582,106 @@
       "close": "Close"
     },
     "removeGate": "Remove gate {gate}"
+  },
+  "lab": {
+    "stepsLabel": "Lab steps",
+    "stepOf": "Step {n} of {total}",
+    "stepDone": "Done",
+    "stepLocked": "Locked",
+    "step": {
+      "goal": "Goal and theory",
+      "circuit": "Circuit",
+      "simulator": "Simulator",
+      "device": "SpinQ device",
+      "analysis": "Analysis",
+      "summary": "Summary"
+    },
+    "back": "Back",
+    "next": "Next",
+    "toSummary": "To summary",
+    "accepted": "Accepted on {date}",
+    "acceptedDemo": "using lab data",
+    "lessonsLabel": "Complete before the lab",
+    "circuit": {
+      "ok": "The circuit passes the format check — you can go to the simulator.",
+      "need": "Build the circuit: it needs gates and a measurement at the end."
+    },
+    "sim": {
+      "run": "Run on the simulator ({shots} shots)",
+      "stale": "The circuit changed after the run — run it again.",
+      "caption": "Simulator result, {shots} shots",
+      "match": "The result matches what this lab expects.",
+      "mismatch": "The result does not match what is expected. Check the circuit at the “Circuit” step."
+    },
+    "errors": {
+      "MID_CIRCUIT_MEASUREMENT": "A gate cannot follow a measurement on the same qubit.",
+      "UNSUPPORTED_GATE": "The circuit has a gate that cannot be run yet.",
+      "unknown": "Could not compute the circuit."
+    },
+    "device": {
+      "bookTitle": "Book {device}",
+      "booked": "You are booked for {when}. After the run, enter the results below.",
+      "uploadTitle": "Device results",
+      "uploadText": "Enter the count for each outcome or upload a file (JSON or CSV “outcome,count”).",
+      "save": "Save results",
+      "file": "Upload file",
+      "uploadError": "Could not read the results: non-negative whole numbers are needed for at least one outcome.",
+      "noAccessTitle": "Device runs are available in the lab",
+      "noAccessText": "You do not have lab access. You can complete the lab using the reference run of this circuit on {device}, recorded in the lab.",
+      "useDemo": "Use lab data",
+      "usingDemo": "Using the reference run recorded in the lab.",
+      "uploaded": "Device results saved.",
+      "caption": "Result from {device}",
+      "reset": "Replace results"
+    },
+    "analysis": {
+      "sim": "Ideal simulator",
+      "device": "Device {device}",
+      "outcome": "Outcome",
+      "simCol": "Simulator",
+      "deviceCol": "Device",
+      "diff": "Difference",
+      "fidelity": "Fidelity F",
+      "threshold": "threshold {value}",
+      "passText": "Fidelity is at or above the threshold: the distributions are close.",
+      "failText": "Fidelity is below the threshold: check the circuit and the device results.",
+      "noDevice": "No device results — go back to the “SpinQ device” step.",
+      "quizTitle": "Analysis quiz",
+      "quizFail": "You need at least {percent}% correct answers. Take the quiz again."
+    },
+    "conditions": {
+      "title": "Conditions to pass",
+      "met": "met",
+      "notMet": "not met",
+      "goTo": "Go to step {step}",
+      "circuit_mismatch": "The circuit gives the expected result",
+      "no_simulation": "There is a simulator run for the current circuit",
+      "no_device_run": "There is a device result",
+      "fidelity_below_threshold": "Fidelity F is at or above the threshold",
+      "analysis_quiz_not_passed": "The analysis quiz is passed"
+    },
+    "finish": "Finish the lab",
+    "finishError": "Not all conditions are met — they are marked above with links to the steps.",
+    "pdf": "Download report (PDF)",
+    "pdfSoon": "The PDF report will be generated on the server.",
+    "info": {
+      "device": "Device",
+      "simulatorOnly": "simulator only",
+      "ranAt": "Run date",
+      "shots": "Shots",
+      "threshold": "F threshold"
+    },
+    "reset": "Start the lab over",
+    "resetConfirm": "Delete the draft and start from step one?",
+    "resetYes": "Yes, start over",
+    "resetNo": "Cancel",
+    "slots": {
+      "busy": "busy",
+      "legend": "Struck-through times are taken. A session lasts 90 minutes.",
+      "confirmTitle": "Confirm booking",
+      "confirmText": "{device}, {when}.",
+      "cancel": "Cancel",
+      "book": "Book"
+    }
   }
 }

@@ -166,3 +166,20 @@ describe("сфера Блоха", () => {
     close(Math.hypot(b.x, b.y, b.z), Math.abs(Math.cos(th)));
   });
 });
+
+describe("метрики лабораторной", async () => {
+  const { fidelity, tvd, normalize, parseCounts } = await import("../lab/metrics");
+  it("эталонный запуск Белла: F ≈ 0.936, TVD ≈ 0.063", () => {
+    const sim = { "00": 0.5, "11": 0.5 };
+    const dev = normalize({ "00": 479, "01": 35, "10": 30, "11": 480 });
+    expect(fidelity(sim, dev)).toBeCloseTo(0.9365, 3);
+    expect(tvd(sim, dev)).toBeCloseTo(65 / 1024, 6);
+    expect(fidelity(sim, sim)).toBeCloseTo(1, 12);
+  });
+  it("разбор файла результатов: JSON и CSV", () => {
+    expect(parseCounts('{"00": 10, "11": 12}', 2)).toEqual({ "00": 10, "11": 12 });
+    expect(parseCounts("outcome,count\n00,10\n11;12\n", 2)).toEqual({ "00": 10, "11": 12 });
+    expect(parseCounts('{"0": 10}', 2)).toBeNull();
+    expect(parseCounts("00,-1", 2)).toBeNull();
+  });
+});

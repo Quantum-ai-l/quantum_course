@@ -32,8 +32,19 @@ const KEY_TO_GATE = Object.fromEntries(GATES.filter((g) => g.key).map((g) => [g.
  * Конструктор схем (ТЗ фронтенда, 5.3): палитра 240 / холст 720 / результаты 480.
  * `initial` — схема из ссылки (/composer/[id] или ?circuit=…); без неё открывается черновик
  * из localStorage, а если его нет — шаблон «Белл».
+ *
+ * `lab` — режим шага «Схема» лабораторной: без шаблонов, запуска и панели результатов
+ * (запуск — отдельный шаг), черновик хранит сама лабораторная через onChange.
  */
-export function Composer({ initial, initialTitle }: { initial: Circuit | null; initialTitle: string | null }) {
+export function Composer({
+  initial,
+  initialTitle,
+  lab,
+}: {
+  initial: Circuit | null;
+  initialTitle: string | null;
+  lab?: { onChange: (c: Circuit) => void };
+}) {
   const t = useTranslations("composer");
   const { data: session } = authClient.useSession();
   const [state, dispatch] = useReducer(reducer, null, () =>
@@ -48,6 +59,8 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
   const [exporting, setExporting] = useState(false);
   const [angleText, setAngleText] = useState("");
   const restored = useRef(false);
+  // В лабораторной главная область страницы — у самой лабораторной
+  const Main = lab ? "div" : "main";
 
   const def = useMemo(() => toDefinition(circuit), [circuit]);
   const columns = Math.max(columnsCount(circuit) + 3, 10);
@@ -56,7 +69,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
 
   // Черновик: восстановить при открытии без ссылки на схему, сохранять каждые 5 секунд
   useEffect(() => {
-    if (initial || restored.current) return;
+    if (initial || lab || restored.current) return;
     restored.current = true;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -66,10 +79,16 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
     } catch {
       // повреждённый черновик или нет доступа — начинаем с шаблона
     }
-  }, [initial]);
+  }, [initial, lab]);
+
+  // В лабораторной схема уходит наверх при каждом изменении
+  const onLabChange = lab?.onChange;
+  useEffect(() => {
+    onLabChange?.(circuit);
+  }, [circuit, onLabChange]);
 
   useEffect(() => {
-    if (initial) return;
+    if (initial || lab) return;
     const id = setTimeout(() => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ title: state.title, circuit }));
@@ -78,7 +97,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
       }
     }, 5000);
     return () => clearTimeout(id);
-  }, [circuit, state.title, initial]);
+  }, [circuit, state.title, initial, lab]);
 
   // Изменилась схема — результат устарел
   useEffect(() => {
@@ -161,7 +180,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
   const onRootKey = (e: React.KeyboardEvent) => {
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key === "Enter") {
+    if (mod && e.key === "Enter" && !lab) {
       e.preventDefault();
       runCircuit();
     } else if (!typing && mod && e.key.toLowerCase() === "z") {
@@ -196,7 +215,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
         </aside>
 
         {/* Холст */}
-        <main id="content" className="flex min-w-0 flex-1 flex-col">
+        <Main {...(lab ? {} : { id: "content" })} className="flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-4 border-b border-line px-6 py-4">
             <label className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-label uppercase text-muted">{t("name")}</span>
@@ -219,6 +238,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
                 </button>
               </div>
             </div>
+            {!lab && (
             <label className="flex flex-col gap-1">
               <span className="text-label uppercase text-muted">{t("template")}</span>
               <select
@@ -235,6 +255,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
                 ))}
               </select>
             </label>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-6 py-2">
@@ -242,7 +263,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
             <IconBtn label={t("redo")} onClick={() => dispatch({ type: "redo" })} disabled={!state.future.length}><Redo2 size={16} strokeWidth={1.5} /></IconBtn>
             <IconBtn label={t("clear")} onClick={() => dispatch({ type: "clear" })} disabled={!circuit.ops.length}><Eraser size={16} strokeWidth={1.5} /></IconBtn>
             <span className="flex-1" />
-            {session ? (
+            {lab ? null : session ? (
               <span className="text-code text-muted">{t("saveSoon")}</span>
             ) : (
               <Link href={{ pathname: "/login", query: { next: "/composer" } }} className="text-code text-primary hover:underline">
@@ -252,9 +273,11 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
             <button type="button" onClick={() => setExporting(true)} className="inline-flex h-11 items-center gap-2 rounded border border-ink px-4 font-medium text-ink hover:bg-surface">
               <Download aria-hidden="true" size={16} strokeWidth={1.5} /> {t("exportBtn")}
             </button>
+            {!lab && (
             <button type="button" onClick={runCircuit} disabled={run.status === "running"} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
               <Play aria-hidden="true" size={16} strokeWidth={1.5} /> {t("run")}
             </button>
+            )}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto p-6">
@@ -319,12 +342,14 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
               {t("stats", { gates: def.ops.length, depth: def.layout.columns.length })}
             </p>
           </div>
-        </main>
+        </Main>
 
-        {/* Результаты */}
+        {/* Результаты (в лабораторной — отдельный шаг «Симулятор») */}
+        {!lab && (
         <aside className="w-120 shrink-0 overflow-y-auto border-l border-line">
           <ResultsPanel run={run} shots={shots} onShots={setShots} numQubits={circuit.numQubits} />
         </aside>
+        )}
       </div>
 
       {exporting && <ExportDialog def={def} shots={shots} title={state.title} onClose={() => setExporting(false)} />}

@@ -1,9 +1,11 @@
 import { CIRCUITS, ENROLLMENTS, LAB_SUBMISSIONS, PROGRESS, QUIZ_ATTEMPTS } from "./me";
 import { CIRCUITS as LESSON_CIRCUITS, LESSON_CONTENT, QUIZZES } from "./lessons";
+import { LAB_DETAILS } from "./labs";
 import { DEVICES, DISCIPLINES, LIBRARY, TERMS, type Locale, type Tr } from "./data";
 
 export type * from "./data";
 export type { CircuitDef, CircuitOp, QuizQuestion, TocItem } from "./lessons";
+export type { LabDetails } from "./labs";
 
 /**
  * Перевод поля с откатом на русский (как в API: нет перевода — русская версия).
@@ -152,4 +154,17 @@ export async function getCircuit(id: string) {
 /** Пройденные занятия пользователя в курсе — для галочек в навигации курса. */
 export async function getCompletedLessons(slug: string) {
   return PROGRESS.filter((p) => p.discipline === slug && p.status === "completed").map((p) => p.lessonNumber);
+}
+
+// ---------- лабораторная работа ----------
+
+export async function getLab(id: string) {
+  for (const d of DISCIPLINES) {
+    const lab = d.labs.find((l) => l.id === id);
+    const details = LAB_DETAILS[id];
+    if (lab && details) {
+      return { discipline: d, lab, details, lesson: d.lessons.find((l) => l.number === lab.lessonNumber)! };
+    }
+  }
+  return null;
 }
