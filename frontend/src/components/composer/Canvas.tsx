@@ -18,6 +18,9 @@ export type Cursor = { q: number; col: number };
 /** Точка управления 12 px — размер значка, а не отступ, поэтому не из шкалы отступов */
 const DOT = { width: 12, height: 12 };
 
+/** Кружок крестика удаления — 20 px, размер значка */
+const REMOVE_SIZE = { width: 20, height: 20 };
+
 /** Вентили, нарисованные квадратом 48 px (у остальных значок меньше) */
 const BOXED = new Set<GateId>(["h", "x", "y", "z", "s", "t", "sdg", "tdg", "sx", "rx", "ry", "rz", "p", "measure"]);
 
@@ -210,10 +213,10 @@ export function Canvas({
                       e.stopPropagation();
                       onRemove(op.id);
                     }}
-                    className="absolute z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-muted opacity-0 transition-opacity hover:border-danger hover:text-danger focus:opacity-100 group-hover:opacity-100"
-                    style={{ left: COL / 2 + half!, top: ROW / 2 - half! }}
+                    className="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-muted opacity-0 transition-opacity hover:border-danger hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                    style={{ left: COL / 2 + half!, top: ROW / 2 - half!, ...REMOVE_SIZE }}
                   >
-                    <X aria-hidden="true" size={14} strokeWidth={2} />
+                    <X aria-hidden="true" size={12} strokeWidth={2} />
                   </button>
                 )}
                 </div>
