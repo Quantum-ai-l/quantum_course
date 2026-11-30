@@ -17,6 +17,7 @@ from app.core.errors import AppError
 from app.db.session import SessionDep
 from app.models import Discipline, Lesson, LessonTranslation
 from app.models.circuits import Circuit
+from app.services import audit
 from app.services.lessons import load_blocks, replace_blocks, row_to_block
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -121,6 +122,9 @@ async def get_blocks(
             "number": lesson.number,
             "slug": lesson.slug,
             "titles": titles,
+            "duration_min": lesson.duration_min,
+            "colab_url": lesson.colab_url,
+            "is_preview": lesson.is_preview,
         },
         "locale": locale,
         "filled": filled,
@@ -157,3 +161,76 @@ async def preview(
     lesson = await _lesson(session, lesson_id)
     built = build_lesson([row_to_block(b) for b in await load_blocks(session, lesson.id, locale)])
     return {"html": built.html, "toc": built.toc, "terms": built.terms}
+
+
+class LessonPatch(BaseModel):
+    """Переводы названия и настройки занятия (ТЗ бэкенда, 8: PATCH /admin/lessons/{id})."""
+
+    titles: dict[Literal["kk", "ru", "en"], str] | None = None
+    slug: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,80}$")
+    duration_min: int | None = Field(default=None, ge=1, le=600)
+    colab_url: str | None = Field(default=None, max_length=500)
+    is_preview: bool | None = None
+
+
+@router.patch("/lessons/{lesson_id}")
+async def patch_lesson(
+    lesson_id: uuid.UUID, body: LessonPatch, request: Request, session: SessionDep, admin: AdminUser
+) -> dict[str, Any]:
+    lesson = await _lesson(session, lesson_id)
+    changed = body.model_dump(exclude_unset=True)
+    if body.titles is not None:
+        if not body.titles.get("ru", "").strip():
+            raise AppError(
+                422,
+                "VALIDATION_ERROR",
+                "Russian title is required",
+                errors=[{"field": "titles.ru", "code": "required"}],
+            )
+        for loc, title in body.titles.items():
+            row = await session.get(LessonTranslation, (lesson.id, loc))
+            if title.strip():
+                if row is None:
+                    session.add(
+                        LessonTranslation(lesson_id=lesson.id, locale=loc, title=title.strip())
+                    )
+                else:
+                    row.title = title.strip()
+            elif row is not None:
+                # пустое название = перевода нет
+                await session.delete(row)
+    if body.slug is not None and body.slug != lesson.slug:
+        taken = await session.scalar(
+            sa.select(Lesson.id).where(
+                Lesson.discipline_id == lesson.discipline_id,
+                Lesson.slug == body.slug,
+                Lesson.id != lesson.id,
+            )
+        )
+        if taken:
+            raise AppError(409, "SLUG_TAKEN", "Slug is already used in this discipline")
+        lesson.slug = body.slug
+    if body.duration_min is not None:
+        lesson.duration_min = body.duration_min
+    if "colab_url" in changed:
+        url = (body.colab_url or "").strip()
+        if url and not url.startswith("https://"):
+            raise AppError(
+                422,
+                "VALIDATION_ERROR",
+                "Colab link must be https",
+                errors=[{"field": "colab_url", "code": "invalid"}],
+            )
+        lesson.colab_url = url or None
+    if body.is_preview is not None:
+        lesson.is_preview = body.is_preview
+    await audit.record(
+        session,
+        "edit_lesson",
+        admin.id,
+        "lesson",
+        lesson.id,
+        {"fields": sorted(changed)},
+        client_ip(request),
+    )
+    return {"ok": True}

@@ -786,7 +786,9 @@
       "isPreview": "Open to guests (no sign-in)",
       "loading": "Loading the lesson…",
       "loadError": "Could not load the lesson ({code}). Check that you are signed in as an administrator and the backend is running.",
-      "failedNote": "Could not save: the server did not respond. Your edits are kept as a draft — try again."
+      "failedNote": "Could not save: the server did not respond. Your edits are kept as a draft — try again.",
+      "needRuTitle": "The Russian lesson title is required.",
+      "slugTaken": "Another lesson in this course already uses this slug."
     },
     "blocks": {
       "addBlock": "Add block",

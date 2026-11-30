@@ -32,7 +32,12 @@ type ApiBlock = {
   circuit_id?: string | null;
 };
 type ApiCircuit = { id: string; title: string; definition: CircuitDef };
-type BlocksResponse = { lesson: { id: string }; blocks: ApiBlock[]; circuits: ApiCircuit[] };
+type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_preview: boolean };
+type BlocksResponse = {
+  lesson: { id: string; slug: string; titles: Partial<Record<Lang, string>>; duration_min: number | null; colab_url: string | null; is_preview: boolean };
+  blocks: ApiBlock[];
+  circuits: ApiCircuit[];
+};
 const LANG_LIST: Lang[] = ["kk", "ru", "en"];
 
 /** Блок API → блок редактора (и обратно): поля те же, имена как в lesson_blocks. */
@@ -86,7 +91,9 @@ export function LessonEditor({
   // Тест занятия пока хранится в браузере: эндпоинт /admin/lessons/{id}/quiz — следующий шаг
   const [quiz, setQuiz, quizState] = useStored<LessonDoc["quiz"]>(`${STORE.lesson(id)}.quiz`, fallback.quiz);
   const [draft, setDraft, draftState] = useStored<LessonDoc | null>(STORE.lessonDraft(id), null);
-  const [remote, setRemote] = useState<{ uuid: string; blocks: Record<Lang, Block[]>; circuits: ApiCircuit[] } | null>(null);
+  const [remote, setRemote] = useState<{ uuid: string; blocks: Record<Lang, Block[]>; circuits: ApiCircuit[]; meta: Meta } | null>(null);
+  // Название и настройки занятия: правка до «Сохранить», затем PATCH /admin/lessons/{id}
+  const [meta, setMeta] = useState<Meta | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Record<Lang, BlockError[]>>({ kk: [], ru: [], en: [] });
   const [saving, setSaving] = useState(false);
@@ -95,7 +102,7 @@ export function LessonEditor({
   const [past, setPast] = useState<Block[][]>([]);
   const [future, setFuture] = useState<Block[][]>([]);
   const [showErrors, setShowErrors] = useState(false);
-  const [notice, setNotice] = useState<"saved" | "invalid" | "failed" | null>(null);
+  const [notice, setNotice] = useState<"saved" | "invalid" | "failed" | "needRuTitle" | "slugTaken" | null>(null);
 
   // Блоки всех языков — из API (GET /admin/lessons/{id}/blocks)
   useEffect(() => {
@@ -109,11 +116,21 @@ export function LessonEditor({
         }
         const res = await Promise.all(LANG_LIST.map((l) => api<BlocksResponse>(`/admin/lessons/${uuid}/blocks?locale=${l}`)));
         if (cancelled) return;
+        const l = res[0]!.lesson;
+        const serverMeta: Meta = {
+          titles: { kk: l.titles.kk ?? "", ru: l.titles.ru ?? "", en: l.titles.en ?? "" },
+          slug: l.slug,
+          duration_min: l.duration_min ?? 30,
+          colab_url: l.colab_url ?? "",
+          is_preview: l.is_preview,
+        };
         setRemote({
           uuid,
           blocks: { kk: res[0]!.blocks.map(fromApi), ru: res[1]!.blocks.map(fromApi), en: res[2]!.blocks.map(fromApi) },
           circuits: res[0]!.circuits,
+          meta: serverMeta,
         });
+        setMeta(serverMeta);
       } catch (e) {
         if (!cancelled) setLoadError(e instanceof ApiError ? e.code : "NETWORK_ERROR");
       }
@@ -143,6 +160,15 @@ export function LessonEditor({
         if (changed) setDraft({ blocks: merged, quiz });
       }
       if (legacy?.blocks) localStorage.removeItem(STORE.lesson(id));
+      // названия, введённые до подключения API (хранились в структуре курса в браузере)
+      if (lesson) {
+        setMeta((m) => {
+          if (!m) return m;
+          const titles = { ...m.titles };
+          for (const l of LANG_LIST) if (!titles[l].trim() && lesson.title[l].trim()) titles[l] = lesson.title[l];
+          return { ...m, titles };
+        });
+      }
     } catch {
       // нечего переносить
     }
@@ -152,7 +178,8 @@ export function LessonEditor({
 
   const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz }), [remote, fallback, quiz]);
   const doc = draft ?? saved;
-  const dirty = draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || JSON.stringify(draft.quiz) !== JSON.stringify(saved.quiz));
+  const metaDirty = Boolean(meta && remote && JSON.stringify(meta) !== JSON.stringify(remote.meta));
+  const dirty = metaDirty || (draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || JSON.stringify(draft.quiz) !== JSON.stringify(saved.quiz)));
   const blocks = doc.blocks[lang];
   const known = useMemo(() => new Set(terms.ru.map((x) => x.slug)), [terms]);
   const errors = useMemo(() => [...validate(blocks, known), ...serverErrors[lang]], [blocks, known, serverErrors, lang]);
@@ -192,7 +219,22 @@ export function LessonEditor({
       setNotice("invalid");
       return;
     }
+    if (meta && !meta.titles.ru.trim()) {
+      setNotice("needRuTitle");
+      return;
+    }
     setSaving(true);
+    let nextMeta = remote.meta;
+    if (meta && metaDirty) {
+      try {
+        await api(`/admin/lessons/${remote.uuid}`, { method: "PATCH", body: meta });
+        nextMeta = meta;
+      } catch (e) {
+        setSaving(false);
+        setNotice(e instanceof ApiError && e.code === "SLUG_TAKEN" ? "slugTaken" : "failed");
+        return;
+      }
+    }
     const nextBlocks = { ...remote.blocks };
     const nextErrors: Record<Lang, BlockError[]> = { kk: [], ru: [], en: [] };
     let failed = false;
@@ -214,7 +256,7 @@ export function LessonEditor({
       }
     }
     setQuiz(doc.quiz);
-    setRemote({ ...remote, blocks: nextBlocks });
+    setRemote({ ...remote, blocks: nextBlocks, meta: nextMeta });
     setServerErrors(nextErrors);
     setSaving(false);
     if (failed) {
@@ -254,12 +296,13 @@ export function LessonEditor({
   }, [dirty]);
 
   if (loadError) return <p className="p-12 text-danger">{t("loadError", { code: loadError })}</p>;
-  if (!ready || !quizState.ready || !draftState.ready || !remote) return <p className="p-12 text-muted">{t("loading")}</p>;
+  if (!ready || !quizState.ready || !draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
   if (!course || !lesson) return <p className="p-12 text-muted">{t("notFound")}</p>;
 
   const updateLesson = (patch: Partial<AdminLesson>) =>
     setCourses((list) => list.map((c) => (c.id === course.id ? { ...c, lessons: c.lessons.map((l) => (l.id === id ? { ...l, ...patch } : l)) } : c)));
-  const missing = (["kk", "ru", "en"] as const).filter((l) => !lesson.title[l].trim() || doc.blocks[l].length === 0);
+  const missing = LANG_LIST.filter((l) => !meta.titles[l].trim() || doc.blocks[l].length === 0);
+  const setTitle = (v: string) => setMeta((m) => (m ? { ...m, titles: { ...m.titles, [lang]: v } } : m));
 
   return (
     <>
@@ -273,7 +316,7 @@ export function LessonEditor({
           ]}
         />
       </div>
-      <AdminHeader title={lesson.title[lang] || lesson.title.ru || t("untitled")}>
+      <AdminHeader title={meta.titles[lang] || meta.titles.ru || t("untitled")}>
         <PublishDot status={lesson.status} />
         {dirty && <span className="text-code text-muted">{t("unsaved")}</span>}
         <button
@@ -294,6 +337,8 @@ export function LessonEditor({
         {notice === "saved" && <Notice kind="success">{t("savedNote")}</Notice>}
         {notice === "invalid" && <Notice kind="error">{t("invalidNote")}</Notice>}
         {notice === "failed" && <Notice kind="error">{t("failedNote")}</Notice>}
+        {notice === "needRuTitle" && <Notice kind="error">{t("needRuTitle")}</Notice>}
+        {notice === "slugTaken" && <Notice kind="error">{t("slugTaken")}</Notice>}
 
         <div role="tablist" aria-label={t("sections")} className="flex gap-6 border-b border-line">
           {(["content", "quiz", "settings"] as const).map((k) => (
@@ -313,14 +358,14 @@ export function LessonEditor({
                 <button type="button" aria-label={t("redo")} title={t("redo")} onClick={redo} disabled={!future.length} className="flex h-11 w-11 items-center justify-center rounded hover:bg-surface disabled:opacity-30"><Redo2 aria-hidden="true" size={16} /></button>
                 <span className="text-code text-muted">{t("editorHint")}</span>
               </div>
-              <Field label={t("title")} value={lesson.title[lang]} onChange={(v) => updateLesson({ title: { ...lesson.title, [lang]: v } })} />
+              <Field label={t("title")} value={meta.titles[lang]} onChange={setTitle} error={lang === "ru" && !meta.titles.ru.trim() ? t("needRuTitle") : undefined} />
               {blocks.length === 0 && <p className="text-muted">{t("emptyBlocks")}</p>}
               <BlockEditor blocks={blocks} onChange={setBlocks} errors={showErrors ? errors : []} terms={terms[lang].map(({ slug, term }) => ({ slug, term }))} circuits={remote.circuits} />
             </div>
             <section aria-label={t("preview")} className="min-w-0">
               <div className="sticky top-24 flex max-h-screen flex-col gap-4 overflow-y-auto rounded border border-line p-6">
                 <p className="text-label uppercase text-muted">{t("preview")}</p>
-                <h2 className="text-h2">{lesson.title[lang] || lesson.title.ru}</h2>
+                <h2 className="text-h2">{meta.titles[lang] || meta.titles.ru}</h2>
                 {built.html ? <LessonPreview html={built.html} terms={termMap} calloutLabels={calloutLabels[lang]} circuits={circuitMap} /> : <p className="text-muted">{t("previewEmpty")}</p>}
               </div>
             </section>
@@ -336,8 +381,8 @@ export function LessonEditor({
         {tab === "settings" && (
           <div className="grid max-w-lesson gap-6 md:grid-cols-2">
             <Field label={t("number")} value={String(lesson.number)} onChange={() => undefined} readOnly hint={t("numberHint")} mono />
-            <Field label={t("slug")} value={lesson.slug} onChange={(v) => updateLesson({ slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono />
-            <Field label={t("duration")} type="number" min={5} max={240} value={String(lesson.durationMin)} onChange={(v) => updateLesson({ durationMin: Number(v) || 0 })} />
+            <Field label={t("slug")} value={meta.slug} onChange={(v) => setMeta({ ...meta, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono />
+            <Field label={t("duration")} type="number" min={5} max={240} value={String(meta.duration_min)} onChange={(v) => setMeta({ ...meta, duration_min: Number(v) || 0 })} />
             <label className="flex flex-col gap-1">
               <span className="text-label uppercase text-muted">{t("module")}</span>
               <select value={lesson.module} onChange={(e) => updateLesson({ module: e.target.value })} className="h-11 rounded border border-line bg-white px-4">
@@ -347,9 +392,9 @@ export function LessonEditor({
               </select>
             </label>
             <div className="md:col-span-2">
-              <Field label={t("colab")} type="url" value={lesson.colabUrl} onChange={(v) => updateLesson({ colabUrl: v })} placeholder="https://colab.research.google.com/…" />
+              <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ ...meta, colab_url: v })} placeholder="https://colab.research.google.com/…" />
             </div>
-            <Toggle label={t("isPreview")} checked={lesson.isPreview} onChange={(v) => updateLesson({ isPreview: v })} />
+            <Toggle label={t("isPreview")} checked={meta.is_preview} onChange={(v) => setMeta({ ...meta, is_preview: v })} />
           </div>
         )}
       </div>
