@@ -1,7 +1,9 @@
 import { CIRCUITS, ENROLLMENTS, LAB_SUBMISSIONS, PROGRESS, QUIZ_ATTEMPTS } from "./me";
+import { CIRCUITS as LESSON_CIRCUITS, LESSON_CONTENT, QUIZZES } from "./lessons";
 import { DEVICES, DISCIPLINES, LIBRARY, TERMS, type Locale, type Tr } from "./data";
 
 export type * from "./data";
+export type { CircuitDef, CircuitOp, QuizQuestion, TocItem } from "./lessons";
 
 /**
  * Перевод поля с откатом на русский (как в API: нет перевода — русская версия).
@@ -122,4 +124,32 @@ export async function getMyLabs() {
 
 export async function getMyCircuits() {
   return CIRCUITS;
+}
+
+// ---------- занятие ----------
+
+/** Занятие по адресу: курс, модуль, соседние занятия, содержимое (или null, если его ещё нет). */
+export async function getLesson(slug: string, lessonSlug: string) {
+  const discipline = DISCIPLINES.find((d) => d.slug === slug);
+  const lesson = discipline?.lessons.find((l) => l.slug === lessonSlug);
+  if (!discipline || !lesson) return null;
+  const i = discipline.lessons.indexOf(lesson);
+  return {
+    discipline,
+    lesson,
+    module: discipline.modules.find((m) => m.number === lesson.module)!,
+    prev: discipline.lessons[i - 1] ?? null,
+    next: discipline.lessons[i + 1] ?? null,
+    content: discipline.slug === "qc101" ? (LESSON_CONTENT[lesson.number] ?? null) : null,
+    quiz: discipline.slug === "qc101" ? (QUIZZES[lesson.number] ?? null) : null,
+  };
+}
+
+export async function getCircuit(id: string) {
+  return LESSON_CIRCUITS[id] ?? null;
+}
+
+/** Пройденные занятия пользователя в курсе — для галочек в навигации курса. */
+export async function getCompletedLessons(slug: string) {
+  return PROGRESS.filter((p) => p.discipline === slug && p.status === "completed").map((p) => p.lessonNumber);
 }

@@ -1,0 +1,72 @@
+import { Check } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/routing";
+import { tr, type DemoDiscipline } from "@/lib/demo";
+
+/**
+ * Навигация курса 240 px (экран 7): название курса, модули раскрываются (<details>, без JS),
+ * пройденные занятия — с галочкой, текущее — линия 2 px слева и чернильный текст.
+ * Модуль текущего занятия открыт.
+ */
+export async function CourseNav({
+  discipline,
+  locale,
+  currentNumber,
+  completed,
+}: {
+  discipline: DemoDiscipline;
+  locale: string;
+  currentNumber: number;
+  completed: number[];
+}) {
+  const t = await getTranslations("lesson");
+  const current = discipline.lessons.find((l) => l.number === currentNumber);
+
+  return (
+    <nav aria-label={t("courseNav")} className="flex flex-col gap-4 py-6">
+      <Link href={`/disciplines/${discipline.slug}`} className="flex flex-col gap-1 px-6 hover:text-primary">
+        <span className="font-mono text-label text-primary">{discipline.code}</span>
+        <span className="text-code font-medium text-ink">{tr(discipline.title, locale)}</span>
+      </Link>
+      <div className="flex flex-col">
+        {discipline.modules.map((m) => {
+          const lessons = discipline.lessons.filter((l) => l.module === m.number);
+          return (
+            <details key={m.number} open={current?.module === m.number} className="group border-t border-line">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-2 px-6 py-2 text-code font-medium text-ink hover:text-primary">
+                <span>
+                  <span className="font-mono font-normal text-muted">{m.number}. </span>
+                  {tr(m.title, locale)}
+                </span>
+                <span aria-hidden="true" className="font-mono text-muted group-open:rotate-90">›</span>
+              </summary>
+              <ol className="pb-2">
+                {lessons.map((l) => {
+                  const isCurrent = l.number === currentNumber;
+                  const done = completed.includes(l.number);
+                  return (
+                    <li key={l.slug}>
+                      <Link
+                        href={`/disciplines/${discipline.slug}/lessons/${l.slug}`}
+                        aria-current={isCurrent ? "page" : undefined}
+                        className={`flex gap-2 border-l-2 py-1 pl-6 pr-4 text-code ${
+                          isCurrent ? "border-primary bg-white font-medium text-ink" : "border-transparent text-muted hover:text-primary"
+                        }`}
+                      >
+                        <span className="w-6 shrink-0 font-mono">{String(l.number).padStart(2, "0")}</span>
+                        <span className="flex-1">{tr(l.title, locale)}</span>
+                        {done && (
+                          <Check aria-label={t("completed")} size={14} strokeWidth={2} className="mt-1 shrink-0 text-success" />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

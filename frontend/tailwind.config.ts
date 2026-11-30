@@ -4,6 +4,8 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
+    // wide — 1440 px, ширина макетов: с неё видно оглавление занятия (ТЗ фронтенда, 3)
+    screens: { sm: "640px", md: "768px", lg: "1024px", xl: "1280px", wide: "1440px", "2xl": "1536px" },
     colors: {
       transparent: "transparent",
       current: "currentColor",
@@ -58,7 +60,7 @@ const config: Config = {
     },
     extend: {
       // ширины колонок по сетке golden canon (ТЗ, 4.1)
-      maxWidth: { page: "1200px", lesson: "720px", 60: "240px", 90: "360px", 120: "480px" },
+      maxWidth: { page: "1200px", lesson: "720px", 60: "240px", 90: "360px", 120: "480px", 240: "960px" },
       transitionDuration: { DEFAULT: "150ms" },
       // раскладки страниц по сетке golden canon (ТЗ, 3)
       gridTemplateColumns: {

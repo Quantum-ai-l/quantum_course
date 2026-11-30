@@ -402,5 +402,63 @@
         "apple": "Apple"
       }
     }
+  },
+  "lesson": {
+    "callout": {
+      "goals": "Lesson goals",
+      "analogy": "Analogy",
+      "note": "Note",
+      "try": "Try changing",
+      "remember": "Key points"
+    },
+    "code": {
+      "label": "Library",
+      "qiskit": "Qiskit",
+      "pennylane": "PennyLane",
+      "copy": "Copy",
+      "copied": "Copied",
+      "colab": "Open in Colab"
+    },
+    "toGlossary": "To the glossary →",
+    "openInComposer": "Open in the composer",
+    "courseNav": "Course contents",
+    "courseContents": "Course contents",
+    "completed": "Completed",
+    "onThisPage": "On this page",
+    "lessonTerms": "Lesson terms",
+    "lessonN": "Lesson {number}",
+    "moduleLesson": "Module {module} · Lesson {lesson}",
+    "onlyRussian": "This lesson is currently available in Russian only.",
+    "pendingTitle": "Lesson material is in preparation",
+    "pendingText": "The lesson text is not published yet. See the course outline or go to another lesson.",
+    "toSyllabus": "To the course outline",
+    "lockedTitle": "Sign in to continue",
+    "lockedText": "Sign in or create an account to read the full lesson, take the quiz and save your progress.",
+    "register": "Create account",
+    "toQuiz": "Take the quiz"
+  },
+  "quiz": {
+    "title": "Quiz",
+    "summary": "Answers by question",
+    "mark": {
+      "none": "Question {number}: not answered",
+      "ok": "Question {number}: correct",
+      "bad": "Question {number}: incorrect"
+    },
+    "progress": "Question {current} of {total}",
+    "progressLabel": "Quiz progress",
+    "correct": "Correct",
+    "incorrect": "Incorrect",
+    "rightTitle": "Correct",
+    "wrongTitle": "Incorrect",
+    "keysHint": "You can answer with keys 1–4.",
+    "back": "Back",
+    "next": "Next question",
+    "finish": "Finish",
+    "resultLabel": "Result",
+    "result": "{score} of {total} correct",
+    "retry": "Try again",
+    "nextLesson": "Next lesson",
+    "backToLesson": "Back to the lesson"
   }
 }

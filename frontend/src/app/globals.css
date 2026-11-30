@@ -21,3 +21,66 @@
     }
   }
 }
+
+@layer components {
+  /* Текст занятия: 18/30, колонка 720 px (ТЗ фронтенда, 4.1) */
+  .lesson-prose > p,
+  .callout-body p {
+    @apply my-4;
+  }
+  .lesson-prose ul,
+  .lesson-prose ol {
+    @apply my-4 flex flex-col gap-2 pl-6;
+  }
+  .lesson-prose ul {
+    list-style: square;
+  }
+  .lesson-prose ol {
+    list-style: decimal;
+  }
+  .lesson-prose li::marker {
+    @apply text-muted;
+  }
+  .lesson-prose strong {
+    @apply font-semibold text-ink;
+  }
+  .lesson-prose :not(pre) > code {
+    @apply rounded border border-line bg-surface px-1 font-mono text-code text-ink;
+  }
+  .callout-body > :first-child {
+    @apply mt-0;
+  }
+  .callout-body > :last-child {
+    @apply mb-0;
+  }
+
+  /* Код: моноширинный 14/22, номера строк CSS-счётчиком (их не копирует выделение) */
+  .code-body pre {
+    @apply m-0 py-4 font-mono text-code;
+    background: transparent !important;
+    counter-reset: line;
+  }
+  .code-body .line {
+    @apply inline-block min-h-6 pr-4;
+  }
+  .code-body .line::before {
+    counter-increment: line;
+    content: counter(line);
+    @apply mr-4 inline-block w-11 select-none pr-2 text-right text-muted;
+  }
+
+  /* Формулы KaTeX чуть крупнее основного текста не делаем — 1em от строки */
+  .katex {
+    font-size: 1em;
+  }
+  .math-display .katex {
+    font-size: 1.1em;
+  }
+}
+
+@media print {
+  .code-body {
+    overflow: visible !important;
+    white-space: pre-wrap;
+  }
+}

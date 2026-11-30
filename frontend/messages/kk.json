@@ -402,5 +402,63 @@
         "apple": "Apple"
       }
     }
+  },
+  "lesson": {
+    "callout": {
+      "goals": "Сабақ мақсаттары",
+      "analogy": "Ұқсастық",
+      "note": "Ескерту",
+      "try": "Өзгертіп көріңіз",
+      "remember": "Есте сақтаңыз"
+    },
+    "code": {
+      "label": "Кітапхана",
+      "qiskit": "Qiskit",
+      "pennylane": "PennyLane",
+      "copy": "Көшіру",
+      "copied": "Көшірілді",
+      "colab": "Colab-та ашу"
+    },
+    "toGlossary": "Глоссарийге →",
+    "openInComposer": "Конструкторда ашу",
+    "courseNav": "Курс мазмұны",
+    "courseContents": "Курс мазмұны",
+    "completed": "Өтілді",
+    "onThisPage": "Осы бетте",
+    "lessonTerms": "Сабақ терминдері",
+    "lessonN": "{number}-сабақ",
+    "moduleLesson": "{module}-модуль · {lesson}-сабақ",
+    "onlyRussian": "Бұл сабақ әзірге тек орыс тілінде қолжетімді.",
+    "pendingTitle": "Сабақ материалы дайындалуда",
+    "pendingText": "Сабақ мәтіні әлі жарияланбаған. Курс бағдарламасын қараңыз немесе басқа сабаққа өтіңіз.",
+    "toSyllabus": "Курс бағдарламасына",
+    "lockedTitle": "Жалғасы — кіргеннен кейін",
+    "lockedText": "Сабақты толық оқу, өзін-өзі тексеру және үлгерімді сақтау үшін кіріңіз немесе аккаунт ашыңыз.",
+    "register": "Аккаунт ашу",
+    "toQuiz": "Өзін-өзі тексеруге өту"
+  },
+  "quiz": {
+    "title": "Өзін-өзі тексеру",
+    "summary": "Сұрақтар бойынша жауаптар",
+    "mark": {
+      "none": "{number}-сұрақ: жауап жоқ",
+      "ok": "{number}-сұрақ: дұрыс",
+      "bad": "{number}-сұрақ: қате"
+    },
+    "progress": "{total} сұрақтың {current}-сі",
+    "progressLabel": "Өзін-өзі тексеру барысы",
+    "correct": "Дұрыс",
+    "incorrect": "Қате",
+    "rightTitle": "Дұрыс",
+    "wrongTitle": "Қате",
+    "keysHint": "1–4 пернелерімен жауап беруге болады.",
+    "back": "Артқа",
+    "next": "Келесі сұрақ",
+    "finish": "Аяқтау",
+    "resultLabel": "Қорытынды",
+    "result": "{total} сұрақтың {score} дұрыс",
+    "retry": "Қайта өту",
+    "nextLesson": "Келесі сабақ",
+    "backToLesson": "Сабаққа оралу"
   }
 }
