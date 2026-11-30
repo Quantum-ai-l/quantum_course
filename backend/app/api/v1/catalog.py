@@ -1,0 +1,461 @@
+"""Каталог и контент (ТЗ бэкенда, 8): дисциплины, силлабус, занятие, глоссарий, библиотека.
+
+Переводы: запрошенный язык, при его отсутствии — русский. У занятия отдельно сообщается,
+есть ли перевод (`translated`), чтобы фронт показал плашку «только на русском».
+"""
+
+import uuid
+from collections import defaultdict
+from typing import Annotated, Any
+
+import sqlalchemy as sa
+from fastapi import APIRouter, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import OptionalUser
+from app.core.errors import AppError
+from app.db.session import SessionDep
+from app.models import (
+    Device,
+    DeviceRun,
+    Discipline,
+    DisciplineAuthor,
+    DisciplineTranslation,
+    Lab,
+    LabTranslation,
+    LearningOutcome,
+    LearningOutcomeTranslation,
+    Lesson,
+    LessonBlock,
+    LessonContent,
+    LessonTerm,
+    LessonTranslation,
+    LibraryItem,
+    Module,
+    ModuleTranslation,
+    Quiz,
+    Term,
+    TermTranslation,
+)
+from app.models.circuits import Circuit
+from app.models.common import BlockType, PublishStatus
+
+router = APIRouter(tags=["catalog"])
+Locale = Annotated[str, Query(pattern="^(kk|ru|en)$")]
+
+
+def pick(rows: dict[str, Any], locale: str) -> Any:
+    """Перевод на языке или русский."""
+    return rows.get(locale) or rows.get("ru")
+
+
+async def _translations(
+    session: AsyncSession, model: Any, key: str, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    out: dict[uuid.UUID, dict[str, Any]] = defaultdict(dict)
+    if ids:
+        for row in await session.scalars(sa.select(model).where(getattr(model, key).in_(ids))):
+            out[getattr(row, key)][row.locale] = row
+    return out
+
+
+async def _published(session: AsyncSession, slug: str) -> Discipline:
+    d = await session.scalar(
+        sa.select(Discipline).where(
+            Discipline.slug == slug,
+            Discipline.status == PublishStatus.published,
+            Discipline.deleted_at.is_(None),
+        )
+    )
+    if d is None:
+        raise AppError(404, "NOT_FOUND", "Discipline not found")
+    return d
+
+
+async def _lessons(session: AsyncSession, discipline_id: uuid.UUID) -> list[Lesson]:
+    return list(
+        await session.scalars(
+            sa.select(Lesson)
+            .where(
+                Lesson.discipline_id == discipline_id,
+                Lesson.status == PublishStatus.published,
+                Lesson.deleted_at.is_(None),
+            )
+            .order_by(Lesson.number)
+        )
+    )
+
+
+async def _parts(session: AsyncSession, lessons: list[Lesson]) -> dict[uuid.UUID, list[str]]:
+    """Части занятия для программы курса: теория, Qiskit, PennyLane, тест, SpinQ."""
+    ids = [lesson.id for lesson in lessons]
+    parts: dict[uuid.UUID, list[str]] = {i: ["theory"] for i in ids}
+    if not ids:
+        return parts
+    code = await session.execute(
+        sa.select(LessonBlock.lesson_id, LessonBlock.code_qiskit, LessonBlock.code_pennylane).where(
+            LessonBlock.lesson_id.in_(ids),
+            LessonBlock.type == BlockType.code,
+            LessonBlock.locale == "ru",
+        )
+    )
+    for lesson_id, q, p in code:
+        if q and "qiskit" not in parts[lesson_id]:
+            parts[lesson_id].append("qiskit")
+        if p and "pennylane" not in parts[lesson_id]:
+            parts[lesson_id].append("pennylane")
+    for quiz_lesson in await session.scalars(
+        sa.select(Quiz.lesson_id).where(Quiz.lesson_id.in_(ids))
+    ):
+        if quiz_lesson:
+            parts[quiz_lesson].append("quiz")
+    for lab_lesson in await session.scalars(
+        sa.select(Lab.lesson_id).where(Lab.lesson_id.in_(ids), Lab.requires_device)
+    ):
+        if lab_lesson and "device" not in parts[lab_lesson]:
+            parts[lab_lesson].append("device")
+    return parts
+
+
+async def _content_locales(session: AsyncSession, lesson_ids: list[uuid.UUID]) -> list[str]:
+    if not lesson_ids:
+        return []
+    rows = await session.scalars(
+        sa.select(LessonContent.locale).where(LessonContent.lesson_id.in_(lesson_ids)).distinct()
+    )
+    order = ["kk", "ru", "en"]
+    return sorted(set(rows), key=order.index)
+
+
+@router.get("/disciplines")
+async def list_disciplines(
+    session: SessionDep, locale: Locale = "ru", q: str = "", lang: str = ""
+) -> list[dict[str, Any]]:
+    ds = list(
+        await session.scalars(
+            sa.select(Discipline)
+            .where(Discipline.status == PublishStatus.published, Discipline.deleted_at.is_(None))
+            .order_by(Discipline.code)
+        )
+    )
+    tr = await _translations(session, DisciplineTranslation, "discipline_id", [d.id for d in ds])
+    out = []
+    for d in ds:
+        lessons = await _lessons(session, d.id)
+        labs = list(
+            await session.scalars(
+                sa.select(Lab).where(
+                    Lab.discipline_id == d.id, Lab.status == PublishStatus.published
+                )
+            )
+        )
+        langs = await _content_locales(session, [lesson.id for lesson in lessons])
+        t = pick(tr[d.id], locale)
+        item = {
+            "code": d.code,
+            "slug": d.slug,
+            "credits": d.credits,
+            "semester": d.semester,
+            "title": t.title,
+            "summary": t.summary or "",
+            "languages": langs,
+            "lessons_count": len(lessons),
+            "labs_count": len(labs),
+            "uses_spinq": any(lab.requires_device for lab in labs),
+        }
+        needle = q.strip().lower()
+        if needle and not any(
+            needle in s.lower() for s in (d.code, item["title"], item["summary"])
+        ):
+            continue
+        if lang and lang not in langs:
+            continue
+        out.append(item)
+    return out
+
+
+@router.get("/disciplines/{slug}")
+async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dict[str, Any]:
+    d = await _published(session, slug)
+    dtr = pick(
+        (await _translations(session, DisciplineTranslation, "discipline_id", [d.id]))[d.id], locale
+    )
+    modules = list(
+        await session.scalars(
+            sa.select(Module).where(Module.discipline_id == d.id).order_by(Module.number)
+        )
+    )
+    mtr = await _translations(session, ModuleTranslation, "module_id", [m.id for m in modules])
+    lessons = await _lessons(session, d.id)
+    ltr = await _translations(
+        session, LessonTranslation, "lesson_id", [lesson.id for lesson in lessons]
+    )
+    parts = await _parts(session, lessons)
+    module_no = {m.id: m.number for m in modules}
+    outcomes = list(
+        await session.scalars(
+            sa.select(LearningOutcome)
+            .where(LearningOutcome.discipline_id == d.id)
+            .order_by(LearningOutcome.position)
+        )
+    )
+    otr = await _translations(
+        session, LearningOutcomeTranslation, "outcome_id", [o.id for o in outcomes]
+    )
+    authors = list(
+        await session.scalars(
+            sa.select(DisciplineAuthor)
+            .where(DisciplineAuthor.discipline_id == d.id)
+            .order_by(DisciplineAuthor.position)
+        )
+    )
+    labs = list(
+        await session.scalars(
+            sa.select(Lab)
+            .where(Lab.discipline_id == d.id, Lab.status == PublishStatus.published)
+            .order_by(Lab.number)
+        )
+    )
+    labtr = await _translations(session, LabTranslation, "lab_id", [lab.id for lab in labs])
+    devices = dict(
+        (
+            await session.execute(
+                sa.select(DeviceRun.id, Device.name)
+                .join(Device, Device.id == DeviceRun.device_id)
+                .where(
+                    DeviceRun.id.in_(
+                        [lab.demo_device_run_id for lab in labs if lab.demo_device_run_id]
+                    )
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    lesson_no = {lesson.id: lesson.number for lesson in lessons}
+    return {
+        "code": d.code,
+        "slug": d.slug,
+        "credits": d.credits,
+        "semester": d.semester,
+        "updated_at": d.updated_at.isoformat(),
+        "title": dtr.title,
+        "summary": dtr.summary or "",
+        "languages": await _content_locales(session, [lesson.id for lesson in lessons]),
+        "outcomes": [pick(otr[o.id], locale).text for o in outcomes if otr[o.id]],
+        "modules": [{"number": m.number, "title": pick(mtr[m.id], locale).title} for m in modules],
+        "lessons": [
+            {
+                "id": str(lesson.id),
+                "number": lesson.number,
+                "slug": lesson.slug,
+                "module": module_no[lesson.module_id],
+                "duration_min": lesson.duration_min,
+                "is_preview": lesson.is_preview,
+                "title": pick(ltr[lesson.id], locale).title,
+                "parts": parts[lesson.id],
+            }
+            for lesson in lessons
+        ],
+        "labs": [
+            {
+                "id": str(lab.id),
+                "number": lab.number,
+                "title": pick(labtr[lab.id], locale).title,
+                "goal": pick(labtr[lab.id], locale).goal or "",
+                "lesson_number": lesson_no.get(lab.lesson_id) if lab.lesson_id else None,
+                "requires_device": lab.requires_device,
+                "device": devices.get(lab.demo_device_run_id) if lab.demo_device_run_id else None,
+                "min_fidelity": float(lab.min_fidelity) if lab.min_fidelity is not None else None,
+            }
+            for lab in labs
+        ],
+        "authors": [{"name": a.display_name, "role": a.role or ""} for a in authors],
+    }
+
+
+def _guest_preview(html: str) -> str:
+    """Гостю на закрытом занятии — всё до второго раздела (ТЗ фронтенда, 5.1)."""
+    first = html.find("<h2")
+    second = html.find("<h2", first + 1) if first >= 0 else -1
+    return html[:second] if second > 0 else html
+
+
+@router.get("/disciplines/{slug}/lessons/{lesson_slug}")
+async def lesson(
+    slug: str, lesson_slug: str, session: SessionDep, user: OptionalUser, locale: Locale = "ru"
+) -> dict[str, Any]:
+    d = await _published(session, slug)
+    lessons = await _lessons(session, d.id)
+    current = next((x for x in lessons if x.slug == lesson_slug), None)
+    if current is None:
+        raise AppError(404, "NOT_FOUND", "Lesson not found")
+    i = lessons.index(current)
+    ltr = await _translations(session, LessonTranslation, "lesson_id", [x.id for x in lessons])
+    module = await session.get(Module, current.module_id)
+    mtr = pick(
+        (await _translations(session, ModuleTranslation, "module_id", [current.module_id]))[
+            current.module_id
+        ],
+        locale,
+    )
+    dtr = pick(
+        (await _translations(session, DisciplineTranslation, "discipline_id", [d.id]))[d.id], locale
+    )
+
+    contents = {
+        c.locale: c
+        for c in await session.scalars(
+            sa.select(LessonContent).where(LessonContent.lesson_id == current.id)
+        )
+    }
+    content = contents.get(locale) or contents.get("ru")
+    locked = user is None and not current.is_preview
+    html = content.html if content else None
+    if html and locked:
+        html = _guest_preview(html)
+
+    # Термины занятия с определениями на нужном языке — для подсказок в тексте
+    term_rows = await session.execute(
+        sa.select(Term.slug, Term.id)
+        .join(LessonTerm, LessonTerm.term_id == Term.id)
+        .where(LessonTerm.lesson_id == current.id)
+    )
+    term_ids = dict(term_rows.tuples().all())
+    ttr = await _translations(session, TermTranslation, "term_id", list(term_ids.values()))
+    terms = {
+        s: {"term": pick(ttr[tid], locale).term, "definition": pick(ttr[tid], locale).definition}
+        for s, tid in term_ids.items()
+        if ttr[tid]
+    }
+
+    # Схемы из блоков — определения для рисунка схемы в тексте
+    circuit_ids = list(
+        await session.scalars(
+            sa.select(LessonBlock.circuit_id)
+            .where(LessonBlock.lesson_id == current.id, LessonBlock.circuit_id.is_not(None))
+            .distinct()
+        )
+    )
+    circuits = (
+        {
+            str(c.id): {"title": c.title, "definition": c.definition}
+            for c in await session.scalars(sa.select(Circuit).where(Circuit.id.in_(circuit_ids)))
+        }
+        if circuit_ids
+        else {}
+    )
+
+    quiz_id = await session.scalar(sa.select(Quiz.id).where(Quiz.lesson_id == current.id))
+
+    def neighbour(x: Lesson | None) -> dict[str, Any] | None:
+        if x is None:
+            return None
+        return {"number": x.number, "slug": x.slug, "title": pick(ltr[x.id], locale).title}
+
+    parts = (await _parts(session, [current]))[current.id]
+    return {
+        "id": str(current.id),
+        "discipline": {"slug": d.slug, "code": d.code, "title": dtr.title},
+        "module": {"number": module.number if module else 0, "title": mtr.title},
+        "lesson": {
+            "number": current.number,
+            "slug": current.slug,
+            "title": pick(ltr[current.id], locale).title,
+            "duration_min": current.duration_min,
+            "is_preview": current.is_preview,
+            "colab_url": current.colab_url,
+            "parts": parts,
+        },
+        "prev": neighbour(lessons[i - 1] if i > 0 else None),
+        "next": neighbour(lessons[i + 1] if i + 1 < len(lessons) else None),
+        "content": {"locale": content.locale, "html": html, "toc": content.toc}
+        if content
+        else None,
+        "translated": locale in contents,
+        "locked": locked,
+        "terms": terms,
+        "circuits": circuits,
+        "quiz_id": str(quiz_id) if quiz_id else None,
+    }
+
+
+async def _term_lessons(
+    session: AsyncSession, term_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    out: dict[uuid.UUID, list[dict[str, Any]]] = defaultdict(list)
+    if not term_ids:
+        return out
+    rows = await session.execute(
+        sa.select(LessonTerm.term_id, Lesson.number, Lesson.slug, Discipline.slug)
+        .join(Lesson, Lesson.id == LessonTerm.lesson_id)
+        .join(Discipline, Discipline.id == Lesson.discipline_id)
+        .where(
+            LessonTerm.term_id.in_(term_ids),
+            Lesson.status == PublishStatus.published,
+            Discipline.status == PublishStatus.published,
+        )
+        .order_by(Lesson.number)
+    )
+    for term_id, number, lslug, dslug in rows:
+        out[term_id].append({"number": number, "slug": lslug, "discipline": dslug})
+    return out
+
+
+def _term_out(
+    t: Term, tr: dict[str, Any], lessons: list[dict[str, Any]], locale: str
+) -> dict[str, Any]:
+    mine = pick(tr, locale)
+    return {
+        "slug": t.slug,
+        "term": mine.term,
+        "definition": mine.definition,
+        "en": tr["en"].term if "en" in tr and locale != "en" else None,
+        "lessons": lessons,
+    }
+
+
+@router.get("/terms")
+async def terms(session: SessionDep, locale: Locale = "ru", q: str = "") -> list[dict[str, Any]]:
+    rows = list(await session.scalars(sa.select(Term)))
+    tr = await _translations(session, TermTranslation, "term_id", [t.id for t in rows])
+    lessons = await _term_lessons(session, [t.id for t in rows])
+    out = [_term_out(t, tr[t.id], lessons[t.id], locale) for t in rows if tr[t.id]]
+    needle = q.strip().lower()
+    if needle:
+        out = [x for x in out if needle in x["term"].lower() or needle in x["definition"].lower()]
+    return sorted(out, key=lambda x: x["term"].lower())
+
+
+@router.get("/terms/{slug}")
+async def term(slug: str, session: SessionDep, locale: Locale = "ru") -> dict[str, Any]:
+    t = await session.scalar(sa.select(Term).where(Term.slug == slug))
+    if t is None:
+        raise AppError(404, "NOT_FOUND", "Term not found")
+    tr = (await _translations(session, TermTranslation, "term_id", [t.id]))[t.id]
+    return _term_out(t, tr, (await _term_lessons(session, [t.id]))[t.id], locale)
+
+
+@router.get("/library")
+async def library(session: SessionDep, discipline: str = "") -> list[dict[str, Any]]:
+    stmt = (
+        sa.select(LibraryItem, Discipline.slug)
+        .outerjoin(Discipline, Discipline.id == LibraryItem.discipline_id)
+        .order_by(LibraryItem.position)
+    )
+    if discipline:
+        stmt = stmt.where(Discipline.slug == discipline)
+    return [
+        {
+            "id": str(item.id),
+            "kind": item.kind.value,
+            "authors": item.authors,
+            "title": item.title,
+            "source": item.source,
+            "year": item.year,
+            "url": item.url,
+            "doi": item.doi,
+            "discipline": dslug,
+        }
+        for item, dslug in (await session.execute(stmt)).all()
+    ]

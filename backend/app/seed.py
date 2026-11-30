@@ -60,6 +60,7 @@ from app.models.common import (
     RunSource,
     UserRole,
 )
+from app.services.lessons import rebuild
 
 NOW = datetime.now(UTC)
 
@@ -451,6 +452,9 @@ async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -
     for key in ("user", "user2"):
         s.add(Enrollment(user_id=users[key].id, discipline_id=d.id))
     await s.flush()
+    # собранное занятие (lesson_contents) — как после сохранения в редакторе
+    for les in lessons.values():
+        await rebuild(s, les.id, "ru")
     print("seed: курс QC 101 создан")
 
 

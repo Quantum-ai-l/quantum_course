@@ -18,6 +18,7 @@ dependencies = [
   "pyjwt[crypto]>=2.10",
   "openpyxl>=3.1",
   "structlog>=24.4",
+  "nh3>=0.2.18",  # очистка HTML занятий по разрешённому списку (ТЗ бэкенда, 7.1)
 ]
 
 [project.optional-dependencies]
