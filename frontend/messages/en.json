@@ -562,7 +562,12 @@
         "probability": "Probability",
         "phase": "Phase, rad"
       },
-      "blochNote": "Each qubit separately (partial trace). For entangled qubits the vector is shorter than one."
+      "blochNote": "Each qubit separately (partial trace). For a pure state the vector reaches the sphere; for an entangled qubit it is shorter, and with full entanglement (Bell, GHZ) it shrinks to a point at the centre.",
+      "bloch": {
+        "pure": "pure state",
+        "mixed": "entangled with other qubits",
+        "maximallyMixed": "fully entangled, no direction of its own"
+      }
     },
     "export": {
       "title": "Export circuit",

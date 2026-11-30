@@ -130,3 +130,39 @@ describe("экспорт", () => {
     expect(toQasm3(def)).toContain("c[1] = measure q[1];");
   });
 });
+
+describe("сфера Блоха", () => {
+  const one = (ops: { gate: string; targets: number[]; params?: number[] }[]) =>
+    simulate({ version: 1, num_qubits: 1, num_clbits: 1, ops, layout: { columns: ops.map((_, i) => [i]) } }).bloch[0]!;
+  const vec = (b: { x: number; y: number; z: number }, x: number, y: number, z: number) => {
+    close(b.x, x);
+    close(b.y, y);
+    close(b.z, z);
+  };
+  it("|0⟩ → +z, |1⟩ → −z", () => {
+    vec(one([]), 0, 0, 1);
+    vec(one([{ gate: "x", targets: [0] }]), 0, 0, -1);
+  });
+  it("|+⟩ → +x, |−⟩ → −x, |+i⟩ → +y, |−i⟩ → −y (как в Qiskit)", () => {
+    vec(one([{ gate: "h", targets: [0] }]), 1, 0, 0);
+    vec(one([{ gate: "x", targets: [0] }, { gate: "h", targets: [0] }]), -1, 0, 0);
+    vec(one([{ gate: "h", targets: [0] }, { gate: "s", targets: [0] }]), 0, 1, 0);
+    vec(one([{ gate: "h", targets: [0] }, { gate: "sdg", targets: [0] }]), 0, -1, 0);
+  });
+  it("RX(π/2)|0⟩ → −y, RY(θ)|0⟩ → (sin θ, 0, cos θ)", () => {
+    vec(one([{ gate: "rx", targets: [0], params: [Math.PI / 2] }]), 0, -1, 0);
+    const th = 0.7;
+    vec(one([{ gate: "ry", targets: [0], params: [th] }]), Math.sin(th), 0, Math.cos(th));
+  });
+  it("частично запутанный кубит: вектор короче единицы", () => {
+    // RY(θ) на q0, затем CNOT: длина вектора q1 = |cos θ|
+    const th = Math.PI / 3;
+    const r = simulate({
+      version: 1, num_qubits: 2, num_clbits: 2,
+      ops: [{ gate: "ry", targets: [0], params: [th] }, { gate: "cx", controls: [0], targets: [1] }],
+      layout: { columns: [[0], [1]] },
+    });
+    const b = r.bloch[1]!;
+    close(Math.hypot(b.x, b.y, b.z), Math.abs(Math.cos(th)));
+  });
+});

@@ -134,7 +134,7 @@ export function ResultsPanel({
                 <p className="text-code text-muted">{t("blochNote")}</p>
                 <div className="grid grid-cols-2 gap-4">
                   {result.bloch.map((b, q) => (
-                    <BlochVector key={q} {...b} label={`q${q}`} />
+                    <BlochVector key={q} {...b} label={`q${q}`} notes={{ pure: t("bloch.pure"), mixed: t("bloch.mixed"), maximallyMixed: t("bloch.maximallyMixed") }} />
                   ))}
                 </div>
               </>
