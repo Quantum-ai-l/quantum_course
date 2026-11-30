@@ -574,6 +574,7 @@
       "copied": "Көшірілді",
       "download": ".{ext} жүктеу",
       "close": "Жабу"
-    }
+    },
+    "removeGate": "{gate} вентилін жою"
   }
 }

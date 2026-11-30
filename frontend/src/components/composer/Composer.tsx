@@ -276,6 +276,7 @@ export function Composer({ initial, initialTitle }: { initial: Circuit | null; i
               onDropGate={(g, q, col) => dispatch({ type: "place", gate: g, qubit: q, col })}
               onDropOp={(id, q, col) => dispatch({ type: "move", id, qubit: q, col })}
               onKey={onKey}
+              onRemove={(id) => dispatch({ type: "remove", id })}
             />
 
             {/* Выбранный вентиль: параметр угла и удаление */}

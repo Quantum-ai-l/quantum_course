@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { formatAngle } from "@/lib/circuit/angle";
@@ -16,6 +17,9 @@ export type Cursor = { q: number; col: number };
 
 /** Точка управления 12 px — размер значка, а не отступ, поэтому не из шкалы отступов */
 const DOT = { width: 12, height: 12 };
+
+/** Вентили, нарисованные квадратом 48 px (у остальных значок меньше) */
+const BOXED = new Set<GateId>(["h", "x", "y", "z", "s", "t", "sdg", "tdg", "sx", "rx", "ry", "rz", "p", "measure"]);
 
 /** Значок вентиля в клетке (только рисунок; нажатия обрабатывает клетка поверх). */
 function Glyph({ op, qubit, selected, error }: { op: EditorOp; qubit: number; selected: boolean; error: boolean }) {
@@ -70,6 +74,7 @@ export function Canvas({
   onDropGate,
   onDropOp,
   onKey,
+  onRemove,
 }: {
   circuit: Circuit;
   columns: number;
@@ -83,6 +88,7 @@ export function Canvas({
   onDropGate: (g: GateId, q: number, col: number) => void;
   onDropOp: (id: string, q: number, col: number) => void;
   onKey: (e: React.KeyboardEvent, q: number, col: number) => void;
+  onRemove: (id: string) => void;
 }) {
   const t = useTranslations("composer");
   const grid = useRef<HTMLDivElement>(null);
@@ -146,15 +152,22 @@ export function Canvas({
               const onLine = op && (op.targets.includes(q) || op.controls.includes(q));
               const isCursor = cursor.q === q && cursor.col === col;
               const pickable = pendingOp && pendingOp.col === col && !pendingOp.targets.slice(0, 1).includes(q);
+              // Крестик удаления — у основного значка вентиля (целевой кубит), в правом верхнем углу
+              const removable = op && op.targets[0] === q;
+              const half = op && (BOXED.has(op.gate) ? 24 : 14);
               return (
-                <button
+                <div
                   key={col}
-                  type="button"
                   role="gridcell"
                   aria-rowindex={q + 1}
                   aria-colindex={col + 1}
-                  aria-label={describe(q, col)}
                   aria-selected={op?.id === selected}
+                  className="group absolute"
+                  style={{ left: LEFT + col * COL, top: q * ROW, width: COL, height: ROW }}
+                >
+                <button
+                  type="button"
+                  aria-label={describe(q, col)}
                   data-cell={`${q}-${col}`}
                   tabIndex={isCursor ? 0 : -1}
                   draggable={Boolean(op && op.targets[0] === q)}
@@ -177,13 +190,33 @@ export function Canvas({
                   onFocus={() => !isCursor && onCursor({ q, col })}
                   onClick={() => onCell(q, col)}
                   onKeyDown={(e) => onKey(e, q, col)}
-                  className={`absolute flex items-center justify-center rounded ${
+                  className={`flex h-full w-full items-center justify-center rounded ${
                     pickable ? "bg-primary/10 outline-dashed outline-1 outline-primary" : armed && !op ? "hover:bg-surface" : ""
                   }`}
-                  style={{ left: LEFT + col * COL, top: q * ROW, width: COL, height: ROW }}
                 >
                   {op && onLine && <Glyph op={op} qubit={q} selected={op.id === selected} error={op.id === errorOpId} />}
                 </button>
+                {removable && (
+                  // Отдельная кнопка поверх клетки: перетаскивание клетки не меняется.
+                  // Не в порядке Tab — с клавиатуры вентиль удаляется клавишей Delete.
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={t("removeGate", { gate: t(`gate.${op.gate}`) })}
+                    title={t("removeGate", { gate: t(`gate.${op.gate}`) })}
+                    draggable={false}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemove(op.id);
+                    }}
+                    className="absolute z-10 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white text-muted opacity-0 transition-opacity hover:border-danger hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                    style={{ left: COL / 2 + half!, top: ROW / 2 - half! }}
+                  >
+                    <X aria-hidden="true" size={14} strokeWidth={2} />
+                  </button>
+                )}
+                </div>
               );
             })}
           </div>
