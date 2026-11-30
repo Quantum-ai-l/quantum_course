@@ -1,0 +1,212 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { LinkButton } from "@/components/ui/LinkButton";
+import { ProgressLine } from "@/components/ui/ProgressLine";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Tag } from "@/components/ui/Tag";
+import { Link } from "@/i18n/routing";
+import { getDiscipline, getLibrary, tr } from "@/lib/demo";
+
+export const revalidate = 300;
+
+type Params = Promise<{ locale: string; slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const d = await getDiscipline(slug);
+  if (!d) return {};
+  return { title: `${d.code} · ${tr(d.title, locale)}`, description: tr(d.summary, locale) };
+}
+
+export default async function SyllabusPage({ params }: { params: Params }) {
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
+  const d = await getDiscipline(slug);
+  if (!d) notFound();
+
+  const t = await getTranslations("syllabus");
+  const c = await getTranslations("catalog");
+  const nav = await getTranslations("nav");
+  const langName = await getTranslations("languages");
+  const format = await getFormatter();
+  const literature = (await getLibrary()).filter((i) => i.discipline === d.slug && i.kind !== "appendix");
+  const first = d.lessons[0];
+  const totalMin = d.lessons.reduce((s, l) => s + l.durationMin, 0);
+
+  return (
+    <div className="mx-auto grid max-w-page gap-12 px-4 py-12 lg:grid-cols-sidebar lg:justify-between xl:px-0">
+      <div className="flex min-w-0 flex-col gap-24">
+        {/* Заголовок */}
+        <header className="flex flex-col gap-4">
+          <Breadcrumbs
+            label={t("breadcrumbs")}
+            items={[{ href: "/disciplines", label: nav("disciplines") }, { label: d.code }]}
+          />
+          <p className="font-mono text-code font-medium text-quantum">{d.code}</p>
+          <h1 className="text-h2">{tr(d.title, locale)}</h1>
+          <p className="text-lesson text-text">{tr(d.summary, locale)}</p>
+        </header>
+
+        {/* Результаты обучения */}
+        <section aria-labelledby="outcomes" className="flex flex-col gap-6">
+          <SectionHeading id="outcomes" label={t("outcomesLabel")} title={t("outcomesTitle")} />
+          <ol className="border-t border-line">
+            {d.outcomes.map((o, i) => (
+              <li key={i} className="grid grid-cols-num border-b border-line py-4">
+                <span className="font-mono text-code text-primary">[{String(i + 1).padStart(2, "0")}]</span>
+                <span>{tr(o, locale)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Программа */}
+        <section aria-labelledby="program" className="flex flex-col gap-6">
+          <SectionHeading id="program" label={t("programLabel")} title={t("programTitle")} />
+          <div className="flex flex-col gap-6">
+            {d.modules.map((m) => {
+              const lessons = d.lessons.filter((l) => l.module === m.number);
+              const minutes = lessons.reduce((s, l) => s + l.durationMin, 0);
+              return (
+                <section key={m.number} className="rounded border border-line">
+                  <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line bg-surface px-4 py-4">
+                    <h3 className="flex items-baseline gap-4 text-h4">
+                      <span className="font-mono text-code font-normal text-muted">
+                        {t("module", { number: String(m.number).padStart(2, "0") })}
+                      </span>
+                      {tr(m.title, locale)}
+                    </h3>
+                    <span className="font-mono text-label text-muted">
+                      {c("lessons", { count: lessons.length })} · {t("minutes", { count: minutes })}
+                    </span>
+                  </header>
+                  <ol>
+                    {lessons.map((l) => (
+                      <li key={l.slug} className="border-b border-line last:border-b-0">
+                        <Link
+                          href={`/disciplines/${d.slug}/lessons/${l.slug}`}
+                          className="grid grid-cols-num items-baseline gap-y-1 px-4 py-4 hover:bg-surface md:grid-cols-lesson"
+                        >
+                          <span className="font-mono text-code text-muted">{String(l.number).padStart(2, "0")}</span>
+                          <span className="text-ink">
+                            {tr(l.title, locale)}
+                            {l.isPreview && <span className="ml-2 text-label uppercase text-primary">{t("open")}</span>}
+                          </span>
+                          <span className="col-start-2 font-mono text-label text-muted md:col-start-auto md:px-4">
+                            {l.parts.map((p) => t(`part.${p}`)).join(", ")}
+                          </span>
+                          <span className="hidden text-right font-mono text-code text-ink md:block">
+                            {t("minutesShort", { count: l.durationMin })}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Лабораторные */}
+        {d.labs.length > 0 && (
+          <section aria-labelledby="labs" className="flex flex-col gap-6">
+            <SectionHeading id="labs" label={t("labsLabel")} title={t("labsTitle")} />
+            <ul className="border-t border-line">
+              {d.labs.map((lab) => (
+                <li key={lab.id} className="flex flex-col gap-2 border-b border-line py-6">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="font-mono text-label uppercase text-muted">
+                      {t("lab", { number: String(lab.number).padStart(2, "0") })}
+                    </span>
+                    {lab.device && <Tag quantum>{lab.device}</Tag>}
+                  </div>
+                  <h3 className="font-sans text-base font-semibold">{tr(lab.title, locale)}</h3>
+                  <p className="text-muted">{tr(lab.goal, locale)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Авторы */}
+        <section aria-labelledby="authors" className="flex flex-col gap-6">
+          <SectionHeading id="authors" label={t("authorsLabel")} title={t("authorsTitle")} />
+          <ul className="border-t border-line">
+            {d.authors.map((a) => (
+              <li key={a.name} className="flex justify-between gap-4 border-b border-line py-4">
+                <span className="font-medium text-ink">{a.name}</span>
+                <span className="text-muted">{tr(a.role, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Литература */}
+        {literature.length > 0 && (
+          <section aria-labelledby="literature" className="flex flex-col gap-6">
+            <SectionHeading id="literature" label={t("literatureLabel")} title={t("literatureTitle")} />
+            <ol className="border-t border-line">
+              {literature.map((item, i) => (
+                <li key={i} className="grid grid-cols-num border-b border-line py-4">
+                  <span className="font-mono text-code text-muted">[{i + 1}]</span>
+                  <span>
+                    {item.authors && <>{item.authors} </>}
+                    <i>{item.title}</i>
+                    {item.source && <> — {item.source}</>}
+                    {item.year && <>, {item.year}</>}
+                    {item.url && (
+                      <>
+                        {" "}
+                        <a href={item.url} className="text-primary hover:underline" rel="noopener" target="_blank">
+                          {new URL(item.url).host}
+                        </a>
+                      </>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+
+      {/* Боковая панель */}
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <div className="flex flex-col gap-6 rounded border border-line p-6">
+          <div className="flex flex-col gap-2">
+            <p className="text-label uppercase text-muted">{t("progress")}</p>
+            <div className="flex items-baseline justify-between">
+              <p className="font-serif text-h4 font-semibold text-ink">
+                {t("progressValue", { done: 0, total: d.lessons.length })}
+              </p>
+              <span className="font-mono text-code text-muted">0%</span>
+            </div>
+            <ProgressLine value={0} label={t("progress")} />
+          </div>
+          <LinkButton href={`/disciplines/${d.slug}/lessons/${first.slug}`}>{t("start")}</LinkButton>
+          <dl className="flex flex-col border-t border-line">
+            {[
+              [t("credits"), c("credits", { count: d.credits })],
+              [t("duration"), t("hours", { count: Math.round(totalMin / 60) })],
+              [t("semester"), String(d.semester)],
+              [t("language"), d.languages.map((l) => langName(l)).join(", ")],
+              [t("versions"), `Qiskit ${d.libraries.qiskit}, PennyLane ${d.libraries.pennylane}`],
+              [t("updated"), format.dateTime(new Date(d.updatedAt), { dateStyle: "short" })],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 border-b border-line py-2">
+                <dt className="text-muted">{k}</dt>
+                <dd className="text-right text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {d.labs.some((l) => l.requiresDevice) && (
+            <p className="border-l-2 border-primary pl-4 text-muted">{t("deviceNote")}</p>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

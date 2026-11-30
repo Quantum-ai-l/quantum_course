@@ -1,6 +1,6 @@
 # Дизайн-спецификация платформы и промпты для Stitch
 
-Версия 1 от 13.11.2026. Рабочее название платформы в макетах: **DigitAlem Quantum** (заменить, когда выберете имя).
+Версия 1 от 13.11.2026. Рабочее название платформы в макетах: **QazQuantum** (заменить, когда выберете имя).
 
 > **Обновление 14.11.2026 (ТЗ 1.1).** Первая версия платформы открыта для всех и работает без роли преподавателя: в интерфейсе только гость, пользователь и администратор, вход — почта, ссылка на почту, Google, GitHub, Microsoft, Apple (без выбора роли и группы). Экраны преподавателя 15–17 — v2. Карта экранов и промпты ниже — исходные; при расхождении действует ТЗ (`03-ТЗ-фронтенд.md`). **Раздел 5 «Блок стиля» остаётся обязательным.**
 
@@ -133,7 +133,7 @@
 
 ```
 DESIGN SYSTEM — apply strictly, do not improvise.
-Product: "DigitAlem Quantum", a university platform for teaching quantum computing with real SpinQ desktop quantum computers. Audience: students and lecturers of an IT faculty.
+Product: "QazQuantum", a university platform for teaching quantum computing with real SpinQ desktop quantum computers. Audience: students and lecturers of an IT faculty.
 Look: Swiss editorial, academic. It should look like a well-typeset scientific journal or university press, NOT like a SaaS startup template.
 Canvas: desktop 1440px. Grid: 24 columns of 60px. Every block width is one of 240, 360, 480, 720, 960, 1200px. Vertical spacing only 8, 16, 24, 48, 96px.
 Colors: background #FFFFFF; alt surface #F5F7FA; ink #0B1B3F for headings, header text and footer; body text #1F2937; muted text #5B6474; hairlines #D5DBE5; primary blue #1D4ED8 for links, primary buttons and active states; violet #6D28D9 ONLY for quantum notation like |ψ⟩ and highlighted terms; green #15803D and red #B91C1C only for correct/incorrect states. No other colors.
@@ -141,7 +141,7 @@ Typography: headings Source Serif 4 Semibold (48/36/28/22px); body and UI IBM Pl
 Shapes: 1px hairline borders instead of shadows; corner radius 4px; no gradients, no glassmorphism, no drop shadows, no pill badges, no emoji, no stock photos, no 3D illustrations. Icons: thin line icons, 1.5px stroke. Illustrations: only technical line drawings (quantum circuits, Bloch sphere, histograms) in ink and blue.
 Buttons: 44px high; primary = solid blue with white text; secondary = 1px ink outline.
 Tables: no vertical lines, uppercase 12px header row, hairline row dividers.
-Header (60px high, white, hairline bottom border): wordmark "DigitAlem Quantum" at left; navigation "Дисциплины", "Лабораторные", "Конструктор схем", "Глоссарий", "Библиотека"; at right a language switch "ҚАЗ / РУС / ENG", search icon and "Войти" button.
+Header (60px high, white, hairline bottom border): wordmark "QazQuantum" at left; navigation "Дисциплины", "Лабораторные", "Конструктор схем", "Глоссарий", "Библиотека"; at right a language switch "ҚАЗ / РУС / ENG", search icon and "Войти" button.
 All interface text in Russian with correct Cyrillic.
 ```
 

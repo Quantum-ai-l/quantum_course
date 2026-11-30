@@ -39,7 +39,7 @@ const config: Config = {
       240: "960px",
       300: "1200px",
     },
-    borderRadius: { none: "0", DEFAULT: "4px" },
+    borderRadius: { none: "0", DEFAULT: "4px", full: "9999px" }, // full — только для точек статуса
     boxShadow: { none: "none" },
     fontFamily: {
       serif: ["var(--font-serif)", "serif"],
@@ -60,6 +60,16 @@ const config: Config = {
       // ширины колонок по сетке golden canon (ТЗ, 4.1)
       maxWidth: { page: "1200px", lesson: "720px", 60: "240px", 90: "360px", 120: "480px" },
       transitionDuration: { DEFAULT: "150ms" },
+      // раскладки страниц по сетке golden canon (ТЗ, 3)
+      gridTemplateColumns: {
+        split: "minmax(0, 1fr) 480px", // текст + иллюстрация
+        sidebar: "minmax(0, 720px) 360px", // основная колонка + боковая панель
+        aside: "minmax(0, 1fr) 360px", // кабинет: список + правая колонка
+        index: "240px minmax(0, 1fr)", // фильтры или указатель + список
+        code: "120px minmax(0, 1fr) auto", // строка «код — название — сведения»
+        num: "48px minmax(0, 1fr)", // нумерованный список: номер + текст
+        lesson: "48px minmax(0, 1fr) auto 72px", // строка занятия в программе
+      },
     },
   },
   plugins: [],

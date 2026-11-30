@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DigitAlem Quantum",
+    "title": "QazQuantum",
     "description": "An educational platform for quantum computing with SpinQ devices"
   },
   "nav": {
@@ -13,15 +13,56 @@
     "library": "Library",
     "login": "Sign in",
     "logout": "Sign out",
-    "admin": "Administrator"
+    "admin": "Administrator",
+    "about": "About",
+    "userMenu": "User menu for {name}",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "adminPanel": "Administration",
+    "menu": "Menu"
   },
   "home": {
     "label": "Educational platform · KazNU",
     "title": "Quantum computing: from theory to a real qubit",
-    "lead": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on real SpinQ devices."
+    "lead": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on real SpinQ devices.",
+    "ctaCatalog": "Browse courses",
+    "ctaAbout": "About the lab",
+    "figure": "The Bloch sphere: qubit state |ψ⟩",
+    "statsLabel": "The platform in numbers",
+    "statLessons": "{count, plural, one {lesson} other {lessons}} in the core course",
+    "statLabs": "{count, plural, one {lab assignment} other {lab assignments}}",
+    "statQubits": "{count, plural, one {qubit} other {qubits}} on a SpinQ device",
+    "statLibraries": "libraries: Qiskit and PennyLane",
+    "methodLabel": "Method",
+    "methodTitle": "How learning works",
+    "step": {
+      "theory": {
+        "title": "Theory",
+        "text": "Clear explanations, Dirac notation, formulas and circuits, terms with tooltips."
+      },
+      "simulator": {
+        "title": "Simulator",
+        "text": "An in-browser circuit composer, Qiskit and PennyLane code, histograms and the Bloch sphere."
+      },
+      "device": {
+        "title": "SpinQ device",
+        "text": "Lab work on a real NMR quantum computer, compared with simulation."
+      }
+    },
+    "disciplinesLabel": "Curriculum",
+    "disciplinesTitle": "Courses",
+    "allDisciplines": "All courses",
+    "labLabel": "Hardware practice",
+    "labTitle": "The SpinQ quantum lab",
+    "labText": "The lab has SpinQ desktop quantum computers based on nuclear magnetic resonance. They run at room temperature without cryogenic cooling, so a circuit from a lesson can be run on real qubits and compared with the simulator.",
+    "labMore": "About the equipment",
+    "labFigure": "Figure 2. SpinQ desktop NMR computer"
   },
   "footer": {
-    "rights": "© 2026 DigitAlem LLP"
+    "about": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on SpinQ devices.",
+    "sections": "Sections",
+    "contacts": "Contacts",
+    "owner": "DigitAlem LLP"
   },
   "auth": {
     "tagline": "A platform for quantum education",
@@ -95,5 +136,271 @@
     "AUTH_INVALID_TOKEN": "Your session is invalid. Please sign in again.",
     "AUTH_TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
     "AUTH_UNAVAILABLE": "Cannot verify sign-in right now. Try again in a minute."
+  },
+  "languages": {
+    "kk": "Қазақша",
+    "ru": "Русский",
+    "en": "English"
+  },
+  "catalog": {
+    "label": "Curriculum",
+    "title": "Courses",
+    "lead": "Quantum computing courses: theory, simulation in Qiskit and PennyLane, and practice on SpinQ devices.",
+    "search": "Search",
+    "searchPlaceholder": "Title or code",
+    "language": "Language",
+    "anyLanguage": "All languages",
+    "apply": "Apply",
+    "found": "Found: {count}",
+    "emptyTitle": "Nothing found",
+    "reset": "Reset filters",
+    "open": "Open",
+    "lessonsLabel": "Lessons",
+    "labsLabel": "Labs",
+    "creditsLabel": "Credits",
+    "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+    "labs": "{count, plural, one {# lab} other {# labs}}",
+    "credits": "{count, plural, one {# credit} other {# credits}}"
+  },
+  "syllabus": {
+    "breadcrumbs": "Breadcrumbs",
+    "outcomesLabel": "Learning outcomes",
+    "outcomesTitle": "What you will learn",
+    "programLabel": "Programme",
+    "programTitle": "Course outline",
+    "module": "Module {number}",
+    "minutes": "{count} min",
+    "minutesShort": "{count} min",
+    "open": "open",
+    "part": {
+      "theory": "theory",
+      "qiskit": "Qiskit",
+      "pennylane": "PennyLane",
+      "quiz": "quiz",
+      "device": "SpinQ"
+    },
+    "labsLabel": "Practice",
+    "labsTitle": "Lab work",
+    "lab": "Lab {number}",
+    "authorsLabel": "Team",
+    "authorsTitle": "Authors",
+    "literatureLabel": "Bibliography",
+    "literatureTitle": "Reading",
+    "progress": "Course progress",
+    "progressValue": "{done} of {total} lessons",
+    "start": "Start learning",
+    "credits": "Credits",
+    "duration": "Duration",
+    "hours": "≈ {count} h",
+    "semester": "Semester",
+    "language": "Language",
+    "versions": "Versions",
+    "updated": "Updated",
+    "deviceNote": "Runs on the SpinQ device take place in the lab. Without lab access you can complete the work with reference run data."
+  },
+  "about": {
+    "label": "About",
+    "title": "About the platform and the lab",
+    "lead": "QazQuantum is an open platform for learning quantum computing. It combines theory with formulas and circuits, an in-browser circuit simulator, and lab work on SpinQ desktop NMR computers.",
+    "equipmentLabel": "Hardware",
+    "equipmentTitle": "Lab equipment",
+    "device": "Device",
+    "qubits": "Qubits",
+    "technology": "Technology",
+    "temperature": "Temperature",
+    "usedIn": "Courses",
+    "equipmentNote": "SpinQ devices run at room temperature: they need no liquid helium or cryogenic equipment.",
+    "figure": "Figure 1. SpinQ desktop NMR computer",
+    "flowLabel": "Lab method",
+    "flowTitle": "How a lab assignment works",
+    "step": {
+      "theory": {
+        "title": "Theory",
+        "text": "The goal and links to the lessons to complete first."
+      },
+      "circuit": {
+        "title": "Circuit and simulator",
+        "text": "Build the circuit in the composer and run it on the simulator."
+      },
+      "device": {
+        "title": "Run on SpinQ",
+        "text": "Book the device and run the circuit. Without lab access, use the reference run data."
+      },
+      "analysis": {
+        "title": "Analysis",
+        "text": "Compare with the simulator using fidelity and TVD, take the analysis quiz, get a PDF report."
+      }
+    },
+    "authorsLabel": "Team",
+    "authorsTitle": "Authors",
+    "ownerLabel": "Legal",
+    "ownerTitle": "Copyright holder",
+    "ownerText": "The platform and learning materials belong to DigitAlem LLP. All rights reserved.",
+    "contactsLabel": "Contact",
+    "contactsTitle": "Contacts",
+    "organization": "Organisation",
+    "organizationName": "DigitAlem LLP",
+    "email": "Email"
+  },
+  "glossary": {
+    "label": "Reference",
+    "title": "Glossary",
+    "lead": "Key quantum computing concepts in plain words, with formulas and links to lessons.",
+    "search": "Search the glossary",
+    "searchPlaceholder": "Term or word from a definition",
+    "total": "Total: {count}",
+    "index": "Alphabetical index",
+    "empty": "Nothing found",
+    "lessons": "Lessons",
+    "lesson": "Lesson {number}",
+    "breadcrumbs": "Breadcrumbs"
+  },
+  "library": {
+    "label": "Resources",
+    "title": "Library",
+    "lead": "Quantum computing literature, reference appendices and the course book.",
+    "tabs": "Library sections",
+    "tab": {
+      "literature": "Literature",
+      "appendix": "Appendices",
+      "guide": "Course book"
+    },
+    "filters": "Filters",
+    "kindLabel": "Type",
+    "kind": {
+      "textbook": "Textbooks",
+      "article": "Articles",
+      "online": "Online resources",
+      "appendix": "Appendix"
+    },
+    "courseLabel": "Course",
+    "allCourses": "All courses",
+    "apply": "Apply",
+    "empty": "Nothing matches these filters",
+    "year": "Year",
+    "open": "Open",
+    "guideLabel": "Course book",
+    "guideTitle": "Electronic course book",
+    "guidePending": "The PDF course book is in preparation. Meanwhile all materials are available in the course lessons."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be mistyped, or the page has moved.",
+    "home": "Home",
+    "catalog": "Courses"
+  },
+  "app": {
+    "nav": {
+      "label": "Dashboard navigation",
+      "overview": "Overview",
+      "courses": "My courses",
+      "labs": "Labs",
+      "circuits": "Circuits",
+      "profile": "Profile"
+    },
+    "dashboard": {
+      "greeting": "Let's continue, {name}",
+      "greetingNew": "Welcome, {name}",
+      "emptyTitle": "Choose your first course",
+      "emptyText": "Enrol in a course from the catalogue — lessons, progress and labs will appear here.",
+      "emptyAction": "Open the catalogue",
+      "continueLabel": "Continue",
+      "module": "Module {number}",
+      "lesson": "Lesson {number}",
+      "courseProgress": "Course progress",
+      "lessonsOf": "{done} of {total} lessons",
+      "continue": "Continue",
+      "coursesTitle": "My courses",
+      "all": "All",
+      "labsTitle": "Labs in progress",
+      "labsEmpty": "No labs in progress right now.",
+      "quizzesTitle": "Recent quizzes",
+      "lastActivity": "Last activity",
+      "open": "Open",
+      "statsLabel": "Totals",
+      "stat": {
+        "lessonsDone": "Lessons completed",
+        "quizzesPassed": "Quizzes passed",
+        "labsAccepted": "Labs accepted",
+        "hours": "Hours on the platform"
+      }
+    },
+    "courses": {
+      "title": "My courses",
+      "more": "Want to learn something else?"
+    },
+    "circuits": {
+      "title": "My circuits",
+      "new": "New circuit",
+      "emptyTitle": "No circuits yet",
+      "emptyText": "Build a circuit in the composer and save it — it will appear here.",
+      "name": "Name",
+      "qubits": "Qubits",
+      "gates": "Gates",
+      "updated": "Updated"
+    },
+    "labStatus": {
+      "not_started": "Not started",
+      "draft": "In progress",
+      "accepted": "Accepted"
+    },
+    "labs": {
+      "title": "Lab work",
+      "lead": "Labs from your courses: circuit, simulator, run on a SpinQ device and analysis of the results.",
+      "accessLabel": "Device access",
+      "accessYes": "You have lab access",
+      "accessYesText": "Book the SpinQ device inside the lab, at the “SpinQ device” step.",
+      "accessNo": "You can complete labs without the lab",
+      "accessNoText": "At the “SpinQ device” step, reference run data is used. Lab access is granted by an administrator.",
+      "device": {
+        "available": "Available",
+        "busy": "Busy",
+        "maintenance": "Maintenance",
+        "offline": "Offline"
+      },
+      "work": "Lab",
+      "lesson": "Lesson",
+      "status": "Status",
+      "action": "Action",
+      "lessonN": "Lesson {number}",
+      "simulatorOnly": "simulator only",
+      "act": {
+        "not_started": "Start",
+        "draft": "Continue",
+        "accepted": "Open"
+      },
+      "emptyTitle": "No labs yet",
+      "emptyText": "Labs appear once you enrol in a course.",
+      "emptyAction": "Open the catalogue",
+      "method": "Each lab goes through steps: goal and theory, circuit, simulator, SpinQ device, analysis and summary. You can stop and resume at the same step.",
+      "deviceCol": "Device"
+    },
+    "profile": {
+      "since": "Member since",
+      "labAccessYes": "Lab access granted",
+      "labAccessNo": "No lab access",
+      "coursesTitle": "Courses",
+      "course": "Course",
+      "progress": "Progress",
+      "avgQuiz": "Average quiz score",
+      "labs": "Labs",
+      "labsOf": "{done} of {total}",
+      "settingsTitle": "Settings",
+      "name": "Name",
+      "save": "Save",
+      "saved": "Saved",
+      "saveError": "Could not save. Please try again.",
+      "language": "Interface language",
+      "languageHint": "Saved in your profile and on this device.",
+      "signIn": "Sign-in methods",
+      "changePassword": "Change password",
+      "provider": {
+        "credential": "email and password",
+        "google": "Google",
+        "github": "GitHub",
+        "microsoft": "Microsoft",
+        "apple": "Apple"
+      }
+    }
   }
 }
