@@ -6,7 +6,7 @@ import { Bookmark, Lightbulb, ListChecks, NotebookPen, Target } from "lucide-rea
 import { CodeTabs } from "@/components/lesson/CodeTabs";
 import { TermTooltip } from "@/components/lesson/TermTooltip";
 import { CircuitView } from "@/components/quantum/CircuitView";
-import { CIRCUITS } from "@/lib/demo/lessons";
+import type { CircuitDef } from "@/lib/demo";
 
 const LOOK = {
   goals: { line: "border-primary", bg: "", Icon: Target },
@@ -30,9 +30,11 @@ export function LessonPreview({
   html,
   terms,
   calloutLabels,
+  circuits,
 }: {
   html: string;
   terms: Record<string, { term: string; definition: string }>;
+  circuits: Record<string, { title: string; definition: CircuitDef }>;
   /** Подписи выносок на языке содержимого, а не интерфейса */
   calloutLabels: Record<string, string>;
 }) {
@@ -85,7 +87,7 @@ export function LessonPreview({
         return panes.length ? <CodeTabs panes={panes} /> : null;
       }
       if (node.name === "div" && hasClass(node, "circuit")) {
-        const c = CIRCUITS[node.attribs["data-circuit-id"] ?? ""];
+        const c = circuits[node.attribs["data-circuit-id"] ?? ""];
         return c ? (
           <figure className="my-6 flex flex-col gap-4 rounded border border-line p-6">
             <div className="overflow-x-auto"><CircuitView circuit={c.definition} title={c.title} /></div>

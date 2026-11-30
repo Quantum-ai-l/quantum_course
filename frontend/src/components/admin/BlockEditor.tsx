@@ -4,7 +4,6 @@ import { ArrowDown, ArrowUp, Bold, Code, Copy, GripVertical, Italic, Link2, Plus
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { BLOCK_TYPES, CALLOUT_KINDS, blockId, emptyBlock, slugify, type Block, type BlockError, type BlockType } from "@/lib/admin/blocks";
-import { CIRCUITS } from "@/lib/demo/lessons";
 import { Area, Field } from "./ui";
 
 const DRAG = "application/x-qq-block";
@@ -156,11 +155,13 @@ export function BlockEditor({
   onChange,
   errors,
   terms,
+  circuits,
 }: {
   blocks: Block[];
   onChange: (b: Block[]) => void;
   errors: BlockError[];
   terms: { slug: string; term: string }[];
+  circuits: { id: string; title: string }[];
 }) {
   const t = useTranslations("admin.blocks");
   const [menuAt, setMenuAt] = useState<number | null>(null);
@@ -319,8 +320,8 @@ export function BlockEditor({
                   <span className="text-label uppercase text-muted">{t("circuit")}</span>
                   <select value={b.circuitId} onChange={(e) => set(b.id, { circuitId: e.target.value })} className={`h-11 rounded border bg-white px-4 ${err ? "border-danger" : "border-line"}`}>
                     <option value="">{t("circuitPick")}</option>
-                    {Object.entries(CIRCUITS).map(([id, c]) => (
-                      <option key={id} value={id}>{c.title}</option>
+                    {circuits.map((c) => (
+                      <option key={c.id} value={c.id}>{c.title}</option>
                     ))}
                   </select>
                   <span className="text-code text-muted">{t("circuitHint")}</span>

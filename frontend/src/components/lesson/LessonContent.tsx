@@ -1,5 +1,5 @@
 import parse, { domToReact, Element, type DOMNode, type HTMLReactParserOptions } from "html-react-parser";
-import { getTerms, tr } from "@/lib/demo";
+import type { CircuitDef } from "@/lib/demo";
 import { highlightPython } from "@/lib/lesson/highlight";
 import { renderMath } from "@/lib/lesson/math";
 import { Callout, type CalloutKind } from "./Callout";
@@ -27,8 +27,17 @@ async function HighlightedCode({ panes, colabUrl }: { panes: { lib: "qiskit" | "
  * превращается в свой компонент, остальная разметка остаётся обычным текстом.
  * HTML уже очищен сервером (nh3), поэтому здесь не фильтруется повторно.
  */
-export async function LessonContent({ html, locale, colabUrl }: { html: string; locale: string; colabUrl?: string }) {
-  const terms = new Map((await getTerms(locale)).map((t) => [t.slug, t]));
+export async function LessonContent({
+  html,
+  terms,
+  circuits,
+  colabUrl,
+}: {
+  html: string;
+  terms: Record<string, { term: string; definition: string }>;
+  circuits: Record<string, { title: string; definition: CircuitDef }>;
+  colabUrl?: string;
+}) {
 
   const options: HTMLReactParserOptions = {
     replace(node) {
@@ -51,10 +60,10 @@ export async function LessonContent({ html, locale, colabUrl }: { html: string; 
 
       if (node.name === "span" && hasClass(node, "term")) {
         const slug = node.attribs["data-term"] ?? "";
-        const term = terms.get(slug);
+        const term = terms[slug];
         if (!term) return <span>{children()}</span>;
         return (
-          <TermTooltip slug={slug} title={tr(term.term, locale)} definition={tr(term.definition, locale)}>
+          <TermTooltip slug={slug} title={term.term} definition={term.definition}>
             {children()}
           </TermTooltip>
         );
@@ -81,7 +90,8 @@ export async function LessonContent({ html, locale, colabUrl }: { html: string; 
       }
 
       if (node.name === "div" && hasClass(node, "circuit")) {
-        return <CircuitEmbed id={node.attribs["data-circuit-id"] ?? ""} />;
+        const id = node.attribs["data-circuit-id"] ?? "";
+        return <CircuitEmbed id={id} circuit={circuits[id]} />;
       }
 
       if (node.name === "figure") {

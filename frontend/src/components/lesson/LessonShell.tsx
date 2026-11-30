@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import type { DemoDiscipline } from "@/lib/demo";
+import type { CourseOutline } from "@/lib/content";
 import { CourseNav } from "./CourseNav";
 
 /**
@@ -9,21 +9,19 @@ import { CourseNav } from "./CourseNav";
  */
 export async function LessonShell({
   discipline,
-  locale,
   currentNumber,
   completed,
   aside,
   children,
 }: {
-  discipline: DemoDiscipline;
-  locale: string;
+  discipline: CourseOutline;
   currentNumber: number;
   completed: number[];
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = await getTranslations("lesson");
-  const nav = <CourseNav discipline={discipline} locale={locale} currentNumber={currentNumber} completed={completed} />;
+  const nav = <CourseNav discipline={discipline} currentNumber={currentNumber} completed={completed} />;
 
   return (
     <div className="flex flex-1">

@@ -112,8 +112,8 @@ async def get_blocks(
     for loc in ("kk", "ru", "en"):
         if await load_blocks(session, lesson.id, loc):
             filled.append(loc)
-    circuits = await session.execute(
-        sa.select(Circuit.id, Circuit.title).where(Circuit.is_template).order_by(Circuit.title)
+    circuits = await session.scalars(
+        sa.select(Circuit).where(Circuit.is_template).order_by(Circuit.title)
     )
     return {
         "lesson": {
@@ -127,7 +127,9 @@ async def get_blocks(
         "blocks": [
             block_out(row_to_block(b)) for b in await load_blocks(session, lesson.id, locale)
         ],
-        "circuits": [{"id": str(cid), "title": title} for cid, title in circuits.tuples()],
+        "circuits": [
+            {"id": str(c.id), "title": c.title, "definition": c.definition} for c in circuits
+        ],
     }
 
 

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
-import { tr, type DemoDiscipline } from "@/lib/demo";
+import type { CourseOutline } from "@/lib/content";
 
 /**
  * Навигация курса 240 px (экран 7): название курса, модули раскрываются (<details>, без JS),
@@ -10,12 +10,10 @@ import { tr, type DemoDiscipline } from "@/lib/demo";
  */
 export async function CourseNav({
   discipline,
-  locale,
   currentNumber,
   completed,
 }: {
-  discipline: DemoDiscipline;
-  locale: string;
+  discipline: CourseOutline;
   currentNumber: number;
   completed: number[];
 }) {
@@ -26,7 +24,7 @@ export async function CourseNav({
     <nav aria-label={t("courseNav")} className="flex flex-col gap-4 py-6">
       <Link href={`/disciplines/${discipline.slug}`} className="flex flex-col gap-1 px-6 hover:text-primary">
         <span className="font-mono text-label text-primary">{discipline.code}</span>
-        <span className="text-code font-medium text-ink">{tr(discipline.title, locale)}</span>
+        <span className="text-code font-medium text-ink">{discipline.title}</span>
       </Link>
       <div className="flex flex-col">
         {discipline.modules.map((m) => {
@@ -36,7 +34,7 @@ export async function CourseNav({
               <summary className="flex cursor-pointer list-none items-start justify-between gap-2 px-6 py-2 text-code font-medium text-ink hover:text-primary">
                 <span>
                   <span className="font-mono font-normal text-muted">{m.number}. </span>
-                  {tr(m.title, locale)}
+                  {m.title}
                 </span>
                 <span aria-hidden="true" className="font-mono text-muted group-open:rotate-90">›</span>
               </summary>
@@ -54,7 +52,7 @@ export async function CourseNav({
                         }`}
                       >
                         <span className="w-6 shrink-0 font-mono">{String(l.number).padStart(2, "0")}</span>
-                        <span className="flex-1">{tr(l.title, locale)}</span>
+                        <span className="flex-1">{l.title}</span>
                         {done && (
                           <Check aria-label={t("completed")} size={14} strokeWidth={2} className="mt-1 shrink-0 text-success" />
                         )}

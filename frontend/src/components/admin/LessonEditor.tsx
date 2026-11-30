@@ -5,8 +5,10 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Notice } from "@/components/ui/Notice";
-import { buildLesson, validate, type Block } from "@/lib/admin/blocks";
+import { api, ApiError } from "@/lib/api";
+import { blockId, buildLesson, validate, type Block, type BlockError } from "@/lib/admin/blocks";
 import { initialCourses, initialLessonDoc, STORE, type AdminCourse, type AdminLesson, type LessonDoc } from "@/lib/admin/courses";
+import type { CircuitDef } from "@/lib/demo";
 import { useStored } from "@/lib/admin/useStored";
 import { BlockEditor } from "./BlockEditor";
 import { LessonPreview } from "./LessonPreview";
@@ -15,6 +17,52 @@ import { AdminHeader, Field, LangTabs, PublishDot, Toggle, type Lang } from "./u
 
 type Tab = "content" | "quiz" | "settings";
 type TermInfo = { slug: string; term: string; definition: string };
+type ApiBlock = {
+  type: Block["type"];
+  text?: string | null;
+  level?: 2 | 3 | null;
+  anchor?: string | null;
+  ordered?: boolean | null;
+  kind?: "goals" | "analogy" | "note" | "try" | "remember" | null;
+  tex?: string | null;
+  qiskit?: string | null;
+  pennylane?: string | null;
+  alt?: string | null;
+  caption?: string | null;
+  circuit_id?: string | null;
+};
+type ApiCircuit = { id: string; title: string; definition: CircuitDef };
+type BlocksResponse = { lesson: { id: string }; blocks: ApiBlock[]; circuits: ApiCircuit[] };
+const LANG_LIST: Lang[] = ["kk", "ru", "en"];
+
+/** Блок API → блок редактора (и обратно): поля те же, имена как в lesson_blocks. */
+function fromApi(b: ApiBlock): Block {
+  const id = blockId();
+  switch (b.type) {
+    case "heading": return { id, type: "heading", level: b.level ?? 2, text: b.text ?? "", anchor: b.anchor ?? "" };
+    case "paragraph": return { id, type: "paragraph", text: b.text ?? "" };
+    case "list": return { id, type: "list", ordered: Boolean(b.ordered), text: b.text ?? "" };
+    case "callout": return { id, type: "callout", kind: b.kind ?? "note", text: b.text ?? "" };
+    case "formula": return { id, type: "formula", tex: b.tex ?? "" };
+    case "code": return { id, type: "code", qiskit: b.qiskit ?? "", pennylane: b.pennylane ?? "" };
+    case "figure": return { id, type: "figure", src: "", alt: b.alt ?? "", caption: b.caption ?? "" };
+    case "circuit": return { id, type: "circuit", circuitId: b.circuit_id ?? "" };
+  }
+}
+function toApi(b: Block): ApiBlock {
+  switch (b.type) {
+    case "heading": return { type: b.type, level: b.level, text: b.text, anchor: b.anchor || null };
+    case "paragraph": return { type: b.type, text: b.text };
+    case "list": return { type: b.type, ordered: b.ordered, text: b.text };
+    case "callout": return { type: b.type, kind: b.kind, text: b.text };
+    case "formula": return { type: b.type, tex: b.tex };
+    case "code": return { type: b.type, qiskit: b.qiskit, pennylane: b.pennylane };
+    case "figure": return { type: b.type, alt: b.alt, caption: b.caption };
+    case "circuit": return { type: b.type, circuit_id: b.circuitId };
+  }
+}
+/** Сравнение наборов блоков без учёта id (id выдаются при загрузке заново). */
+const same = (a: Block[], b: Block[]) => JSON.stringify(a.map(toApi)) === JSON.stringify(b.map(toApi));
 
 /**
  * Редактор занятия (ТЗ фронтенда, 5.7): вкладки «Содержимое» (блоки + предпросмотр),
@@ -35,28 +83,89 @@ export function LessonEditor({
   const course = courses.find((c) => c.lessons.some((l) => l.id === id));
   const lesson = course?.lessons.find((l) => l.id === id);
   const fallback = useMemo(() => initialLessonDoc(id), [id]);
-  const [saved, setSaved, savedState] = useStored<LessonDoc>(STORE.lesson(id), fallback);
+  // Тест занятия пока хранится в браузере: эндпоинт /admin/lessons/{id}/quiz — следующий шаг
+  const [quiz, setQuiz, quizState] = useStored<LessonDoc["quiz"]>(`${STORE.lesson(id)}.quiz`, fallback.quiz);
   const [draft, setDraft, draftState] = useStored<LessonDoc | null>(STORE.lessonDraft(id), null);
+  const [remote, setRemote] = useState<{ uuid: string; blocks: Record<Lang, Block[]>; circuits: ApiCircuit[] } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<Record<Lang, BlockError[]>>({ kk: [], ru: [], en: [] });
+  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("content");
   const [lang, setLang] = useState<Lang>("ru");
   const [past, setPast] = useState<Block[][]>([]);
   const [future, setFuture] = useState<Block[][]>([]);
   const [showErrors, setShowErrors] = useState(false);
-  const [notice, setNotice] = useState<"saved" | "invalid" | null>(null);
+  const [notice, setNotice] = useState<"saved" | "invalid" | "failed" | null>(null);
 
+  // Блоки всех языков — из API (GET /admin/lessons/{id}/blocks)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        let uuid = id;
+        if (id.includes("--")) {
+          const [discipline, slug] = id.split("--");
+          uuid = (await api<{ id: string }>(`/admin/lessons/lookup?discipline=${encodeURIComponent(discipline!)}&slug=${encodeURIComponent(slug!)}`)).id;
+        }
+        const res = await Promise.all(LANG_LIST.map((l) => api<BlocksResponse>(`/admin/lessons/${uuid}/blocks?locale=${l}`)));
+        if (cancelled) return;
+        setRemote({
+          uuid,
+          blocks: { kk: res[0]!.blocks.map(fromApi), ru: res[1]!.blocks.map(fromApi), en: res[2]!.blocks.map(fromApi) },
+          circuits: res[0]!.circuits,
+        });
+      } catch (e) {
+        if (!cancelled) setLoadError(e instanceof ApiError ? e.code : "NETWORK_ERROR");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  // Правки, сделанные до подключения API, лежат в браузере «сохранёнными» —
+  // переносим их в черновик, чтобы их можно было отправить на сервер
+  useEffect(() => {
+    if (!remote || !draftState.ready) return;
+    try {
+      const raw = localStorage.getItem(STORE.lesson(id));
+      const legacy = raw ? (JSON.parse(raw) as Partial<LessonDoc>) : null;
+      if (legacy?.blocks && !draft) {
+        const merged = { ...remote.blocks };
+        let changed = false;
+        for (const l of LANG_LIST) {
+          const old = legacy.blocks[l];
+          if (old && old.length && !same(old, remote.blocks[l])) {
+            merged[l] = old;
+            changed = true;
+          }
+        }
+        if (changed) setDraft({ blocks: merged, quiz });
+      }
+      if (legacy?.blocks) localStorage.removeItem(STORE.lesson(id));
+    } catch {
+      // нечего переносить
+    }
+    // только при первой загрузке с сервера
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remote, draftState.ready]);
+
+  const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz }), [remote, fallback, quiz]);
   const doc = draft ?? saved;
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+  const dirty = draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || JSON.stringify(draft.quiz) !== JSON.stringify(saved.quiz));
   const blocks = doc.blocks[lang];
   const known = useMemo(() => new Set(terms.ru.map((x) => x.slug)), [terms]);
-  const errors = useMemo(() => validate(blocks, known), [blocks, known]);
+  const errors = useMemo(() => [...validate(blocks, known), ...serverErrors[lang]], [blocks, known, serverErrors, lang]);
   const built = useMemo(() => buildLesson(blocks), [blocks]);
   const termMap = useMemo(() => Object.fromEntries(terms[lang].map((x) => [x.slug, x])), [terms, lang]);
+  const circuitMap = useMemo(() => Object.fromEntries((remote?.circuits ?? []).map((c) => [c.id, c])), [remote]);
 
   const editDoc = useCallback((fn: (d: LessonDoc) => LessonDoc) => setDraft((d) => fn(d ?? saved)), [setDraft, saved]);
   const setBlocks = (next: Block[]) => {
     setPast((p) => [...p.slice(-99), blocks]);
     setFuture([]);
     editDoc((d) => ({ ...d, blocks: { ...d.blocks, [lang]: next } }));
+    setServerErrors((e) => ({ ...e, [lang]: [] }));
     setNotice(null);
   };
   const undo = () => {
@@ -74,15 +183,44 @@ export function LessonEditor({
     editDoc((d) => ({ ...d, blocks: { ...d.blocks, [lang]: next } }));
   };
 
-  const save = () => {
-    // Проверяются все языки — как сервер при PUT /admin/lessons/{id}/blocks
-    const invalid = (["kk", "ru", "en"] as const).some((l) => validate(doc.blocks[l], known).length > 0);
+  /** «Сохранить»: изменённые языки уходят PUT /admin/lessons/{id}/blocks; сервер пересобирает занятие. */
+  const save = async () => {
+    if (!remote || saving) return;
     setShowErrors(true);
+    const invalid = LANG_LIST.some((l) => validate(doc.blocks[l], known).length > 0);
     if (invalid) {
       setNotice("invalid");
       return;
     }
-    setSaved(doc);
+    setSaving(true);
+    const nextBlocks = { ...remote.blocks };
+    const nextErrors: Record<Lang, BlockError[]> = { kk: [], ru: [], en: [] };
+    let failed = false;
+    for (const l of LANG_LIST) {
+      if (same(doc.blocks[l], remote.blocks[l])) continue;
+      try {
+        await api(`/admin/lessons/${remote.uuid}/blocks?locale=${l}`, { method: "PUT", body: { blocks: doc.blocks[l].map(toApi) } });
+        nextBlocks[l] = doc.blocks[l];
+      } catch (e) {
+        failed = true;
+        // 422: ошибки с номером блока → к блоку редактора
+        if (e instanceof ApiError && e.status === 422) {
+          nextErrors[l] = e.errors.flatMap((err) => {
+            const index = Number(err.field.split(".")[1]);
+            const block = doc.blocks[l][index];
+            return block ? [{ id: block.id, code: err.code as BlockError["code"], detail: err.message }] : [];
+          });
+        }
+      }
+    }
+    setQuiz(doc.quiz);
+    setRemote({ ...remote, blocks: nextBlocks });
+    setServerErrors(nextErrors);
+    setSaving(false);
+    if (failed) {
+      setNotice(Object.values(nextErrors).some((e) => e.length) ? "invalid" : "failed");
+      return;
+    }
     setDraft(null);
     setNotice("saved");
   };
@@ -94,7 +232,7 @@ export function LessonEditor({
       if (!mod) return;
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        save();
+        void save();
       }
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (!typing && e.key.toLowerCase() === "z") {
@@ -115,7 +253,8 @@ export function LessonEditor({
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [dirty]);
 
-  if (!ready || !savedState.ready || !draftState.ready) return null;
+  if (loadError) return <p className="p-12 text-danger">{t("loadError", { code: loadError })}</p>;
+  if (!ready || !quizState.ready || !draftState.ready || !remote) return <p className="p-12 text-muted">{t("loading")}</p>;
   if (!course || !lesson) return <p className="p-12 text-muted">{t("notFound")}</p>;
 
   const updateLesson = (patch: Partial<AdminLesson>) =>
@@ -146,7 +285,7 @@ export function LessonEditor({
         >
           {lesson.status === "published" ? t("unpublish") : t("publish")}
         </button>
-        <button type="button" onClick={save} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover">
+        <button type="button" onClick={() => void save()} disabled={saving} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
           <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
         </button>
       </AdminHeader>
@@ -154,6 +293,7 @@ export function LessonEditor({
       <div className="flex flex-col gap-6 px-6 py-6 md:px-12">
         {notice === "saved" && <Notice kind="success">{t("savedNote")}</Notice>}
         {notice === "invalid" && <Notice kind="error">{t("invalidNote")}</Notice>}
+        {notice === "failed" && <Notice kind="error">{t("failedNote")}</Notice>}
 
         <div role="tablist" aria-label={t("sections")} className="flex gap-6 border-b border-line">
           {(["content", "quiz", "settings"] as const).map((k) => (
@@ -175,13 +315,13 @@ export function LessonEditor({
               </div>
               <Field label={t("title")} value={lesson.title[lang]} onChange={(v) => updateLesson({ title: { ...lesson.title, [lang]: v } })} />
               {blocks.length === 0 && <p className="text-muted">{t("emptyBlocks")}</p>}
-              <BlockEditor blocks={blocks} onChange={setBlocks} errors={showErrors ? errors : []} terms={terms[lang].map(({ slug, term }) => ({ slug, term }))} />
+              <BlockEditor blocks={blocks} onChange={setBlocks} errors={showErrors ? errors : []} terms={terms[lang].map(({ slug, term }) => ({ slug, term }))} circuits={remote.circuits} />
             </div>
             <section aria-label={t("preview")} className="min-w-0">
               <div className="sticky top-24 flex max-h-screen flex-col gap-4 overflow-y-auto rounded border border-line p-6">
                 <p className="text-label uppercase text-muted">{t("preview")}</p>
                 <h2 className="text-h2">{lesson.title[lang] || lesson.title.ru}</h2>
-                {built.html ? <LessonPreview html={built.html} terms={termMap} calloutLabels={calloutLabels[lang]} /> : <p className="text-muted">{t("previewEmpty")}</p>}
+                {built.html ? <LessonPreview html={built.html} terms={termMap} calloutLabels={calloutLabels[lang]} circuits={circuitMap} /> : <p className="text-muted">{t("previewEmpty")}</p>}
               </div>
             </section>
           </div>

@@ -2,12 +2,11 @@ import { ArrowUpRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { CircuitView } from "@/components/quantum/CircuitView";
 import { Link } from "@/i18n/routing";
-import { getCircuit } from "@/lib/demo";
+import type { CircuitDef } from "@/lib/demo";
 
 /** Схема в занятии: рамка, рисунок, подпись и «Открыть в конструкторе» (ТЗ фронтенда, 5.1). */
-export async function CircuitEmbed({ id }: { id: string }) {
+export async function CircuitEmbed({ id, circuit }: { id: string; circuit: { title: string; definition: CircuitDef } | undefined }) {
   const t = await getTranslations("lesson");
-  const circuit = await getCircuit(id);
   if (!circuit) return null;
   return (
     <figure className="my-6 flex flex-col gap-4 rounded border border-line p-6">
