@@ -1,4 +1,4 @@
-"""4.5. Обучение студента: запись на дисциплину, прогресс."""
+"""4.5. Обучение пользователя: запись на курс, открытые модули, прогресс занятий."""
 
 import uuid
 from datetime import datetime
@@ -31,6 +31,24 @@ class Enrollment(Base):
     enrolled_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
     )
+    completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
+
+class ModuleProgress(Base):
+    """Модуль открыт пользователю (строка не удаляется — открытый модуль не закрывается)."""
+
+    __tablename__ = "module_progress"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("users.id", "CASCADE"), primary_key=True
+    )
+    module_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("modules.id", "CASCADE"), primary_key=True, index=True
+    )
+    unlocked_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+    )
+    # сданы все контрольные задания модуля
     completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 

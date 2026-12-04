@@ -1,4 +1,4 @@
-"""Тест занятия, глоссарий и библиотека в админке (ТЗ бэкенда, 8: редактор дисциплины).
+"""Тест занятия, задания модуля, глоссарий и библиотека в админке (ТЗ бэкенда, 8).
 
 Только администратор. Все изменения пишутся в журнал действий.
 """
@@ -20,7 +20,10 @@ from app.models import (
     Lesson,
     LessonTerm,
     LibraryItem,
+    Module,
     Quiz,
+    QuizAttempt,
+    QuizTranslation,
     Term,
     TermTranslation,
 )
@@ -38,7 +41,7 @@ def _texts(value: dict[Lang, str] | None) -> dict[str, str]:
     return {loc: (value or {}).get(loc, "") for loc in LANGS}
 
 
-# ---------- тест занятия ----------
+# ---------- тест занятия и задания модуля ----------
 
 
 class OptionPayload(BaseModel):
@@ -46,17 +49,44 @@ class OptionPayload(BaseModel):
     texts: dict[Lang, str]
 
 
+class AcceptedPayload(BaseModel):
+    text: str = Field(max_length=100)
+    locale: Lang | None = None  # None — подходит на любом языке
+
+
 class QuestionPayload(BaseModel):
+    """Вопрос: выбор варианта (single) или короткий ответ (text). «Собери схему» — этап 2."""
+
     id: uuid.UUID | None = None
+    kind: Literal["single", "text"] = "single"
     prompts: dict[Lang, str]
     explanations: dict[Lang, str]
-    options: list[OptionPayload] = Field(max_length=6)
-    correct: int = Field(ge=0)
+    options: list[OptionPayload] = Field(default=[], max_length=6)
+    correct: int = Field(default=0, ge=0)
+    accepted: list[AcceptedPayload] = Field(default=[], max_length=20)
 
 
 class QuizPayload(BaseModel):
     pass_ratio: float = Field(default=0.6, ge=0, le=1)
+    is_control: bool = False
     questions: list[QuestionPayload] = Field(max_length=50)
+
+
+def _questions_in(body: QuizPayload) -> list[qs.QuestionIn]:
+    return [
+        qs.QuestionIn(
+            id=q.id,
+            prompts=_texts(q.prompts),
+            explanations=_texts(q.explanations),
+            options=[qs.OptionIn(o.id, _texts(o.texts)) for o in q.options]
+            if q.kind == "single"
+            else [],
+            correct=q.correct,
+            kind=q.kind,
+            accepted=[(a.text, a.locale) for a in q.accepted] if q.kind == "text" else [],
+        )
+        for q in body.questions
+    ]
 
 
 async def _lesson(session: SessionDep, lesson_id: uuid.UUID) -> Lesson:
@@ -92,20 +122,8 @@ async def put_quiz(
         session.add(quiz)
         await session.flush()
     quiz.pass_ratio = round(body.pass_ratio, 2)  # type: ignore[assignment]
-    await qs.replace_questions(
-        session,
-        quiz,
-        [
-            qs.QuestionIn(
-                id=q.id,
-                prompts=_texts(q.prompts),
-                explanations=_texts(q.explanations),
-                options=[qs.OptionIn(o.id, _texts(o.texts)) for o in q.options],
-                correct=q.correct,
-            )
-            for q in body.questions
-        ],
-    )
+    quiz.is_control = body.is_control
+    await qs.replace_questions(session, quiz, _questions_in(body))
     await audit.record(
         session,
         "edit_quiz",
@@ -116,6 +134,169 @@ async def put_quiz(
         client_ip(request),
     )
     return qs.editor_out(quiz, await qs.load_questions(session, quiz.id))
+
+
+async def _task_titles(session: SessionDep, quiz_id: uuid.UUID) -> dict[str, str]:
+    return {
+        t.locale: t.title
+        for t in await session.scalars(
+            sa.select(QuizTranslation).where(QuizTranslation.quiz_id == quiz_id)
+        )
+    }
+
+
+async def _set_task_titles(session: SessionDep, quiz_id: uuid.UUID, titles: dict[str, str]) -> None:
+    for loc in LANGS:
+        row = await session.get(QuizTranslation, (quiz_id, loc))
+        text = titles.get(loc, "").strip()
+        if text and row is None:
+            session.add(QuizTranslation(quiz_id=quiz_id, locale=loc, title=text))
+        elif text and row is not None:
+            row.title = text
+        elif row is not None:
+            await session.delete(row)
+
+
+async def _task_out(session: SessionDep, quiz: Quiz) -> dict[str, Any]:
+    """Задание для редактора: вопросы, название и модуль (для ссылки «К курсу»)."""
+    out = qs.editor_out(
+        quiz, await qs.load_questions(session, quiz.id), await _task_titles(session, quiz.id)
+    )
+    module = await session.get(Module, quiz.module_id)
+    out["module"] = (
+        {"id": str(module.id), "number": module.number, "discipline_id": str(module.discipline_id)}
+        if module
+        else None
+    )
+    return out
+
+
+async def _module_task(session: SessionDep, quiz_id: uuid.UUID) -> Quiz:
+    quiz = await session.get(Quiz, quiz_id)
+    if quiz is None or quiz.module_id is None:
+        raise AppError(404, "NOT_FOUND", "Task not found")
+    return quiz
+
+
+@router.get("/modules/{module_id}/tasks")
+async def list_tasks(
+    module_id: uuid.UUID, session: SessionDep, _: AdminUser
+) -> list[dict[str, Any]]:
+    """Контрольные задания модуля: название и число вопросов."""
+    if await session.get(Module, module_id) is None:
+        raise AppError(404, "NOT_FOUND", "Module not found")
+    out = []
+    for quiz in await session.scalars(
+        sa.select(Quiz).where(Quiz.module_id == module_id).order_by(Quiz.position)
+    ):
+        questions = await qs.load_questions(session, quiz.id)
+        out.append(
+            {
+                "id": str(quiz.id),
+                "position": quiz.position,
+                "titles": _texts(await _task_titles(session, quiz.id)),  # type: ignore[arg-type]
+                "questions": len(questions),
+            }
+        )
+    return out
+
+
+class TaskCreate(BaseModel):
+    titles: dict[Lang, str]
+
+
+@router.post("/modules/{module_id}/tasks", status_code=201)
+async def create_task(
+    module_id: uuid.UUID, body: TaskCreate, request: Request, session: SessionDep, admin: AdminUser
+) -> dict[str, Any]:
+    if await session.get(Module, module_id) is None:
+        raise AppError(404, "NOT_FOUND", "Module not found")
+    if not body.titles.get("ru", "").strip():
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "Russian title is required",
+            errors=[{"field": "titles.ru", "code": "required"}],
+        )
+    last = await session.scalar(
+        sa.select(sa.func.max(Quiz.position)).where(Quiz.module_id == module_id)
+    )
+    quiz = Quiz(id=uuid7(), module_id=module_id, position=(last or 0) + 1, is_control=True)
+    session.add(quiz)
+    await session.flush()
+    await _set_task_titles(session, quiz.id, _texts(body.titles))
+    await audit.record(
+        session,
+        "edit_quiz",
+        admin.id,
+        "module",
+        module_id,
+        {"action": "create_task"},
+        client_ip(request),
+    )
+    return await _task_out(session, quiz)
+
+
+@router.get("/quizzes/{quiz_id}")
+async def get_task(quiz_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict[str, Any]:
+    quiz = await _module_task(session, quiz_id)
+    return await _task_out(session, quiz)
+
+
+class TaskPayload(QuizPayload):
+    titles: dict[Lang, str]
+    is_control: bool = True
+
+
+@router.put("/quizzes/{quiz_id}")
+async def put_task(
+    quiz_id: uuid.UUID, body: TaskPayload, request: Request, session: SessionDep, admin: AdminUser
+) -> dict[str, Any]:
+    """Задание модуля: название на языках, порог и вопросы (задание модуля всегда контрольное)."""
+    quiz = await _module_task(session, quiz_id)
+    if not body.titles.get("ru", "").strip():
+        raise AppError(
+            422,
+            "QUIZ_INVALID",
+            "Russian title is required",
+            errors=[{"field": "titles.ru", "code": "required"}],
+        )
+    await _set_task_titles(session, quiz.id, _texts(body.titles))
+    quiz.pass_ratio = round(body.pass_ratio, 2)  # type: ignore[assignment]
+    await qs.replace_questions(session, quiz, _questions_in(body))
+    await audit.record(
+        session,
+        "edit_quiz",
+        admin.id,
+        "module",
+        quiz.module_id,
+        {"task": str(quiz.id), "questions": len(body.questions)},
+        client_ip(request),
+    )
+    return await _task_out(session, quiz)
+
+
+@router.delete("/quizzes/{quiz_id}", status_code=204)
+async def delete_task(
+    quiz_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+) -> None:
+    """Удалить задание без попыток; с попытками — 409 (история пользователей сохраняется)."""
+    quiz = await _module_task(session, quiz_id)
+    if await session.scalar(
+        sa.select(QuizAttempt.id).where(QuizAttempt.quiz_id == quiz.id).limit(1)
+    ):
+        raise AppError(409, "TASK_HAS_ATTEMPTS", "Task already has attempts")
+    module_id = quiz.module_id
+    await session.delete(quiz)
+    await audit.record(
+        session,
+        "edit_quiz",
+        admin.id,
+        "module",
+        module_id,
+        {"action": "delete_task"},
+        client_ip(request),
+    )
 
 
 # ---------- глоссарий ----------

@@ -148,7 +148,6 @@ async def get_blocks(
             "titles": titles,
             "duration_min": lesson.duration_min,
             "colab_url": lesson.colab_url,
-            "is_preview": lesson.is_preview,
             "status": lesson.status.value,
             "module_id": str(lesson.module_id),
         },
@@ -197,7 +196,6 @@ class LessonPatch(BaseModel):
     slug: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,80}$")
     duration_min: int | None = Field(default=None, ge=1, le=600)
     colab_url: str | None = Field(default=None, max_length=500)
-    is_preview: bool | None = None
 
 
 @router.patch("/lessons/{lesson_id}")
@@ -249,8 +247,6 @@ async def patch_lesson(
                 errors=[{"field": "colab_url", "code": "invalid"}],
             )
         lesson.colab_url = url or None
-    if body.is_preview is not None:
-        lesson.is_preview = body.is_preview
     await audit.record(
         session,
         "edit_lesson",

@@ -1,7 +1,9 @@
-"""Обучение пользователя (ТЗ бэкенда, 8; БД, 4.5): запись на курс, прогресс, кабинет.
+"""Прогресс занятий (ТЗ бэкенда, 8; БД, 4.5).
 
 Занятие пройдено, когда пользователь дошёл до конца страницы и завершил тест, если он есть.
 Пройденное занятие остаётся пройденным, даже если позже в нём появится тест.
+Прогресс пишется только записанному на курс: чтение занятия само на курс не записывает
+(запись и открытие модулей — services/course_access.py).
 """
 
 import uuid
@@ -9,24 +11,14 @@ from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Enrollment, Lesson, LessonProgress, QuizAttempt
+from app.models import Discipline, Lesson, LessonProgress, QuizAttempt, User
 from app.models.common import ProgressStatus
+from app.services import course_access
 from app.services.quizzes import visible_quiz_id
 
 MAX_DELTA_SEC = 300  # фронт шлёт прогресс раз в 30 с; больше 5 минут за раз не засчитываем
-
-
-async def enroll(session: AsyncSession, user_id: uuid.UUID, discipline_id: uuid.UUID) -> bool:
-    """Записать на курс; True — запись новая."""
-    result = await session.execute(
-        insert(Enrollment)
-        .values(user_id=user_id, discipline_id=discipline_id)
-        .on_conflict_do_nothing(index_elements=["user_id", "discipline_id"])
-    )
-    return bool(result.rowcount)  # type: ignore[attr-defined]
 
 
 async def _quiz_done(session: AsyncSession, user_id: uuid.UUID, lesson_id: uuid.UUID) -> bool:
@@ -60,46 +52,57 @@ async def _row(session: AsyncSession, user_id: uuid.UUID, lesson_id: uuid.UUID) 
     return row
 
 
-async def _complete_if_ready(session: AsyncSession, row: LessonProgress) -> None:
+async def _complete_if_ready(session: AsyncSession, row: LessonProgress) -> bool:
+    """True — занятие только что стало пройденным."""
     if row.status == ProgressStatus.completed:
-        return
+        return False
     if row.reached_end and await _quiz_done(session, row.user_id, row.lesson_id):
         row.status = ProgressStatus.completed
         row.completed_at = datetime.now(UTC)
-    else:
-        row.status = ProgressStatus.in_progress
+        return True
+    row.status = ProgressStatus.in_progress
+    return False
+
+
+async def _lesson_completed(session: AsyncSession, user: User, lesson: Lesson) -> None:
+    """Курс без контрольных заданий пройден, когда пройдены все занятия — пересчитать."""
+    d = await session.get(Discipline, lesson.discipline_id)
+    if d is not None:
+        await course_access.course_state(session, d, user)
 
 
 async def update_progress(
     session: AsyncSession,
-    user_id: uuid.UUID,
+    user: User,
     lesson: Lesson,
     last_anchor: str | None,
     time_spent_delta: int,
     reached_end: bool,
 ) -> LessonProgress:
-    await enroll(session, user_id, lesson.discipline_id)
-    row = await _row(session, user_id, lesson.id)
+    row = await _row(session, user.id, lesson.id)
     if last_anchor is not None:
         row.last_anchor = last_anchor[:120] or None
     row.time_spent_sec = (row.time_spent_sec or 0) + max(0, min(time_spent_delta, MAX_DELTA_SEC))
     row.reached_end = bool(row.reached_end) or reached_end
     row.updated_at = datetime.now(UTC)
-    await _complete_if_ready(session, row)
+    done = await _complete_if_ready(session, row)
     await session.flush()
+    if done:
+        await _lesson_completed(session, user, lesson)
     return row
 
 
-async def quiz_finished(session: AsyncSession, user_id: uuid.UUID, lesson_id: uuid.UUID) -> None:
+async def quiz_finished(session: AsyncSession, user: User, lesson_id: uuid.UUID) -> None:
     """После завершения теста занятие может стать пройденным."""
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None:
         return
-    await enroll(session, user_id, lesson.discipline_id)
-    row = await _row(session, user_id, lesson_id)
+    row = await _row(session, user.id, lesson_id)
     row.updated_at = datetime.now(UTC)
-    await _complete_if_ready(session, row)
+    done = await _complete_if_ready(session, row)
     await session.flush()
+    if done:
+        await _lesson_completed(session, user, lesson)
 
 
 def progress_out(row: LessonProgress | None) -> dict[str, Any]:

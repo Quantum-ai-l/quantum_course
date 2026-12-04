@@ -40,6 +40,7 @@ from app.models import (
 )
 from app.models.circuits import Circuit
 from app.models.common import BlockType, PublishStatus
+from app.services import course_access as ca
 from app.services.quizzes import visible_quiz_id
 
 router = APIRouter(tags=["catalog"])
@@ -238,8 +239,11 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
         .all()
     )
     lesson_no = {lesson.id: lesson.number for lesson in lessons}
+    preview = {m.id for m in modules if m.is_preview}
+    tasks = await ca.control_tasks(session, d.id)
     return {
         "id": str(d.id),
+        "sequential": d.sequential,
         "code": d.code,
         "slug": d.slug,
         "credits": d.credits,
@@ -249,7 +253,24 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
         "summary": dtr.summary or "",
         "languages": await _content_locales(session, [lesson.id for lesson in lessons]),
         "outcomes": [pick(otr[o.id], locale).text for o in outcomes if otr[o.id]],
-        "modules": [{"number": m.number, "title": pick(mtr[m.id], locale).title} for m in modules],
+        "modules": [
+            {
+                "number": m.number,
+                "title": pick(mtr[m.id], locale).title,
+                "is_preview": m.is_preview,
+                # контрольные задания модуля — без результатов (они в /me/.../progress)
+                "tasks": [
+                    {
+                        k: v
+                        for k, v in ca.task_out(t, None, locale).items()
+                        if k in ("quiz_id", "kind", "title", "lesson", "questions", "need")
+                    }
+                    for t in tasks
+                    if t.module_id == m.id
+                ],
+            }
+            for m in modules
+        ],
         "lessons": [
             {
                 "id": str(lesson.id),
@@ -257,7 +278,7 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
                 "slug": lesson.slug,
                 "module": module_no[lesson.module_id],
                 "duration_min": lesson.duration_min,
-                "is_preview": lesson.is_preview,
+                "is_preview": lesson.module_id in preview,
                 "title": pick(ltr[lesson.id], locale).title,
                 "parts": parts[lesson.id],
             }
@@ -278,13 +299,6 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
         ],
         "authors": [{"name": a.display_name, "role": a.role or ""} for a in authors],
     }
-
-
-def _guest_preview(html: str) -> str:
-    """Гостю на закрытом занятии — всё до второго раздела (ТЗ фронтенда, 5.1)."""
-    first = html.find("<h2")
-    second = html.find("<h2", first + 1) if first >= 0 else -1
-    return html[:second] if second > 0 else html
 
 
 @router.get("/disciplines/{slug}/lessons/{lesson_slug}")
@@ -316,10 +330,10 @@ async def lesson(
         )
     }
     content = contents.get(locale) or contents.get("ru")
-    locked = user is None and not current.is_preview
-    html = content.html if content else None
-    if html and locked:
-        html = _guest_preview(html)
+    # доступ — одна функция для всех эндпоинтов (ТЗ бэкенда, 7.4); без доступа текста нет совсем
+    state = await ca.course_state(session, d, user)
+    access = state.access(current.module_id)
+    locked = access != "open"
 
     # Термины занятия с определениями на нужном языке — для подсказок в тексте
     term_rows = await session.execute(
@@ -353,6 +367,9 @@ async def lesson(
     )
 
     quiz_id = await visible_quiz_id(session, current.id)
+    is_control = bool(
+        quiz_id and await session.scalar(sa.select(Quiz.is_control).where(Quiz.id == quiz_id))
+    )
 
     def neighbour(x: Lesson | None) -> dict[str, Any] | None:
         if x is None:
@@ -362,27 +379,33 @@ async def lesson(
     parts = (await _parts(session, [current]))[current.id]
     return {
         "id": str(current.id),
-        "discipline": {"slug": d.slug, "code": d.code, "title": dtr.title},
+        "discipline": {"id": str(d.id), "slug": d.slug, "code": d.code, "title": dtr.title},
         "module": {"number": module.number if module else 0, "title": mtr.title},
         "lesson": {
             "number": current.number,
             "slug": current.slug,
             "title": pick(ltr[current.id], locale).title,
             "duration_min": current.duration_min,
-            "is_preview": current.is_preview,
+            "is_preview": bool(module and module.is_preview),
             "colab_url": current.colab_url,
             "parts": parts,
         },
         "prev": neighbour(lessons[i - 1] if i > 0 else None),
         "next": neighbour(lessons[i + 1] if i + 1 < len(lessons) else None),
-        "content": {"locale": content.locale, "html": html, "toc": content.toc}
-        if content
+        "content": {"locale": content.locale, "html": content.html, "toc": content.toc}
+        if content and not locked
         else None,
         "translated": locale in contents,
+        "access": access,
         "locked": locked,
-        "terms": terms,
-        "circuits": circuits,
+        "unlock": state.unlock_info(current.module_id, locale)
+        if access == "module_locked"
+        else None,
+        "enrolled": state.enrolled,
+        "terms": {} if locked else terms,
+        "circuits": {} if locked else circuits,
         "quiz_id": str(quiz_id) if quiz_id else None,
+        "quiz_is_control": is_control,
     }
 
 

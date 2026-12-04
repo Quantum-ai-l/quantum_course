@@ -348,7 +348,7 @@ async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -
 
     modules: dict[int, Module] = {}
     for num, (ru, en) in enumerate(MODULES, start=1):
-        m = Module(id=uuid7(), discipline_id=d.id, number=num)
+        m = Module(id=uuid7(), discipline_id=d.id, number=num, is_preview=(num == 1))
         s.add(m)
         await s.flush()
         s.add_all([ModuleTranslation(module_id=m.id, locale="ru", title=ru),
@@ -359,7 +359,7 @@ async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -
     for num, (mod, slug, dur, ru, en) in enumerate(LESSONS, start=1):
         les = Lesson(
             id=uuid7(), module_id=modules[mod].id, discipline_id=d.id, number=num, slug=slug,
-            duration_min=dur, is_preview=(num == 1), status=PublishStatus.published,
+            duration_min=dur, status=PublishStatus.published,
         )
         s.add(les)
         await s.flush()

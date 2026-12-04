@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 50. Не редактировать вручную.
+Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 53. Не редактировать вручную.
 
 ```mermaid
 erDiagram
@@ -137,6 +137,7 @@ erDiagram
         varchar status
         uuid pdf_file_id FK
         uuid owner_id FK
+        boolean sequential
         datetime published_at
         uuid id PK
         datetime updated_at
@@ -326,7 +327,6 @@ erDiagram
         text slug
         smallint duration_min
         text colab_url
-        boolean is_preview
         varchar status
         uuid id PK
         datetime updated_at
@@ -346,6 +346,12 @@ erDiagram
         uuid file_id FK
         uuid id PK
     }
+    module_progress {
+        uuid user_id PK,FK
+        uuid module_id PK,FK
+        datetime unlocked_at
+        datetime completed_at
+    }
     module_translations {
         uuid module_id PK,FK
         text locale PK
@@ -355,6 +361,7 @@ erDiagram
     modules {
         uuid discipline_id FK
         smallint number
+        boolean is_preview
         uuid id PK
     }
     notifications {
@@ -365,10 +372,18 @@ erDiagram
         uuid id PK
         datetime created_at
     }
+    quiz_accepted_answers {
+        uuid question_id FK
+        text text
+        text locale
+        uuid id PK
+    }
     quiz_answers {
         uuid attempt_id PK,FK
         uuid question_id PK,FK
         uuid option_id FK
+        text text_answer
+        jsonb circuit_definition
         boolean is_correct
         datetime answered_at
     }
@@ -403,11 +418,20 @@ erDiagram
         smallint position
         text kind
         boolean is_hidden
+        uuid circuit_id FK
         uuid id PK
+    }
+    quiz_translations {
+        uuid quiz_id PK,FK
+        text locale PK
+        text title
     }
     quizzes {
         uuid lesson_id FK
         uuid lab_id FK
+        uuid module_id FK
+        smallint position
+        boolean is_control
         numeric pass_ratio
         boolean is_final
         uuid id PK
@@ -521,20 +545,26 @@ erDiagram
     modules ||--o{ lessons : module_id
     disciplines |o--o{ library_items : discipline_id
     files |o--o{ library_items : file_id
+    modules ||--o{ module_progress : module_id
+    users ||--o{ module_progress : user_id
     modules ||--o{ module_translations : module_id
     disciplines ||--o{ modules : discipline_id
     users ||--o{ notifications : user_id
+    quiz_questions ||--o{ quiz_accepted_answers : question_id
     quiz_attempts ||--o{ quiz_answers : attempt_id
-    quiz_options ||--o{ quiz_answers : option_id
+    quiz_options |o--o{ quiz_answers : option_id
     quiz_questions ||--o{ quiz_answers : question_id
     quizzes ||--o{ quiz_attempts : quiz_id
     users ||--o{ quiz_attempts : user_id
     quiz_options ||--o{ quiz_option_translations : option_id
     quiz_questions ||--o{ quiz_options : question_id
     quiz_questions ||--o{ quiz_question_translations : question_id
+    circuits |o--o{ quiz_questions : circuit_id
     quizzes ||--o{ quiz_questions : quiz_id
+    quizzes ||--o{ quiz_translations : quiz_id
     labs |o--o{ quizzes : lab_id
     lessons |o--o{ quizzes : lesson_id
+    modules |o--o{ quizzes : module_id
     circuits |o--o{ simulation_jobs : circuit_id
     users ||--o{ simulation_jobs : user_id
     terms ||--o{ term_translations : term_id

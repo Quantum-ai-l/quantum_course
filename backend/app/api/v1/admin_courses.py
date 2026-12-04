@@ -26,6 +26,8 @@ from app.models import (
     LessonTranslation,
     Module,
     ModuleTranslation,
+    Quiz,
+    QuizTranslation,
 )
 from app.models.common import PublishStatus
 from app.services import audit
@@ -165,13 +167,21 @@ async def get_discipline(
         "credits": d.credits,
         "semester": d.semester,
         "status": d.status.value,
+        "sequential": d.sequential,
         "titles": _texts(dtr),
         "summaries": _texts(dtr, "summary"),
         "modules": [
             {
                 "id": str(m.id),
                 "number": m.number,
+                "is_preview": m.is_preview,
                 "titles": await texts(ModuleTranslation, "module_id", m.id),
+                "tasks": [
+                    {"id": str(q.id), "titles": await texts(QuizTranslation, "quiz_id", q.id)}
+                    for q in await session.scalars(
+                        sa.select(Quiz).where(Quiz.module_id == m.id).order_by(Quiz.position)
+                    )
+                ],
             }
             for m in modules
         ],
@@ -228,7 +238,7 @@ async def create_discipline(
     session.add(d)
     await session.flush()
     session.add(DisciplineTranslation(discipline_id=d.id, locale="ru", title=body.title_ru.strip()))
-    m = Module(id=uuid7(), discipline_id=d.id, number=1)
+    m = Module(id=uuid7(), discipline_id=d.id, number=1, is_preview=True)
     session.add(m)
     await session.flush()
     session.add(ModuleTranslation(module_id=m.id, locale="ru", title="Модуль 1"))
@@ -249,6 +259,7 @@ class DisciplinePatch(BaseModel):
     slug: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
     credits: int | None = Field(default=None, ge=1, le=30)
     semester: int | None = Field(default=None, ge=1, le=12)
+    sequential: bool | None = None
     titles: Texts | None = None
     summaries: Texts | None = None
 
@@ -276,6 +287,8 @@ async def patch_discipline(
         d.credits = body.credits
     if body.semester is not None:
         d.semester = body.semester
+    if body.sequential is not None:
+        d.sequential = body.sequential
     if body.titles is not None or body.summaries is not None:
         current = {
             r.locale: r
@@ -406,26 +419,34 @@ async def create_module(
     return {"id": str(m.id)}
 
 
+class ModulePatch(BaseModel):
+    titles: Texts | None = None
+    is_preview: bool | None = None  # открыт для ознакомления
+
+
 @router.patch("/modules/{module_id}")
 async def patch_module(
-    module_id: uuid.UUID, body: TitlesIn, request: Request, session: SessionDep, admin: AdminUser
+    module_id: uuid.UUID, body: ModulePatch, request: Request, session: SessionDep, admin: AdminUser
 ) -> dict[str, bool]:
     m = await _module(session, module_id)
-    if not body.titles.get("ru", "").strip():
-        raise AppError(
-            422,
-            "VALIDATION_ERROR",
-            "Russian title is required",
-            errors=[{"field": "titles.ru", "code": "required"}],
-        )
-    await _set_texts(session, ModuleTranslation, "module_id", m.id, body.titles)
+    if body.titles is not None:
+        if not body.titles.get("ru", "").strip():
+            raise AppError(
+                422,
+                "VALIDATION_ERROR",
+                "Russian title is required",
+                errors=[{"field": "titles.ru", "code": "required"}],
+            )
+        await _set_texts(session, ModuleTranslation, "module_id", m.id, body.titles)
+    if body.is_preview is not None:
+        m.is_preview = body.is_preview
     await audit.record(
         session,
         "edit_discipline",
         admin.id,
         "module",
         m.id,
-        {"action": "rename"},
+        {"fields": sorted(body.model_dump(exclude_unset=True))},
         client_ip(request),
     )
     return {"ok": True}

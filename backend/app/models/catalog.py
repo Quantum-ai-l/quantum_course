@@ -50,6 +50,8 @@ class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), fk("users.id", "SET NULL"), index=True
     )
+    # «модули по порядку»: следующий модуль открывается после контрольных заданий текущего
+    sequential: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="true")
     published_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
 
@@ -109,6 +111,8 @@ class Module(UUIDPk, Base):
         UUID(as_uuid=True), fk("disciplines.id", "CASCADE"), nullable=False
     )
     number: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    # открыт для ознакомления — гостю и незаписанному пользователю
+    is_preview: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
 
 
 class ModuleTranslation(Base):
@@ -162,7 +166,6 @@ class Lesson(UUIDPk, Timestamps, SoftDelete, Base):
     slug: Mapped[str] = mapped_column(sa.Text, nullable=False)
     duration_min: Mapped[int | None] = mapped_column(sa.SmallInteger)
     colab_url: Mapped[str | None] = mapped_column(sa.Text)
-    is_preview: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     status: Mapped[PublishStatus] = mapped_column(
         pg_enum(PublishStatus, "publish_status"),
         nullable=False,

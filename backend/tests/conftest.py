@@ -1,4 +1,5 @@
 import os
+import uuid
 from collections.abc import AsyncIterator
 
 import pytest
@@ -12,7 +13,17 @@ os.environ.setdefault("S3_SECRET_KEY", "s")
 # свой цикл событий у каждого теста — без пула соединений
 os.environ["DB_NULLPOOL"] = "1"
 
-from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine  # noqa: E402
+import httpx  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine  # noqa: E402
+
+from app.api.deps import _load_user  # noqa: E402
+from app.db.session import get_session  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
+from app.models.common import UserRole  # noqa: E402
+from app.services import storage  # noqa: E402
+
+API = "/api/v1"
 
 
 @pytest.fixture
@@ -31,3 +42,57 @@ async def db() -> AsyncIterator[AsyncConnection]:
         await trans.rollback()
         await conn.close()
         await engine.dispose()
+
+
+class Client:
+    def __init__(self, http: httpx.AsyncClient, session: AsyncSession, state: dict[str, User]):
+        self.http, self.session, self.state = http, session, state
+
+    async def user(self, role: UserRole = UserRole.student) -> User:
+        u = User(
+            id=uuid.uuid4(),
+            email=f"u{uuid.uuid4().hex[:8]}@test.kz",
+            full_name="Тест",
+            role=role,
+        )
+        self.session.add(u)
+        await self.session.flush()
+        return u
+
+    def act_as(self, user: User) -> None:
+        self.state["user"] = user
+
+
+@pytest.fixture
+async def client(db: AsyncConnection, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Client]:
+    session = AsyncSession(
+        bind=db, join_transaction_mode="create_savepoint", expire_on_commit=False
+    )
+    state: dict[str, User] = {}
+    objects: dict[str, bytes] = {}
+
+    async def put(bucket: str, key: str, data: bytes, mime: str) -> None:
+        objects[key] = data
+
+    async def get(bucket: str, key: str) -> bytes:
+        return objects[key]
+
+    monkeypatch.setattr(storage, "put_object", put)
+    monkeypatch.setattr(storage, "get_object", get)
+
+    async def _session() -> AsyncIterator[AsyncSession]:
+        yield session
+        await session.flush()
+
+    async def _user() -> User | None:
+        return state.get("user")
+
+    app.dependency_overrides[get_session] = _session
+    app.dependency_overrides[_load_user] = _user
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        c = Client(http, session, state)
+        c.act_as(await c.user(UserRole.admin))
+        yield c
+    app.dependency_overrides.clear()
+    await session.close()

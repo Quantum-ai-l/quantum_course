@@ -35,15 +35,17 @@ from app.models.labs import (
     LabSubmission,
     LabTranslation,
 )
-from app.models.learning import Enrollment, LessonProgress
+from app.models.learning import Enrollment, LessonProgress, ModuleProgress
 from app.models.quizzes import (
     Quiz,
+    QuizAcceptedAnswer,
     QuizAnswer,
     QuizAttempt,
     QuizOption,
     QuizOptionTranslation,
     QuizQuestion,
     QuizQuestionTranslation,
+    QuizTranslation,
 )
 from app.models.users import (
     AuthAccount,
@@ -64,7 +66,8 @@ __all__ = [
     "LabCriterionTranslation", "LabQuestion", "LabQuestionTranslation", "LabScore",
     "LabSubmission", "LabTranslation", "LearningOutcome", "LearningOutcomeTranslation",
     "Lesson", "LessonBlock", "LessonContent", "LessonProgress", "LessonTerm",
-    "LessonTranslation", "LibraryItem", "Module", "ModuleTranslation", "Notification", "Quiz",
-    "QuizAnswer", "QuizAttempt", "QuizOption", "QuizOptionTranslation", "QuizQuestion",
-    "QuizQuestionTranslation", "SimulationJob", "Term", "TermTranslation", "User",
+    "LessonTranslation", "LibraryItem", "Module", "ModuleProgress", "ModuleTranslation",
+    "Notification", "Quiz", "QuizAcceptedAnswer", "QuizAnswer", "QuizAttempt", "QuizOption",
+    "QuizOptionTranslation", "QuizQuestion", "QuizQuestionTranslation", "QuizTranslation",
+    "SimulationJob", "Term", "TermTranslation", "User",
 ]
