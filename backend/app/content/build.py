@@ -61,6 +61,7 @@ class BlockIn:
     code_qiskit: str | None = None
     code_pennylane: str | None = None
     image_url: str | None = None
+    file_id: str | None = None
     alt: str | None = None
     caption: str | None = None
     circuit_id: str | None = None

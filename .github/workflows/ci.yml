@@ -54,6 +54,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check:messages
       - run: pnpm exec tsc --noEmit
+      # lint включает проверку одинаковых ключей переводов (check:messages)
+      - run: pnpm lint
+      - run: pnpm test
       - run: pnpm build

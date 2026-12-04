@@ -3,7 +3,16 @@ import uuid
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import admin_courses, admin_lessons, catalog, health, me
+from app.api.v1 import (
+    admin_content,
+    admin_courses,
+    admin_lessons,
+    catalog,
+    files,
+    health,
+    learning,
+    me,
+)
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 
@@ -40,3 +49,6 @@ app.include_router(me.router, prefix=api_prefix)
 app.include_router(catalog.router, prefix=api_prefix)
 app.include_router(admin_lessons.router, prefix=api_prefix)
 app.include_router(admin_courses.router, prefix=api_prefix)
+app.include_router(admin_content.router, prefix=api_prefix)
+app.include_router(learning.router, prefix=api_prefix)
+app.include_router(files.router, prefix=api_prefix)

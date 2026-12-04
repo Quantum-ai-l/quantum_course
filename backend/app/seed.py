@@ -116,29 +116,28 @@ async def seed_people(s: AsyncSession) -> dict[str, User]:
 
 
 async def seed_devices(s: AsyncSession) -> Device:
-    gemini = await get_or_create(
-        s,
-        Device,
-        {"name": "SpinQ Gemini Mini"},
-        model="Gemini Mini",
-        qubits=2,
-        technology="ЯМР",
-        status=DeviceStatus.available,
-        location="Лаборатория квантовых вычислений",
-        specs={"temperature": "комнатная"},
-    )
-    await get_or_create(
-        s,
-        Device,
-        {"name": "SpinQ Triangulum"},
-        model="Triangulum",
-        qubits=3,
-        technology="ЯМР",
-        status=DeviceStatus.available,
-        location="Лаборатория квантовых вычислений",
-        specs={"temperature": "комнатная"},
-    )
-    return gemini
+    # технология и температура — ключи, подписи на трёх языках во фронтенде (about.*)
+    devices = {}
+    for name, model, qubits, nuclei in (
+        ("SpinQ Gemini Mini", "Gemini Mini", 2, "¹H, ³¹P"),
+        ("SpinQ Triangulum", "Triangulum", 3, "¹H, ¹³C, ³¹P"),
+    ):
+        d = await get_or_create(
+            s,
+            Device,
+            {"name": name},
+            model=model,
+            qubits=qubits,
+            technology="nmr",
+            status=DeviceStatus.available,
+            location="Лаборатория квантовых вычислений",
+            specs={"nuclei": nuclei, "temperature": "room"},
+        )
+        # повторный seed приводит старые записи к тем же ключам
+        d.technology = "nmr"
+        d.specs = {**d.specs, "nuclei": nuclei, "temperature": "room"}
+        devices[name] = d
+    return devices["SpinQ Gemini Mini"]
 
 
 # ---------- курс QC 101 ----------

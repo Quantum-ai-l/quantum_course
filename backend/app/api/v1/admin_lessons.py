@@ -38,6 +38,7 @@ class BlockPayload(BaseModel):
     alt: str | None = None
     caption: str | None = None
     circuit_id: str | None = None
+    file_id: str | None = None
 
     def to_block(self) -> BlockIn:
         return BlockIn(
@@ -53,6 +54,8 @@ class BlockPayload(BaseModel):
             alt=self.alt,
             caption=self.caption,
             circuit_id=self.circuit_id,
+            file_id=self.file_id,
+            image_url=f"/api/v1/files/{self.file_id}" if self.file_id else None,
         )
 
 
@@ -74,6 +77,7 @@ def block_out(b: BlockIn) -> dict[str, Any]:
         "alt": b.alt,
         "caption": b.caption,
         "circuit_id": b.circuit_id,
+        "file_id": b.file_id,
     }
 
 

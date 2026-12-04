@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import OptionalUser
+from app.api.deps import CurrentUser, OptionalUser
 from app.core.errors import AppError
 from app.db.session import SessionDep
 from app.models import (
@@ -34,11 +34,13 @@ from app.models import (
     Module,
     ModuleTranslation,
     Quiz,
+    QuizQuestion,
     Term,
     TermTranslation,
 )
 from app.models.circuits import Circuit
 from app.models.common import BlockType, PublishStatus
+from app.services.quizzes import visible_quiz_id
 
 router = APIRouter(tags=["catalog"])
 Locale = Annotated[str, Query(pattern="^(kk|ru|en)$")]
@@ -105,7 +107,10 @@ async def _parts(session: AsyncSession, lessons: list[Lesson]) -> dict[uuid.UUID
         if p and "pennylane" not in parts[lesson_id]:
             parts[lesson_id].append("pennylane")
     for quiz_lesson in await session.scalars(
-        sa.select(Quiz.lesson_id).where(Quiz.lesson_id.in_(ids))
+        sa.select(Quiz.lesson_id)
+        .join(QuizQuestion, QuizQuestion.quiz_id == Quiz.id)
+        .where(Quiz.lesson_id.in_(ids), QuizQuestion.is_hidden.is_(False))
+        .distinct()
     ):
         if quiz_lesson:
             parts[quiz_lesson].append("quiz")
@@ -234,6 +239,7 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
     )
     lesson_no = {lesson.id: lesson.number for lesson in lessons}
     return {
+        "id": str(d.id),
         "code": d.code,
         "slug": d.slug,
         "credits": d.credits,
@@ -346,7 +352,7 @@ async def lesson(
         else {}
     )
 
-    quiz_id = await session.scalar(sa.select(Quiz.id).where(Quiz.lesson_id == current.id))
+    quiz_id = await visible_quiz_id(session, current.id)
 
     def neighbour(x: Lesson | None) -> dict[str, Any] | None:
         if x is None:
@@ -455,7 +461,84 @@ async def library(session: SessionDep, discipline: str = "") -> list[dict[str, A
             "year": item.year,
             "url": item.url,
             "doi": item.doi,
+            "file_url": f"/api/v1/files/{item.file_id}" if item.file_id else None,
             "discipline": dslug,
         }
         for item, dslug in (await session.execute(stmt)).all()
     ]
+
+
+@router.get("/devices")
+async def devices(session: SessionDep) -> list[dict[str, Any]]:
+    """Устройства SpinQ и их состояние; «где используется» — курсы с лабораторными на устройстве."""
+    rows = list(await session.scalars(sa.select(Device).order_by(Device.qubits, Device.name)))
+    used = (
+        await session.execute(
+            sa.select(DeviceRun.device_id, Discipline.code)
+            .join(Lab, Lab.demo_device_run_id == DeviceRun.id)
+            .join(Discipline, Discipline.id == Lab.discipline_id)
+            .where(
+                Lab.status == PublishStatus.published, Discipline.status == PublishStatus.published
+            )
+            .distinct()
+        )
+    ).all()
+    used_in: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for device_id, code in used:
+        used_in[device_id].append(code)
+    return [
+        {
+            "id": str(d.id),
+            "name": d.name,
+            "model": d.model,
+            "qubits": d.qubits,
+            "technology": d.technology,
+            "status": d.status.value,
+            "specs": d.specs,
+            "used_in": sorted(used_in[d.id]),
+        }
+        for d in rows
+    ]
+
+
+@router.get("/search")
+async def search(
+    session: SessionDep, user: CurrentUser, q: str = "", locale: Locale = "ru"
+) -> dict[str, Any]:
+    """Поиск по опубликованным занятиям (полнотекстовый, 'simple') и глоссарию."""
+    needle = q.strip()
+    if len(needle) < 2:
+        return {"lessons": [], "terms": []}
+    query = sa.func.plainto_tsquery("simple", needle)
+    rows = (
+        await session.execute(
+            sa.select(Lesson, Discipline.slug, LessonContent.locale)
+            .join(LessonContent, LessonContent.lesson_id == Lesson.id)
+            .join(Discipline, Discipline.id == Lesson.discipline_id)
+            .where(
+                LessonContent.search_text.op("@@")(query),
+                Lesson.status == PublishStatus.published,
+                Lesson.deleted_at.is_(None),
+                Discipline.status == PublishStatus.published,
+            )
+            .order_by(sa.func.ts_rank(LessonContent.search_text, query).desc())
+            .limit(40)
+        )
+    ).all()
+    seen: set[uuid.UUID] = set()
+    lessons = []
+    ltr = await _translations(session, LessonTranslation, "lesson_id", [x.id for x, _, _ in rows])
+    for lesson, dslug, _ in rows:
+        if lesson.id in seen:
+            continue
+        seen.add(lesson.id)
+        lessons.append(
+            {
+                "discipline": dslug,
+                "number": lesson.number,
+                "slug": lesson.slug,
+                "title": pick(ltr[lesson.id], locale).title,
+            }
+        )
+    found = [{"slug": x["slug"], "term": x["term"]} for x in await terms(session, locale, needle)]
+    return {"lessons": lessons[:20], "terms": found[:20]}

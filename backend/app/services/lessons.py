@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.content.build import BlockError, BlockIn, build_lesson, validate_blocks
 from app.core.errors import AppError
 from app.db.ids import uuid7
-from app.models import Lesson, LessonBlock, LessonContent, LessonTerm, Term
+from app.models import File, Lesson, LessonBlock, LessonContent, LessonTerm, Term
 from app.models.circuits import Circuit
 from app.models.common import BlockType, CalloutKind
 from app.services import audit
@@ -33,8 +33,9 @@ def row_to_block(b: LessonBlock) -> BlockIn:
         tex=b.tex,
         code_qiskit=b.code_qiskit,
         code_pennylane=b.code_pennylane,
-        # Файлы рисунков отдаются по ссылке хранилища; API файлов — следующий этап
+        # рисунок отдаёт GET /files/{id}; во фронтенде /api/v1 проксируется на бэкенд
         image_url=f"/api/v1/files/{b.file_id}" if b.file_id else None,
+        file_id=str(b.file_id) if b.file_id else None,
         alt=b.alt,
         caption=b.caption,
         circuit_id=str(b.circuit_id) if b.circuit_id else None,
@@ -147,8 +148,25 @@ async def replace_blocks(
             ).all()
         )
         errors += [BlockError(i, "required") for i, cid in circuit_ids.items() if cid not in found]
-    # рисунки: загрузка файлов появится вместе с API файлов
-    errors += [BlockError(i, "required") for i, b in enumerate(blocks) if b.type == "figure"]
+    # рисунок: файл должен быть загружен и быть изображением
+    file_ids: dict[int, uuid.UUID] = {}
+    for i, b in enumerate(blocks):
+        if b.type == "figure" and b.file_id:
+            try:
+                file_ids[i] = uuid.UUID(b.file_id)
+            except ValueError:
+                errors.append(BlockError(i, "required"))
+    if file_ids:
+        images = set(
+            (
+                await session.scalars(
+                    sa.select(File.id).where(
+                        File.id.in_(file_ids.values()), File.mime_type.like("image/%")
+                    )
+                )
+            ).all()
+        )
+        errors += [BlockError(i, "required") for i, fid in file_ids.items() if fid not in images]
     if errors:
         raise AppError(
             422,
@@ -182,6 +200,9 @@ async def replace_blocks(
                 code_qiskit=(b.code_qiskit or None) if b.type == "code" else None,
                 code_pennylane=(b.code_pennylane or None) if b.type == "code" else None,
                 circuit_id=circuit_ids.get(pos - 1),
+                file_id=file_ids.get(pos - 1),
+                alt=(b.alt or "").strip() or None if b.type == "figure" else None,
+                caption=(b.caption or "").strip() or None if b.type == "figure" else None,
                 updated_by=actor_id,
             )
         )

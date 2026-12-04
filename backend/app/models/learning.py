@@ -52,6 +52,8 @@ class LessonProgress(Base):
         server_default=ProgressStatus.not_started.value,
     )
     last_anchor: Mapped[str | None] = mapped_column(sa.Text)
+    # дошёл до конца страницы; «пройдено» — ещё и тест завершён, если он есть
+    reached_end: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     time_spent_sec: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(
