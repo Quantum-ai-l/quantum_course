@@ -8,7 +8,7 @@ import { ProgressLine } from "@/components/ui/ProgressLine";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { LabStatus } from "@/components/app/LabStatus";
 import { Link } from "@/i18n/routing";
-import { getContinue, getMyCourses, getMyLabs, getMyStats, getRecentQuizzes, tr } from "@/lib/demo";
+import { getDashboard } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -22,14 +22,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const t = await getTranslations("app.dashboard");
   const format = await getFormatter();
-  const [user, cont, courses, labs, quizzes, stats] = await Promise.all([
-    getCurrentUser(),
-    getContinue(),
-    getMyCourses(),
-    getMyLabs(),
-    getRecentQuizzes(),
-    getMyStats(),
-  ]);
+  const [user, dash] = await Promise.all([getCurrentUser(), getDashboard(locale)]);
+  const cont = dash?.continue ?? null;
+  const courses = dash?.courses ?? [];
+  const labs = dash?.labs ?? [];
+  const quizzes = dash?.recent_quizzes ?? [];
+  const stats = dash?.stats ?? { lessons_done: 0, quizzes_passed: 0, labs_accepted: 0, hours: 0 };
   const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   if (courses.length === 0) {
@@ -57,11 +55,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
               {t("continueLabel")} · <span className="font-mono">{cont.discipline.code}</span> · {t("module", { number: cont.module.number })}
             </p>
             <h2 id="continue" className="text-h4">
-              {t("lesson", { number: cont.lesson.number })}. {tr(cont.lesson.title, locale)}
+              {t("lesson", { number: cont.lesson.number })}. {cont.lesson.title}
             </h2>
-            <p className="text-muted">{tr(cont.discipline.title, locale)}</p>
+            <p className="text-muted">{cont.discipline.title}</p>
             <div className="flex max-w-120 items-center gap-4 pt-2">
-              <ProgressLine value={cont.done / cont.total} label={t("courseProgress")} />
+              <ProgressLine value={cont.total ? cont.done / cont.total : 0} label={t("courseProgress")} />
               <span className="whitespace-nowrap font-mono text-code text-muted">
                 {t("lessonsOf", { done: cont.done, total: cont.total })}
               </span>
@@ -86,7 +84,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           <ul className="border-t border-line">
             {courses.map((c) => (
               <li key={c.discipline.slug} className="border-b border-line">
-                <CourseRow course={c} locale={locale} />
+                <CourseRow course={c} />
               </li>
             ))}
           </ul>
@@ -100,10 +98,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
               <p className="text-muted">{t("labsEmpty")}</p>
             ) : (
               <ul className="border-t border-line">
-                {labsInWork.map(({ lab, discipline, state, submission }) => (
-                  <li key={lab.id} className="flex flex-col gap-1 border-b border-line py-4">
-                    <Link href={`/labs/${lab.id}/${submission?.step ?? 1}`} className="font-medium text-ink hover:text-primary">
-                      {tr(lab.title, locale)}
+                {labsInWork.map(({ id, title, discipline, state, step }) => (
+                  <li key={id} className="flex flex-col gap-1 border-b border-line py-4">
+                    <Link href={`/labs/${id}/${step}`} className="font-medium text-ink hover:text-primary">
+                      {title}
                     </Link>
                     <span className="flex flex-wrap items-center gap-x-4 text-label">
                       <span className="font-mono text-muted">{discipline.code}</span>
@@ -118,19 +116,25 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           {/* Последние тесты */}
           <section aria-labelledby="quizzes" className="flex flex-col gap-4">
             <SectionHeading id="quizzes" title={t("quizzesTitle")} />
-            <ul className="border-t border-line">
-              {quizzes.map((q) => (
-                <li key={`${q.discipline.slug}-${q.lessonNumber}`} className="flex items-start justify-between gap-4 border-b border-line py-4">
-                  <span className="flex flex-col gap-1">
-                    <span className="text-ink">{t("lesson", { number: q.lessonNumber })}. {tr(q.lesson.title, locale)}</span>
-                    <span className="font-mono text-label text-muted">{format.dateTime(new Date(q.finishedAt), { dateStyle: "short" })}</span>
-                  </span>
-                  <span className="whitespace-nowrap font-mono text-code font-medium text-ink">
-                    {q.score} / {q.maxScore}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {quizzes.length === 0 ? (
+              <p className="text-muted">{t("quizzesEmpty")}</p>
+            ) : (
+              <ul className="border-t border-line">
+                {quizzes.map((q) => (
+                  <li key={q.attempt_id} className="flex items-start justify-between gap-4 border-b border-line py-4">
+                    <span className="flex flex-col gap-1">
+                      <Link href={`/disciplines/${q.discipline.slug}/lessons/${q.lesson.slug}/quiz`} className="text-ink hover:text-primary">
+                        {t("lesson", { number: q.lesson.number })}. {q.lesson.title}
+                      </Link>
+                      <span className="font-mono text-label text-muted">{format.dateTime(new Date(q.finished_at), { dateStyle: "short" })}</span>
+                    </span>
+                    <span className="whitespace-nowrap font-mono text-code font-medium text-ink">
+                      {q.score} / {q.max_score}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </div>
@@ -140,9 +144,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         <dl className="grid grid-cols-2 border-y border-line md:grid-cols-4">
           {(
             [
-              ["lessonsDone", stats.lessonsDone],
-              ["quizzesPassed", stats.quizzesPassed],
-              ["labsAccepted", stats.labsAccepted],
+              ["lessonsDone", stats.lessons_done],
+              ["quizzesPassed", stats.quizzes_passed],
+              ["labsAccepted", stats.labs_accepted],
               ["hours", format.number(stats.hours)],
             ] as const
           ).map(([key, value], i) => (

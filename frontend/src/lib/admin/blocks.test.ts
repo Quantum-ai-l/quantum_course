@@ -29,13 +29,15 @@ describe("сборка HTML занятия из блоков", () => {
       [
         { id: "1", type: "paragraph", text: "" },
         { id: "2", type: "paragraph", text: "[[термин:nope|нет]]" },
-        { id: "3", type: "figure", src: "x.png", alt: "", caption: "" },
+        { id: "3", type: "figure", src: "/api/v1/files/01a1d9b2-be39-7e17-825a-f71b1edce687", alt: "", caption: "" },
+        // рисунок не загружен в хранилище (старый data:-адрес из браузера) — нужен заново
+        { id: "6", type: "figure", src: "data:image/png;base64,AAAA", alt: "Схема", caption: "" },
         { id: "4", type: "heading", level: 2, text: "Теория", anchor: "" },
         { id: "5", type: "heading", level: 2, text: "Теория", anchor: "" },
       ],
       new Set(["qubit"]),
     );
-    expect(errors.map((e) => `${e.id}:${e.code}`)).toEqual(["1:required", "2:unknownTerm", "3:altRequired", "5:duplicateAnchor"]);
+    expect(errors.map((e) => `${e.id}:${e.code}`)).toEqual(["1:required", "2:unknownTerm", "3:altRequired", "6:required", "5:duplicateAnchor"]);
     expect(slugify("Схема цепи!")).toBe("схема-цепи");
   });
 });

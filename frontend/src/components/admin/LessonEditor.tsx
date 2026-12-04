@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Notice } from "@/components/ui/Notice";
 import { api, ApiError } from "@/lib/api";
-import { blockId, buildLesson, validate, type Block, type BlockError } from "@/lib/admin/blocks";
+import { blockId, buildLesson, fileIdOf, validate, type Block, type BlockError } from "@/lib/admin/blocks";
 import { initialLessonDoc, STORE, type LessonDoc } from "@/lib/admin/courses";
 import type { CircuitDef } from "@/lib/demo";
 import { useStored } from "@/lib/admin/useStored";
+import type { Texts } from "@/lib/admin/courseApi";
 import { BlockEditor } from "./BlockEditor";
 import { LessonPreview } from "./LessonPreview";
-import { QuizEditor } from "./QuizEditor";
+import { QuizEditor, quizInvalid, quizMissing, type QuizDraftQuestion } from "./QuizEditor";
 import { AdminHeader, Field, LangTabs, PublishDot, Toggle, type Lang } from "./ui";
 
 type Tab = "content" | "quiz" | "settings";
@@ -30,6 +31,7 @@ type ApiBlock = {
   alt?: string | null;
   caption?: string | null;
   circuit_id?: string | null;
+  file_id?: string | null;
 };
 type ApiCircuit = { id: string; title: string; definition: CircuitDef };
 type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_preview: boolean };
@@ -51,6 +53,8 @@ type BlocksResponse = {
   circuits: ApiCircuit[];
 };
 const LANG_LIST: Lang[] = ["kk", "ru", "en"];
+type QuizResponse = { id: string | null; pass_ratio: number; questions: (Omit<QuizDraftQuestion, "options"> & { options: { id: string; texts: Texts }[] })[] };
+const quizFromApi = (r: QuizResponse): QuizDraftQuestion[] => r.questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) }));
 
 /** Блок API → блок редактора (и обратно): поля те же, имена как в lesson_blocks. */
 function fromApi(b: ApiBlock): Block {
@@ -62,7 +66,7 @@ function fromApi(b: ApiBlock): Block {
     case "callout": return { id, type: "callout", kind: b.kind ?? "note", text: b.text ?? "" };
     case "formula": return { id, type: "formula", tex: b.tex ?? "" };
     case "code": return { id, type: "code", qiskit: b.qiskit ?? "", pennylane: b.pennylane ?? "" };
-    case "figure": return { id, type: "figure", src: "", alt: b.alt ?? "", caption: b.caption ?? "" };
+    case "figure": return { id, type: "figure", src: b.file_id ? `/api/v1/files/${b.file_id}` : "", alt: b.alt ?? "", caption: b.caption ?? "" };
     case "circuit": return { id, type: "circuit", circuitId: b.circuit_id ?? "" };
   }
 }
@@ -74,7 +78,7 @@ function toApi(b: Block): ApiBlock {
     case "callout": return { type: b.type, kind: b.kind, text: b.text };
     case "formula": return { type: b.type, tex: b.tex };
     case "code": return { type: b.type, qiskit: b.qiskit, pennylane: b.pennylane };
-    case "figure": return { type: b.type, alt: b.alt, caption: b.caption };
+    case "figure": return { type: b.type, file_id: fileIdOf(b.src), alt: b.alt, caption: b.caption };
     case "circuit": return { type: b.type, circuit_id: b.circuitId };
   }
 }
@@ -97,12 +101,12 @@ export function LessonEditor({
 }) {
   const t = useTranslations("admin.lesson");
   const fallback = useMemo(() => initialLessonDoc(id), [id]);
-  // Тест занятия пока хранится в браузере: эндпоинт /admin/lessons/{id}/quiz — следующий шаг
-  const [quiz, setQuiz, quizState] = useStored<LessonDoc["quiz"]>(`${STORE.lesson(id)}.quiz`, fallback.quiz);
   const [draft, setDraft, draftState] = useStored<LessonDoc | null>(STORE.lessonDraft(id), null);
   const [remote, setRemote] = useState<{
     uuid: string;
     blocks: Record<Lang, Block[]>;
+    quiz: QuizDraftQuestion[];
+    passRatio: number;
     circuits: ApiCircuit[];
     meta: Meta;
     course: CourseInfo;
@@ -132,7 +136,10 @@ export function LessonEditor({
           const [discipline, slug] = id.split("--");
           uuid = (await api<{ id: string }>(`/admin/lessons/lookup?discipline=${encodeURIComponent(discipline!)}&slug=${encodeURIComponent(slug!)}`)).id;
         }
-        const res = await Promise.all(LANG_LIST.map((l) => api<BlocksResponse>(`/admin/lessons/${uuid}/blocks?locale=${l}`)));
+        const [res, quizRes] = await Promise.all([
+          Promise.all(LANG_LIST.map((l) => api<BlocksResponse>(`/admin/lessons/${uuid}/blocks?locale=${l}`))),
+          api<QuizResponse>(`/admin/lessons/${uuid}/quiz`),
+        ]);
         if (cancelled) return;
         const l = res[0]!.lesson;
         const serverMeta: Meta = {
@@ -145,6 +152,8 @@ export function LessonEditor({
         setRemote({
           uuid,
           blocks: { kk: res[0]!.blocks.map(fromApi), ru: res[1]!.blocks.map(fromApi), en: res[2]!.blocks.map(fromApi) },
+          quiz: quizFromApi(quizRes),
+          passRatio: quizRes.pass_ratio,
           circuits: res[0]!.circuits,
           meta: serverMeta,
           course: res[0]!.discipline,
@@ -186,7 +195,7 @@ export function LessonEditor({
             changed = true;
           }
         }
-        if (changed) next = { blocks: merged, quiz };
+        if (changed) next = { blocks: merged, quiz: remote.quiz };
       }
       if (next && next !== draft) setDraft(next);
       if (oldDraftRaw) localStorage.removeItem(STORE.lessonDraft(legacyKey));
@@ -206,12 +215,14 @@ export function LessonEditor({
     } catch {
       // нечего переносить
     }
-  }, [remote, draftState.ready, draft, id, quiz, setDraft]);
+  }, [remote, draftState.ready, draft, id, setDraft]);
 
-  const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz }), [remote, fallback, quiz]);
-  const doc = draft ?? saved;
+  const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz: remote?.quiz ?? [] }), [remote, fallback]);
+  // в черновике из браузера мог остаться тест старого вида (вопросы по языкам) — тогда берём с сервера
+  const doc: LessonDoc = draft ? { ...draft, quiz: Array.isArray(draft.quiz) ? draft.quiz : saved.quiz } : saved;
+  const quizDirty = JSON.stringify(doc.quiz) !== JSON.stringify(saved.quiz);
   const metaDirty = Boolean(meta && remote && JSON.stringify(meta) !== JSON.stringify(remote.meta));
-  const dirty = metaDirty || (draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || JSON.stringify(draft.quiz) !== JSON.stringify(saved.quiz)));
+  const dirty = metaDirty || (draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || quizDirty));
   const blocks = doc.blocks[lang];
   const known = useMemo(() => new Set(terms.ru.map((x) => x.slug)), [terms]);
   const errors = useMemo(() => [...validate(blocks, known), ...serverErrors[lang]], [blocks, known, serverErrors, lang]);
@@ -219,7 +230,10 @@ export function LessonEditor({
   const termMap = useMemo(() => Object.fromEntries(terms[lang].map((x) => [x.slug, x])), [terms, lang]);
   const circuitMap = useMemo(() => Object.fromEntries((remote?.circuits ?? []).map((c) => [c.id, c])), [remote]);
 
-  const editDoc = useCallback((fn: (d: LessonDoc) => LessonDoc) => setDraft((d) => fn(d ?? saved)), [setDraft, saved]);
+  const editDoc = useCallback(
+    (fn: (d: LessonDoc) => LessonDoc) => setDraft((d) => fn(d ? { ...d, quiz: Array.isArray(d.quiz) ? d.quiz : saved.quiz } : saved)),
+    [setDraft, saved],
+  );
   const setBlocks = (next: Block[]) => {
     setPast((p) => [...p.slice(-99), blocks]);
     setFuture([]);
@@ -246,7 +260,7 @@ export function LessonEditor({
   const save = async () => {
     if (!remote || saving) return;
     setShowErrors(true);
-    const invalid = LANG_LIST.some((l) => validate(doc.blocks[l], known).length > 0);
+    const invalid = LANG_LIST.some((l) => validate(doc.blocks[l], known).length > 0) || quizInvalid(doc.quiz);
     if (invalid) {
       setNotice("invalid");
       return;
@@ -287,14 +301,26 @@ export function LessonEditor({
         }
       }
     }
-    setQuiz(doc.quiz);
-    setRemote({ ...remote, blocks: nextBlocks, meta: nextMeta });
+    let nextQuiz = remote.quiz;
+    if (quizDirty) {
+      try {
+        const r = await api<QuizResponse>(`/admin/lessons/${remote.uuid}/quiz`, {
+          method: "PUT",
+          body: { pass_ratio: remote.passRatio, questions: doc.quiz },
+        });
+        nextQuiz = quizFromApi(r);
+      } catch {
+        failed = true;
+      }
+    }
+    setRemote({ ...remote, blocks: nextBlocks, quiz: nextQuiz, meta: nextMeta });
     setServerErrors(nextErrors);
     setSaving(false);
     if (failed) {
       setNotice(Object.values(nextErrors).some((e) => e.length) ? "invalid" : "failed");
       return;
     }
+    // вопросы получили id с сервера — черновик сбрасываем, редактор показывает сохранённое
     setDraft(null);
     setNotice("saved");
   };
@@ -328,7 +354,7 @@ export function LessonEditor({
   }, [dirty]);
 
   if (loadError) return <p className="p-12 text-danger">{t("loadError", { code: loadError })}</p>;
-  if (!quizState.ready || !draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
+  if (!draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
 
   const status = remote.status === "published" ? "published" : "draft";
   const togglePublish = async () => {
@@ -388,7 +414,7 @@ export function LessonEditor({
           ))}
         </div>
 
-        {tab !== "settings" && <LangTabs value={lang} onChange={setLang} missing={missing} />}
+        {tab !== "settings" && <LangTabs value={lang} onChange={setLang} missing={tab === "quiz" ? quizMissing(doc.quiz) : missing} />}
 
         {tab === "content" && (
           <div className="grid gap-12 2xl:grid-cols-2">
@@ -414,7 +440,7 @@ export function LessonEditor({
 
         {tab === "quiz" && (
           <div className="max-w-lesson">
-            <QuizEditor questions={doc.quiz[lang]} onChange={(q) => editDoc((d) => ({ ...d, quiz: { ...d.quiz, [lang]: q } }))} />
+            <QuizEditor questions={doc.quiz} lang={lang} showErrors={showErrors} onChange={(q) => editDoc((d) => ({ ...d, quiz: q }))} />
           </div>
         )}
 

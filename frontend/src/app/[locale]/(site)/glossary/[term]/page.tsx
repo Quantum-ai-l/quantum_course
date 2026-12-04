@@ -3,21 +3,19 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TermEntry } from "@/components/glossary/TermEntry";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { getDiscipline, getTerms, tr } from "@/lib/demo";
+import { getTermApi } from "@/lib/content";
 
 export const revalidate = 300;
 
 type Params = Promise<{ locale: string; term: string }>;
 
-async function findTerm(locale: string, slug: string) {
-  return (await getTerms(locale)).find((t) => t.slug === slug) ?? null;
-}
+const findTerm = (locale: string, slug: string) => getTermApi(slug, locale);
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, term: slug } = await params;
   const term = await findTerm(locale, slug);
   if (!term) return {};
-  return { title: `${tr(term.term, locale)} · QazQuantum`, description: tr(term.definition, locale) };
+  return { title: `${term.term} · QazQuantum`, description: term.definition };
 }
 
 export default async function TermPage({ params }: { params: Params }) {
@@ -26,15 +24,14 @@ export default async function TermPage({ params }: { params: Params }) {
   const term = await findTerm(locale, slug);
   if (!term) notFound();
   const t = await getTranslations("glossary");
-  const course = await getDiscipline("qc101");
 
   return (
     <div className="mx-auto flex max-w-lesson flex-col gap-6 px-4 py-12 xl:px-0">
       <Breadcrumbs
         label={t("breadcrumbs")}
-        items={[{ href: "/glossary", label: t("title") }, { label: tr(term.term, locale) }]}
+        items={[{ href: "/glossary", label: t("title") }, { label: term.term }]}
       />
-      <TermEntry term={term} locale={locale} disciplineSlug={course?.slug} lessons={course?.lessons ?? []} headingLevel={1} />
+      <TermEntry term={term} headingLevel={1} />
     </div>
   );
 }

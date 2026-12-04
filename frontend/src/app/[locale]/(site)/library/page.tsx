@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/routing";
-import { getDisciplines, getLibrary, tr, type LibraryKind } from "@/lib/demo";
+import { getCatalog, getLibraryAll, type LibraryEntry } from "@/lib/content";
+
+type LibraryKind = LibraryEntry["kind"];
 
 export const revalidate = 300;
 
@@ -32,7 +34,7 @@ export default async function LibraryPage({
   const kinds = ([] as string[]).concat(sp.kind ?? []).filter((k) => KINDS.includes(k as LibraryKind));
   const course = sp.course ?? "";
 
-  const [all, disciplines] = await Promise.all([getLibrary(), getDisciplines(locale)]);
+  const [all, disciplines] = await Promise.all([getLibraryAll(), getCatalog(locale)]);
   const literature = all.filter(
     (i) =>
       i.kind !== "appendix" &&
@@ -115,8 +117,8 @@ export default async function LibraryPage({
                       <span>{t(`kind.${item.kind}`)}</span>
                       {item.year && <span>{t("year")}: <span className="text-ink">{item.year}</span></span>}
                       {item.doi && <span>DOI: {item.doi}</span>}
-                      {item.url && (
-                        <a href={item.url} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-sans font-medium text-primary hover:underline">
+                      {(item.url ?? item.file_url) && (
+                        <a href={(item.url ?? item.file_url)!} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-sans font-medium text-primary hover:underline">
                           {t("open")} <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.5} />
                         </a>
                       )}
@@ -157,7 +159,7 @@ export default async function LibraryPage({
             {disciplines.map((d) => (
               <li key={d.slug}>
                 <Link href={`/disciplines/${d.slug}`} className="text-primary hover:underline">
-                  <span className="font-mono">{d.code}</span> · {tr(d.title, locale)}
+                  <span className="font-mono">{d.code}</span> · {d.title}
                 </Link>
               </li>
             ))}

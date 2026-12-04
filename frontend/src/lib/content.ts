@@ -22,8 +22,10 @@ async function userToken(): Promise<string | null> {
 export class ApiUnavailable extends Error {}
 
 /** GET к API; 404 → null. Ошибки сети и 5xx — исключение (страница покажет экран ошибки). */
-async function get<T>(path: string, { withUser = false } = {}): Promise<T | null> {
+async function get<T>(path: string, { withUser = false, private: isPrivate = false } = {}): Promise<T | null> {
   const token = withUser ? await userToken() : null;
+  // личные данные без токена не запрашиваем: ответ был бы 401
+  if (isPrivate && !token) return null;
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -42,6 +44,7 @@ async function get<T>(path: string, { withUser = false } = {}): Promise<T | null
 export type Part = "theory" | "qiskit" | "pennylane" | "quiz" | "device";
 
 export type Syllabus = {
+  id: string;
   code: string;
   slug: string;
   credits: number;
@@ -81,6 +84,7 @@ export type LibraryEntry = {
   year: number | null;
   url: string | null;
   doi: string | null;
+  file_url: string | null;
   discipline: string | null;
 };
 
@@ -108,3 +112,87 @@ export type TermEntryApi = {
 
 export const getTermsApi = async (locale: string, query = "") =>
   (await get<TermEntryApi[]>(`/terms?${q({ locale, q: query })}`)) ?? [];
+
+export const getLibraryAll = async () => (await get<LibraryEntry[]>("/library")) ?? [];
+
+export const getTermApi = (slug: string, locale: string) => get<TermEntryApi>(`/terms/${encodeURIComponent(slug)}?${q({ locale })}`);
+
+export type CatalogItem = {
+  code: string;
+  slug: string;
+  credits: number | null;
+  semester: number | null;
+  title: string;
+  summary: string;
+  languages: ("kk" | "ru" | "en")[];
+  lessons_count: number;
+  labs_count: number;
+  uses_spinq: boolean;
+};
+
+export const getCatalog = async (locale: string, filter: { q?: string; lang?: string } = {}) =>
+  (await get<CatalogItem[]>(`/disciplines?${q({ locale, q: filter.q ?? "", lang: filter.lang ?? "" })}`)) ?? [];
+
+export type DeviceInfo = {
+  id: string;
+  name: string;
+  model: string;
+  qubits: number;
+  technology: string | null;
+  status: "available" | "busy" | "maintenance" | "offline";
+  specs: { nuclei?: string; temperature?: string } & Record<string, unknown>;
+  used_in: string[];
+};
+
+export const getDevicesApi = async () => (await get<DeviceInfo[]>("/devices")) ?? [];
+
+// ---------- данные пользователя (только для вошедших) ----------
+
+export type MyCourseProgress = {
+  enrolled: boolean;
+  completed: number[];
+  lessons: { number: number; slug: string; status: "not_started" | "in_progress" | "completed"; last_anchor: string | null }[];
+};
+
+/** Прогресс по курсу; гость или ошибка — пусто. */
+export async function getMyProgress(slug: string): Promise<MyCourseProgress | null> {
+  try {
+    return await get<MyCourseProgress>(`/me/disciplines/${encodeURIComponent(slug)}/progress`, { withUser: true, private: true });
+  } catch {
+    return null;
+  }
+}
+
+type Ref = { slug: string; code: string; title: string };
+
+export type Dashboard = {
+  continue: {
+    discipline: Ref;
+    module: { number: number; title: string };
+    lesson: { number: number; slug: string; title: string };
+    anchor: string | null;
+    done: number;
+    total: number;
+  } | null;
+  courses: {
+    discipline: Ref;
+    done: number;
+    total: number;
+    quiz_avg: number | null;
+    labs_accepted: number;
+    labs_total: number;
+    last_activity: string | null;
+  }[];
+  labs: { id: string; number: number; title: string; discipline: Ref; state: "not_started" | "draft" | "accepted"; step: number }[];
+  recent_quizzes: {
+    attempt_id: string;
+    discipline: Ref;
+    lesson: { number: number; slug: string; title: string };
+    score: number;
+    max_score: number;
+    finished_at: string;
+  }[];
+  stats: { lessons_done: number; quizzes_passed: number; labs_accepted: number; hours: number };
+};
+
+export const getDashboard = (locale: string) => get<Dashboard>(`/me/dashboard?${q({ locale })}`, { withUser: true, private: true });

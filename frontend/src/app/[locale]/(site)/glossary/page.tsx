@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TermEntry } from "@/components/glossary/TermEntry";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getDiscipline, getTerms, tr } from "@/lib/demo";
+import { getTermsApi } from "@/lib/content";
 
 export const revalidate = 300;
 
@@ -30,13 +30,13 @@ export default async function GlossaryPage({
   const { q = "" } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("glossary");
-  const terms = await getTerms(locale, q);
-  const course = await getDiscipline("qc101");
+  // по алфавиту выбранного языка
+  const terms = (await getTermsApi(locale, q)).sort((a, b) => a.term.localeCompare(b.term, locale));
 
   // Группы по первой букве термина на выбранном языке
   const groups = new Map<string, typeof terms>();
   for (const term of terms) {
-    const letter = tr(term.term, locale).charAt(0).toUpperCase();
+    const letter = term.term.charAt(0).toUpperCase();
     groups.set(letter, [...(groups.get(letter) ?? []), term]);
   }
   const alphabet = ALPHABET[locale] ?? ALPHABET.ru;
@@ -100,7 +100,7 @@ export default async function GlossaryPage({
               <ul className="border-t-2 border-ink">
                 {items.map((term) => (
                   <li key={term.slug} className="border-b border-line">
-                    <TermEntry term={term} locale={locale} disciplineSlug={course?.slug} lessons={course?.lessons ?? []} />
+                    <TermEntry term={term} />
                   </li>
                 ))}
               </ul>

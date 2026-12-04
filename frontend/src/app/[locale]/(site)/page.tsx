@@ -5,7 +5,7 @@ import { SpinqDevice } from "@/components/illustrations/SpinqDevice";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/routing";
-import { getDisciplines, getStats, tr } from "@/lib/demo";
+import { getCatalog, getDevicesApi } from "@/lib/content";
 
 export const revalidate = 300;
 
@@ -14,7 +14,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = await getTranslations("home");
   const c = await getTranslations("catalog");
-  const [stats, disciplines] = await Promise.all([getStats(), getDisciplines(locale)]);
+  const [disciplines, devices] = await Promise.all([getCatalog(locale), getDevicesApi()]);
+  const stats = {
+    lessons: disciplines.reduce((s, d) => s + d.lessons_count, 0),
+    labs: disciplines.reduce((s, d) => s + d.labs_count, 0),
+    maxQubits: Math.max(0, ...devices.map((d) => d.qubits)),
+  };
 
   const numbers = [
     { value: stats.lessons, label: t("statLessons", { count: stats.lessons }) },
@@ -91,10 +96,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               >
                 <span className="font-mono text-code font-medium text-ink">{d.code}</span>
                 <span className="font-serif text-h4 font-semibold text-ink group-hover:text-primary">
-                  {tr(d.title, locale)}
+                  {d.title}
                 </span>
                 <span className="font-mono text-code text-muted">
-                  {c("lessons", { count: d.lessons.length })} · {c("credits", { count: d.credits })}
+                  {c("lessons", { count: d.lessons_count })}
+                  {d.credits ? <> · {c("credits", { count: d.credits })}</> : null}
                 </span>
               </Link>
             </li>

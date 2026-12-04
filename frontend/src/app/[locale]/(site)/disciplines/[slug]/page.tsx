@@ -7,7 +7,10 @@ import { ProgressLine } from "@/components/ui/ProgressLine";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Tag } from "@/components/ui/Tag";
 import { Link } from "@/i18n/routing";
-import { getDiscipline, getLibrary, tr } from "@/lib/demo";
+import { StartCourse } from "@/components/app/StartCourse";
+import { getLibraryFor, getMyProgress, getSyllabus } from "@/lib/content";
+import { getCurrentUser } from "@/lib/session";
+import { LIBRARY_VERSIONS } from "@/lib/versions";
 
 export const revalidate = 300;
 
@@ -15,25 +18,30 @@ type Params = Promise<{ locale: string; slug: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const d = await getDiscipline(slug);
+  const d = await getSyllabus(slug, locale);
   if (!d) return {};
-  return { title: `${d.code} · ${tr(d.title, locale)}`, description: tr(d.summary, locale) };
+  return { title: `${d.code} · ${d.title}`, description: d.summary };
 }
 
 export default async function SyllabusPage({ params }: { params: Params }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const d = await getDiscipline(slug);
+  const [d, user] = await Promise.all([getSyllabus(slug, locale), getCurrentUser()]);
   if (!d) notFound();
+  const progress = user ? await getMyProgress(slug) : null;
 
   const t = await getTranslations("syllabus");
   const c = await getTranslations("catalog");
   const nav = await getTranslations("nav");
   const langName = await getTranslations("languages");
   const format = await getFormatter();
-  const literature = (await getLibrary()).filter((i) => i.discipline === d.slug && i.kind !== "appendix");
+  const literature = (await getLibraryFor(d.slug)).filter((i) => i.kind !== "appendix");
   const first = d.lessons[0];
-  const totalMin = d.lessons.reduce((s, l) => s + l.durationMin, 0);
+  const totalMin = d.lessons.reduce((s, l) => s + (l.duration_min ?? 0), 0);
+  const done = progress?.completed.filter((n) => d.lessons.some((l) => l.number === n)).length ?? 0;
+  const total = d.lessons.length;
+  // следующее непройденное занятие — для «Продолжить»
+  const nextLesson = d.lessons.find((l) => !progress?.completed.includes(l.number)) ?? first;
 
   return (
     <div className="mx-auto grid max-w-page gap-12 px-4 py-12 lg:grid-cols-sidebar lg:justify-between xl:px-0">
@@ -45,8 +53,8 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             items={[{ href: "/disciplines", label: nav("disciplines") }, { label: d.code }]}
           />
           <p className="font-mono text-code font-medium text-quantum">{d.code}</p>
-          <h1 className="text-h2">{tr(d.title, locale)}</h1>
-          <p className="text-lesson text-text">{tr(d.summary, locale)}</p>
+          <h1 className="text-h2">{d.title}</h1>
+          <p className="text-lesson text-text">{d.summary}</p>
         </header>
 
         {/* Результаты обучения */}
@@ -56,7 +64,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             {d.outcomes.map((o, i) => (
               <li key={i} className="grid grid-cols-num border-b border-line py-4">
                 <span className="font-mono text-code text-primary">[{String(i + 1).padStart(2, "0")}]</span>
-                <span>{tr(o, locale)}</span>
+                <span>{o}</span>
               </li>
             ))}
           </ol>
@@ -68,7 +76,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
           <div className="flex flex-col gap-6">
             {d.modules.map((m) => {
               const lessons = d.lessons.filter((l) => l.module === m.number);
-              const minutes = lessons.reduce((s, l) => s + l.durationMin, 0);
+              const minutes = lessons.reduce((s, l) => s + (l.duration_min ?? 0), 0);
               return (
                 <section key={m.number} className="rounded border border-line">
                   <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line bg-surface px-4 py-4">
@@ -76,7 +84,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                       <span className="font-mono text-code font-normal text-muted">
                         {t("module", { number: String(m.number).padStart(2, "0") })}
                       </span>
-                      {tr(m.title, locale)}
+                      {m.title}
                     </h3>
                     <span className="font-mono text-label text-muted">
                       {c("lessons", { count: lessons.length })} · {t("minutes", { count: minutes })}
@@ -91,14 +99,15 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                         >
                           <span className="font-mono text-code text-muted">{String(l.number).padStart(2, "0")}</span>
                           <span className="text-ink">
-                            {tr(l.title, locale)}
-                            {l.isPreview && <span className="ml-2 text-label uppercase text-primary">{t("open")}</span>}
+                            {l.title}
+                            {l.is_preview && <span className="ml-2 text-label uppercase text-primary">{t("open")}</span>}
+                            {progress?.completed.includes(l.number) && <span className="ml-2 text-label uppercase text-success">{t("done")}</span>}
                           </span>
                           <span className="col-start-2 font-mono text-label text-muted md:col-start-auto md:px-4">
                             {l.parts.map((p) => t(`part.${p}`)).join(", ")}
                           </span>
                           <span className="hidden text-right font-mono text-code text-ink md:block">
-                            {t("minutesShort", { count: l.durationMin })}
+                            {t("minutesShort", { count: l.duration_min ?? 0 })}
                           </span>
                         </Link>
                       </li>
@@ -123,8 +132,8 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                     </span>
                     {lab.device && <Tag quantum>{lab.device}</Tag>}
                   </div>
-                  <h3 className="font-sans text-base font-semibold">{tr(lab.title, locale)}</h3>
-                  <p className="text-muted">{tr(lab.goal, locale)}</p>
+                  <h3 className="font-sans text-base font-semibold">{lab.title}</h3>
+                  <p className="text-muted">{lab.goal}</p>
                 </li>
               ))}
             </ul>
@@ -141,7 +150,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
               {d.authors.map((a) => (
                 <li key={a.name} className="flex justify-between gap-4 border-b border-line py-4">
                   <span className="font-medium text-ink">{a.name}</span>
-                  <span className="text-muted">{tr(a.role, locale)}</span>
+                  <span className="text-muted">{a.role}</span>
                 </li>
               ))}
             </ul>
@@ -184,21 +193,30 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             <p className="text-label uppercase text-muted">{t("progress")}</p>
             <div className="flex items-baseline justify-between">
               <p className="font-serif text-h4 font-semibold text-ink">
-                {t("progressValue", { done: 0, total: d.lessons.length })}
+                {t("progressValue", { done, total })}
               </p>
-              <span className="font-mono text-code text-muted">0%</span>
+              <span className="font-mono text-code text-muted">{total ? Math.round((done / total) * 100) : 0}%</span>
             </div>
-            <ProgressLine value={0} label={t("progress")} />
+            <ProgressLine value={total ? done / total : 0} label={t("progress")} />
           </div>
-          <LinkButton href={`/disciplines/${d.slug}/lessons/${first.slug}`}>{t("start")}</LinkButton>
+          {first &&
+            (progress?.enrolled ? (
+              <LinkButton href={`/disciplines/${d.slug}/lessons/${nextLesson?.slug ?? first.slug}`}>
+                {done > 0 ? t("continue") : t("start")}
+              </LinkButton>
+            ) : user ? (
+              <StartCourse disciplineId={d.id} href={`/disciplines/${d.slug}/lessons/${first.slug}`} label={t("start")} />
+            ) : (
+              <LinkButton href={`/disciplines/${d.slug}/lessons/${first.slug}`}>{t("start")}</LinkButton>
+            ))}
           <dl className="flex flex-col border-t border-line">
             {[
-              [t("credits"), c("credits", { count: d.credits })],
+              [t("credits"), d.credits ? c("credits", { count: d.credits }) : "—"],
               [t("duration"), t("hours", { count: Math.round(totalMin / 60) })],
-              [t("semester"), String(d.semester)],
+              [t("semester"), d.semester ? String(d.semester) : "—"],
               [t("language"), d.languages.map((l) => langName(l)).join(", ")],
-              [t("versions"), `Qiskit ${d.libraries.qiskit}, PennyLane ${d.libraries.pennylane}`],
-              [t("updated"), format.dateTime(new Date(d.updatedAt), { dateStyle: "short" })],
+              [t("versions"), `Qiskit ${LIBRARY_VERSIONS.qiskit}, PennyLane ${LIBRARY_VERSIONS.pennylane}`],
+              [t("updated"), format.dateTime(new Date(d.updated_at), { dateStyle: "short" })],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 border-b border-line py-2">
                 <dt className="text-muted">{k}</dt>
@@ -206,7 +224,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
               </div>
             ))}
           </dl>
-          {d.labs.some((l) => l.requiresDevice) && (
+          {d.labs.some((l) => l.requires_device) && (
             <p className="border-l-2 border-primary pl-4 text-muted">{t("deviceNote")}</p>
           )}
         </div>

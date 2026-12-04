@@ -10,8 +10,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/routing";
-import { getLessonData, getSyllabus } from "@/lib/content";
-import { getCompletedLessons } from "@/lib/demo";
+import { LessonProgress } from "@/components/lesson/LessonProgress";
+import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 
 type Params = Promise<{ locale: string; slug: string; lesson: string }>;
@@ -36,8 +36,7 @@ export default async function LessonPage({ params }: { params: Params }) {
   const t = await getTranslations("lesson");
   const nav = await getTranslations("nav");
   const syl = await getTranslations("syllabus");
-  // Прогресс пока демо: эндпоинт PUT /lessons/{id}/progress — следующий шаг
-  const completed = user ? await getCompletedLessons(slug) : [];
+  const completed = user ? ((await getMyProgress(slug))?.completed ?? []) : [];
   const { lesson, module, prev, next, content, locked, terms } = data;
   const base = `/disciplines/${slug}/lessons`;
   const lessonTerms = Object.entries(terms).sort(([, a], [, b]) => a.term.localeCompare(b.term, locale));
@@ -92,6 +91,7 @@ export default async function LessonPage({ params }: { params: Params }) {
       ) : (
         <>
           <LessonContent html={content.html} terms={terms} circuits={data.circuits} colabUrl={lesson.colab_url ?? undefined} />
+          {user && !locked && <LessonProgress lessonId={data.id} />}
           {locked && (
             <div className="flex flex-col items-start gap-4 rounded border border-line bg-surface p-6">
               <Lock aria-hidden="true" size={20} strokeWidth={1.5} className="text-muted" />

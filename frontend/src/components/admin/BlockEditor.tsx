@@ -3,7 +3,9 @@
 import { ArrowDown, ArrowUp, Bold, Code, Copy, GripVertical, Italic, Link2, Plus, Sigma, Tag, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { BLOCK_TYPES, CALLOUT_KINDS, blockId, emptyBlock, slugify, type Block, type BlockError, type BlockType } from "@/lib/admin/blocks";
+import { BLOCK_TYPES, CALLOUT_KINDS, blockId, emptyBlock, fileIdOf, slugify, type Block, type BlockError, type BlockType } from "@/lib/admin/blocks";
+import { uploadFile } from "@/lib/api";
+import { useApiErrorText } from "@/lib/use-api-error";
 import { Area, Field } from "./ui";
 
 const DRAG = "application/x-qq-block";
@@ -295,22 +297,7 @@ export function BlockEditor({
               )}
               {b.type === "figure" && (
                 <div className="flex flex-col gap-4">
-                  <label className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-line text-code text-muted hover:border-primary">
-                    {b.src ? t("figureReplace") : t("figureUpload")}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        // С API файл уйдёт в хранилище через POST /files; пока — data URL для предпросмотра
-                        const reader = new FileReader();
-                        reader.onload = () => set(b.id, { src: String(reader.result) });
-                        reader.readAsDataURL(file);
-                      }}
-                    />
-                  </label>
+                  <FigureUpload src={b.src} onUploaded={(src) => set(b.id, { src })} replaceLabel={t("figureReplace")} uploadLabel={t("figureUpload")} />
                   <Field label={t("alt")} value={b.alt} onChange={(v) => set(b.id, { alt: v })} error={err} hint={t("altHint")} />
                   <Field label={t("caption")} value={b.caption} onChange={(v) => set(b.id, { caption: v })} />
                 </div>
@@ -349,5 +336,47 @@ function IconBtn({ label, onClick, disabled, danger, children }: { label: string
     >
       <span aria-hidden="true">{children}</span>
     </button>
+  );
+}
+
+/**
+ * Рисунок блока: файл сразу уходит в хранилище (POST /files), в блоке остаётся ссылка
+ * /api/v1/files/{id}. Тип проверяет сервер по содержимому: PNG, JPEG, WebP.
+ */
+function FigureUpload({ src, onUploaded, replaceLabel, uploadLabel }: { src: string; onUploaded: (src: string) => void; replaceLabel: string; uploadLabel: string }) {
+  const errorText = useApiErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  return (
+    <div className="flex flex-col gap-2">
+      {src && fileIdOf(src) && (
+        // eslint-disable-next-line @next/next/no-img-element -- файл из нашего API, размеры неизвестны
+        <img src={src} alt="" className="max-h-60 self-start rounded border border-line" />
+      )}
+      <label aria-busy={busy || undefined} className="flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded border border-dashed border-line text-code text-muted hover:border-primary">
+        {busy ? "…" : src ? replaceLabel : uploadLabel}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setBusy(true);
+            setError(null);
+            try {
+              onUploaded((await uploadFile(file)).url);
+            } catch (err) {
+              setError(err);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </label>
+      {error !== null && <p className="text-code text-danger">{errorText(error)}</p>}
+    </div>
   );
 }

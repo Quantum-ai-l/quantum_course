@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LessonShell } from "@/components/lesson/LessonShell";
-import { QuizRunner } from "@/components/lesson/QuizRunner";
+import { LessonQuiz } from "@/components/lesson/LessonQuiz";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { redirect } from "@/i18n/routing";
-import { getSyllabus } from "@/lib/content";
-import { getCompletedLessons } from "@/lib/demo";
-import { QUIZZES } from "@/lib/demo/lessons";
+import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 
 type Params = Promise<{ locale: string; slug: string; lesson: string }>;
@@ -23,16 +21,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * Самопроверка (экран 8): только для вошедших; гость уходит на вход и возвращается сюда.
- * Курс и занятие — из API; вопросы пока демо (эндпоинты попыток — следующий шаг).
+ * Курс, занятие и попытка — из API; ответы проверяет сервер.
  */
 export default async function QuizPage({ params }: { params: Params }) {
   const { locale, slug, lesson: lessonSlug } = await params;
   setRequestLocale(locale);
-  const course = await getSyllabus(slug, locale);
+  const [course, data] = await Promise.all([getSyllabus(slug, locale), getLessonData(slug, lessonSlug, locale)]);
   const index = course?.lessons.findIndex((l) => l.slug === lessonSlug) ?? -1;
   const lesson = course?.lessons[index];
-  const quiz = lesson && slug === "qc101" ? QUIZZES[lesson.number] : undefined;
-  if (!course || !lesson || !quiz) notFound();
+  if (!course || !lesson || !data?.quiz_id) notFound();
 
   const base = `/disciplines/${slug}/lessons`;
   const user = await getCurrentUser();
@@ -42,7 +39,7 @@ export default async function QuizPage({ params }: { params: Params }) {
   const nav = await getTranslations("nav");
   const syl = await getTranslations("syllabus");
   const lt = await getTranslations("lesson");
-  const completed = await getCompletedLessons(slug);
+  const completed = (await getMyProgress(slug))?.completed ?? [];
   const next = course.lessons[index + 1];
 
   return (
@@ -62,9 +59,9 @@ export default async function QuizPage({ params }: { params: Params }) {
         </p>
         <h1 className="text-h3">{lesson.title}</h1>
       </header>
-      <QuizRunner
-        storageKey={`qq.quiz.${user!.id}.${slug}.${lesson.slug}`}
-        questions={quiz}
+      <LessonQuiz
+        quizId={data.quiz_id}
+        locale={locale}
         nextHref={next ? `${base}/${next.slug}` : null}
         lessonHref={`${base}/${lesson.slug}`}
       />

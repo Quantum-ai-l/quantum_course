@@ -4,7 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Tag } from "@/components/ui/Tag";
 import { Link } from "@/i18n/routing";
-import { getDisciplines, tr } from "@/lib/demo";
+import { getCatalog } from "@/lib/content";
+import { LIBRARY_VERSIONS } from "@/lib/versions";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -27,7 +28,7 @@ export default async function CatalogPage({
   setRequestLocale(locale);
   const t = await getTranslations("catalog");
   const langName = await getTranslations("languages");
-  const items = await getDisciplines(locale, { q, lang });
+  const items = await getCatalog(locale, { q, lang });
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-12 px-4 py-12 xl:px-0">
@@ -84,31 +85,31 @@ export default async function CatalogPage({
               <div className="flex max-w-lesson flex-col gap-2">
                 <h2 className="text-h4">
                   <Link href={`/disciplines/${d.slug}`} className="hover:text-primary">
-                    {tr(d.title, locale)}
+                    {d.title}
                   </Link>
                 </h2>
-                <p>{tr(d.summary, locale)}</p>
+                <p>{d.summary}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
-                  <Tag>Qiskit {d.libraries.qiskit}</Tag>
-                  <Tag>PennyLane {d.libraries.pennylane}</Tag>
-                  {d.labs.some((l) => l.requiresDevice) && <Tag quantum>SpinQ</Tag>}
+                  <Tag>Qiskit {LIBRARY_VERSIONS.qiskit}</Tag>
+                  <Tag>PennyLane {LIBRARY_VERSIONS.pennylane}</Tag>
+                  {d.uses_spinq && <Tag quantum>SpinQ</Tag>}
                 </div>
               </div>
               <div className="flex flex-col gap-4 md:items-end">
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-1 font-mono text-code text-muted md:text-right">
                   <dt className="sr-only">{t("lessonsLabel")}</dt>
-                  <dd>{t("lessons", { count: d.lessons.length })}</dd>
+                  <dd>{t("lessons", { count: d.lessons_count })}</dd>
                   <dt className="sr-only">{t("labsLabel")}</dt>
-                  <dd>{t("labs", { count: d.labs.length })}</dd>
+                  <dd>{t("labs", { count: d.labs_count })}</dd>
                   <dt className="sr-only">{t("creditsLabel")}</dt>
-                  <dd>{t("credits", { count: d.credits })}</dd>
+                  <dd>{d.credits ? t("credits", { count: d.credits }) : "—"}</dd>
                   <dt className="sr-only">{t("language")}</dt>
                   <dd>{d.languages.map((l) => langName(l)).join(", ")}</dd>
                 </dl>
                 <Link
                   href={`/disciplines/${d.slug}`}
                   className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
-                  aria-label={`${t("open")}: ${tr(d.title, locale)}`}
+                  aria-label={`${t("open")}: ${d.title}`}
                 >
                   {t("open")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
                 </Link>

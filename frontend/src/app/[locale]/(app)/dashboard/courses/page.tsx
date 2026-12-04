@@ -4,7 +4,7 @@ import { CourseRow } from "@/components/app/CourseRow";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getMyCourses } from "@/lib/demo";
+import { getDashboard } from "@/lib/content";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -17,7 +17,7 @@ export default async function MyCoursesPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const t = await getTranslations("app.courses");
   const d = await getTranslations("app.dashboard");
-  const courses = await getMyCourses();
+  const courses = (await getDashboard(locale))?.courses ?? [];
 
   return (
     <>
@@ -30,7 +30,7 @@ export default async function MyCoursesPage({ params }: { params: Promise<{ loca
         <ul className="border-t border-line">
           {courses.map((c) => (
             <li key={c.discipline.slug} className="border-b border-line">
-              <CourseRow course={c} locale={locale} />
+              <CourseRow course={c} />
             </li>
           ))}
         </ul>

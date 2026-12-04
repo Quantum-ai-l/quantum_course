@@ -1,8 +1,7 @@
 import type { Block } from "./blocks";
-import type { QuizQuestion } from "@/lib/demo";
+import { fromDemoQuiz, type QuizDraftQuestion } from "@/components/admin/QuizEditor";
 import { DISCIPLINES } from "@/lib/demo/data";
 import { LESSON_BLOCKS } from "@/lib/demo/admin";
-import { QUIZZES } from "@/lib/demo/lessons";
 import { LAB_DETAILS } from "@/lib/demo/labs";
 
 /** Перевод в админке: пустая строка = перевода нет. */
@@ -42,8 +41,8 @@ export type AdminCourse = {
   labs: AdminLabRef[];
 };
 
-/** Содержимое занятия по языкам: блоки и тест (lesson_blocks, quizzes) */
-export type LessonDoc = { blocks: Record<"kk" | "ru" | "en", Block[]>; quiz: Record<"kk" | "ru" | "en", QuizQuestion[]> };
+/** Содержимое занятия: блоки по языкам (lesson_blocks) и тест (quizzes, тексты по языкам) */
+export type LessonDoc = { blocks: Record<"kk" | "ru" | "en", Block[]>; quiz: QuizDraftQuestion[] };
 
 export type AdminLab = {
   id: string;
@@ -54,7 +53,7 @@ export type AdminLab = {
   starterCircuit: string | null;
   referenceCircuit: string | null;
   demoRun: Record<string, number> | null;
-  quiz: Record<"kk" | "ru" | "en", QuizQuestion[]>;
+  quiz: QuizDraftQuestion[];
   status: Status;
 };
 
@@ -92,7 +91,7 @@ export function initialLessonDoc(id: string): LessonDoc {
   const number = course === "qc101" ? DISCIPLINES.find((d) => d.slug === course)?.lessons.find((l) => l.slug === slug)?.number : undefined;
   return {
     blocks: { ru: number ? (LESSON_BLOCKS[number] ?? []) : [], kk: [], en: [] },
-    quiz: { ru: number ? (QUIZZES[number] ?? []) : [], kk: [], en: [] },
+    quiz: [],
   };
 }
 
@@ -111,7 +110,7 @@ export function initialLab(id: string): AdminLab | null {
       starterCircuit: null,
       referenceCircuit: "demo-bell",
       demoRun: det?.demoRun.counts ?? null,
-      quiz: { ru: det?.quiz ?? [], kk: [], en: [] },
+      quiz: fromDemoQuiz(det?.quiz ?? []),
       status: "published",
     };
   }

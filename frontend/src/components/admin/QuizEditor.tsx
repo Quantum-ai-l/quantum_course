@@ -2,15 +2,60 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { QuizQuestion } from "@/lib/demo";
-import { Area, Field } from "./ui";
+import type { Texts } from "@/lib/admin/courseApi";
+import { Area, Field, type Lang } from "./ui";
 
 const LETTERS = ["А", "Б", "В", "Г", "Д", "Е"];
+const EMPTY: Texts = { kk: "", ru: "", en: "" };
 
-/** Редактор теста (ТЗ фронтенда, 5.7): вопросы, варианты, верный ответ, объяснение. */
-export function QuizEditor({ questions, onChange }: { questions: QuizQuestion[]; onChange: (q: QuizQuestion[]) => void }) {
+/**
+ * Вопрос теста (quiz_questions + переводы): набор вариантов и верный ответ общие для всех
+ * языков, тексты — по языкам. id есть у сохранённых вопросов: сервер по нему сохраняет
+ * историю ответов (ТЗ БД, 4.4).
+ */
+export type QuizDraftQuestion = {
+  id: string | null;
+  prompts: Texts;
+  explanations: Texts;
+  options: { id: string | null; texts: Texts }[];
+  correct: number;
+};
+
+export const newQuestion = (): QuizDraftQuestion => ({
+  id: null,
+  prompts: { ...EMPTY },
+  explanations: { ...EMPTY },
+  options: [0, 1, 2, 3].map(() => ({ id: null, texts: { ...EMPTY } })),
+  correct: 0,
+});
+
+/** Языки, на которых у теста не хватает текста — для отметки «нет перевода» у вкладки. */
+export const quizMissing = (questions: QuizDraftQuestion[]): Lang[] =>
+  questions.length === 0
+    ? []
+    : (["kk", "ru", "en"] as const).filter((l) => questions.some((q) => !q.prompts[l].trim() || q.options.some((o) => !o.texts[l].trim())));
+
+/** Обязательны русские тексты: вопрос, объяснение, каждый вариант (как проверяет сервер). */
+export const quizInvalid = (questions: QuizDraftQuestion[]) =>
+  questions.some((q) => !q.prompts.ru.trim() || !q.explanations.ru.trim() || q.options.some((o) => !o.texts.ru.trim()));
+
+/**
+ * Редактор теста (ТЗ фронтенда, 5.7): вопросы, варианты, верный ответ, объяснение.
+ * Добавление и удаление вопросов и вариантов меняет тест на всех языках сразу.
+ */
+export function QuizEditor({
+  questions,
+  lang,
+  onChange,
+  showErrors = false,
+}: {
+  questions: QuizDraftQuestion[];
+  lang: Lang;
+  onChange: (q: QuizDraftQuestion[]) => void;
+  showErrors?: boolean;
+}) {
   const t = useTranslations("admin.quiz");
-  const set = (i: number, patch: Partial<QuizQuestion>) => onChange(questions.map((q, k) => (k === i ? { ...q, ...patch } : q)));
+  const set = (i: number, patch: Partial<QuizDraftQuestion>) => onChange(questions.map((q, k) => (k === i ? { ...q, ...patch } : q)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= questions.length) return;
@@ -18,28 +63,39 @@ export function QuizEditor({ questions, onChange }: { questions: QuizQuestion[];
     [next[i], next[j]] = [next[j]!, next[i]!];
     onChange(next);
   };
+  const required = (v: string) => (showErrors && lang === "ru" && !v.trim() ? t("required") : undefined);
 
   return (
     <div className="flex flex-col gap-6">
       {questions.length === 0 && <p className="text-muted">{t("empty")}</p>}
+      {lang !== "ru" && questions.length > 0 && <p className="text-code text-muted">{t("translationHint")}</p>}
       {questions.map((q, i) => (
-        <fieldset key={i} className="flex flex-col gap-4 rounded border border-line p-6">
+        <fieldset key={q.id ?? `new-${i}`} className="flex flex-col gap-4 rounded border border-line p-6">
           <legend className="px-2 font-mono text-label uppercase text-muted">{t("question", { n: i + 1 })}</legend>
-          <Area label={t("prompt")} value={q.prompt} onChange={(v) => set(i, { prompt: v })} rows={2} error={!q.prompt.trim() ? t("required") : undefined} />
+          <Area
+            label={t("prompt")}
+            value={q.prompts[lang]}
+            onChange={(v) => set(i, { prompts: { ...q.prompts, [lang]: v } })}
+            rows={2}
+            placeholder={lang !== "ru" ? q.prompts.ru : undefined}
+            error={required(q.prompts.ru)}
+          />
           <div className="flex flex-col gap-2">
             <p className="text-label uppercase text-muted">{t("options")}</p>
             {q.options.map((opt, k) => (
-              <div key={k} className="flex items-center gap-2">
+              <div key={opt.id ?? `new-${k}`} className="flex items-center gap-2">
                 <label className="flex items-center gap-2" title={t("correct")}>
                   <input type="radio" name={`correct-${i}`} checked={q.correct === k} onChange={() => set(i, { correct: k })} className="h-4 w-4 accent-success" />
                   <span className="sr-only">{t("markCorrect", { letter: LETTERS[k] ?? k + 1 })}</span>
                 </label>
                 <span className="w-6 font-mono text-code text-muted">{LETTERS[k]}</span>
                 <input
-                  value={opt}
+                  value={opt.texts[lang]}
+                  placeholder={lang !== "ru" ? opt.texts.ru : undefined}
                   aria-label={t("optionLabel", { letter: LETTERS[k] ?? k + 1 })}
-                  onChange={(e) => set(i, { options: q.options.map((o, m) => (m === k ? e.target.value : o)) })}
-                  className={`h-11 flex-1 rounded border px-4 ${q.correct === k ? "border-success" : "border-line"} focus:border-primary`}
+                  aria-invalid={Boolean(required(opt.texts.ru)) || undefined}
+                  onChange={(e) => set(i, { options: q.options.map((o, m) => (m === k ? { ...o, texts: { ...o.texts, [lang]: e.target.value } } : o)) })}
+                  className={`h-11 flex-1 rounded border px-4 ${required(opt.texts.ru) ? "border-danger" : q.correct === k ? "border-success" : "border-line"} focus:border-primary`}
                 />
                 <button
                   type="button"
@@ -53,12 +109,22 @@ export function QuizEditor({ questions, onChange }: { questions: QuizQuestion[];
               </div>
             ))}
             {q.options.length < 6 && (
-              <button type="button" onClick={() => set(i, { options: [...q.options, ""] })} className="inline-flex h-11 items-center gap-2 self-start text-code text-primary">
+              <button
+                type="button"
+                onClick={() => set(i, { options: [...q.options, { id: null, texts: { ...EMPTY } }] })}
+                className="inline-flex h-11 items-center gap-2 self-start text-code text-primary"
+              >
                 <Plus aria-hidden="true" size={14} /> {t("addOption")}
               </button>
             )}
           </div>
-          <Field label={t("explanation")} value={q.explanation} onChange={(v) => set(i, { explanation: v })} />
+          <Field
+            label={t("explanation")}
+            value={q.explanations[lang]}
+            onChange={(v) => set(i, { explanations: { ...q.explanations, [lang]: v } })}
+            placeholder={lang !== "ru" ? q.explanations.ru : undefined}
+            error={required(q.explanations.ru)}
+          />
           <div className="flex gap-2 border-t border-line pt-4">
             <button type="button" aria-label={t("up", { n: i + 1 })} onClick={() => move(i, -1)} className="flex h-11 w-11 items-center justify-center rounded border border-line hover:border-ink"><ArrowUp aria-hidden="true" size={16} /></button>
             <button type="button" aria-label={t("down", { n: i + 1 })} onClick={() => move(i, 1)} className="flex h-11 w-11 items-center justify-center rounded border border-line hover:border-ink"><ArrowDown aria-hidden="true" size={16} /></button>
@@ -70,11 +136,22 @@ export function QuizEditor({ questions, onChange }: { questions: QuizQuestion[];
       ))}
       <button
         type="button"
-        onClick={() => onChange([...questions, { prompt: "", options: ["", "", "", ""], correct: 0, explanation: "" }])}
+        onClick={() => onChange([...questions, newQuestion()])}
         className="inline-flex h-11 items-center gap-2 self-start rounded border border-ink px-6 font-medium text-ink hover:bg-surface"
       >
         <Plus aria-hidden="true" size={16} /> {t("add")}
       </button>
     </div>
   );
+}
+
+/** Демо-вопросы (один язык) → вопросы редактора: для лабораторной, пока у неё нет API. */
+export function fromDemoQuiz(questions: { prompt: string; options: string[]; correct: number; explanation: string }[]): QuizDraftQuestion[] {
+  return questions.map((q) => ({
+    id: null,
+    prompts: { ...EMPTY, ru: q.prompt },
+    explanations: { ...EMPTY, ru: q.explanation },
+    options: q.options.map((o) => ({ id: null, texts: { ...EMPTY, ru: o } })),
+    correct: q.correct,
+  }));
 }

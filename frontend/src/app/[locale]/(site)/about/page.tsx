@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SpinqDevice } from "@/components/illustrations/SpinqDevice";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { getDevices, getDiscipline, tr } from "@/lib/demo";
+import { getDevicesApi, getSyllabus } from "@/lib/content";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -16,8 +16,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("about");
-  const devices = await getDevices();
-  const authors = (await getDiscipline("qc101"))?.authors ?? [];
+  const [devices, course] = await Promise.all([getDevicesApi(), getSyllabus("qc101", locale)]);
+  const authors = course?.authors ?? [];
+  // технология и температура приходят ключами (nmr, room); неизвестное значение — как есть
+  const label = (group: "technologyValue" | "temperatureValue", v: string | null | undefined) =>
+    !v ? "—" : t.has(`${group}.${v}`) ? t(`${group}.${v}`) : v;
 
   return (
     <div className="mx-auto flex max-w-page flex-col gap-24 px-4 py-12 xl:px-0">
@@ -46,11 +49,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   <tr key={d.name} className="border-b border-line align-top">
                     <th scope="row" className="py-4 pr-4 font-mono text-code font-medium text-ink">{d.name}</th>
                     <td className="py-4 pr-4">
-                      {d.qubits} <span className="font-mono text-code text-muted">({d.nuclei})</span>
+                      {d.qubits} {d.specs.nuclei && <span className="font-mono text-code text-muted">({d.specs.nuclei})</span>}
                     </td>
-                    <td className="py-4 pr-4">{tr(d.technology, locale)}</td>
-                    <td className="py-4 pr-4">{tr(d.temperature, locale)}</td>
-                    <td className="py-4 font-mono text-code">{d.usedIn.length ? d.usedIn.join(", ") : "—"}</td>
+                    <td className="py-4 pr-4">{label("technologyValue", d.technology)}</td>
+                    <td className="py-4 pr-4">{label("temperatureValue", d.specs.temperature)}</td>
+                    <td className="py-4 font-mono text-code">{d.used_in.length ? d.used_in.join(", ") : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -88,7 +91,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             {authors.map((a) => (
               <li key={a.name} className="grid gap-2 border-b border-line py-4 md:grid-cols-index">
                 <span className="font-medium text-ink">{a.name}</span>
-                <span className="text-muted">{tr(a.role, locale)}</span>
+                <span className="text-muted">{a.role}</span>
               </li>
             ))}
           </ul>

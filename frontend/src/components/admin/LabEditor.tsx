@@ -11,7 +11,7 @@ import { initialCourses, initialLab, missingLangs, STORE, type AdminCourse, type
 import { useStored } from "@/lib/admin/useStored";
 import { CIRCUITS } from "@/lib/demo/lessons";
 import { parseCounts } from "@/lib/lab/metrics";
-import { QuizEditor } from "./QuizEditor";
+import { fromDemoQuiz, QuizEditor, quizMissing } from "./QuizEditor";
 import { AdminHeader, Area, Field, LangTabs, PublishDot, Toggle, type Lang } from "./ui";
 
 /**
@@ -31,6 +31,11 @@ export function LabEditor({ id }: { id: string }) {
 
   if (!ready) return null;
   if (!lab) return <p className="p-12 text-muted">{t("notFound")}</p>;
+  // в браузере мог остаться тест старого вида (вопросы по языкам) — берём исходный
+  if (!Array.isArray(lab.quiz)) {
+    const old = lab.quiz as Record<string, Parameters<typeof fromDemoQuiz>[0]>;
+    lab.quiz = fromDemoQuiz(old.ru ?? []);
+  }
 
   const course = courses.find((c) => c.labs.some((l) => l.id === id));
   const update = (patch: Partial<AdminLab>) => setLab((l) => (l ? { ...l, ...patch } : l));
@@ -95,7 +100,7 @@ export function LabEditor({ id }: { id: string }) {
             </button>
           ))}
         </div>
-        <LangTabs value={lang} onChange={setLang} missing={tab === "task" ? missingLangs(lab.title, lab.goal) : (["kk", "ru", "en"] as const).filter((l) => lab.quiz[l].length === 0)} />
+        <LangTabs value={lang} onChange={setLang} missing={tab === "task" ? missingLangs(lab.title, lab.goal) : quizMissing(lab.quiz)} />
 
         {tab === "task" ? (
           <>
@@ -163,7 +168,7 @@ export function LabEditor({ id }: { id: string }) {
             )}
           </>
         ) : (
-          <QuizEditor questions={lab.quiz[lang]} onChange={(q) => update({ quiz: { ...lab.quiz, [lang]: q } })} />
+          <QuizEditor questions={lab.quiz} lang={lang} onChange={(q) => update({ quiz: q })} />
         )}
         <p className="text-code text-muted">{t("autosave")}</p>
       </div>

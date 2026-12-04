@@ -17,6 +17,9 @@ export type Block =
   | { id: string; type: "circuit"; circuitId: string };
 
 export type BlockType = Block["type"];
+/** id файла по ссылке рисунка /api/v1/files/{id}; старые data:-ссылки из браузера — null. */
+export const fileIdOf = (src: string): string | null => /\/api\/v1\/files\/([0-9a-f-]{36})$/i.exec(src)?.[1] ?? null;
+
 export const BLOCK_TYPES: BlockType[] = ["heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit"];
 export const CALLOUT_KINDS: CalloutKind[] = ["goals", "analogy", "note", "try", "remember"];
 
@@ -110,7 +113,7 @@ export function validate(blocks: Block[], knownTerms: Set<string>): BlockError[]
         if (!b.qiskit.trim() && !b.pennylane.trim()) errors.push({ id: b.id, code: "required" });
         break;
       case "figure":
-        required(b.src);
+        required(fileIdOf(b.src) ?? "");
         if (!b.alt.trim()) errors.push({ id: b.id, code: "altRequired" });
         break;
       case "circuit":

@@ -90,6 +90,7 @@ export function Area({
   mono,
   textareaRef,
   onKeyDown,
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -99,6 +100,7 @@ export function Area({
   mono?: boolean;
   textareaRef?: React.Ref<HTMLTextAreaElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  placeholder?: string;
 }) {
   const id = useId();
   return (
@@ -111,6 +113,7 @@ export function Area({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
+        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         className={`py-2 ${fieldClass(error)} ${mono ? "font-mono text-code" : ""}`}
       />

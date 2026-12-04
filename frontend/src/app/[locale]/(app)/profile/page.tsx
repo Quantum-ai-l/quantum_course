@@ -4,7 +4,7 @@ import { ProfileSettings } from "@/components/app/ProfileSettings";
 import { ProgressLine } from "@/components/ui/ProgressLine";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/routing";
-import { getMyCourses, tr } from "@/lib/demo";
+import { getDashboard } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -28,7 +28,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const t = await getTranslations("app.profile");
   const nav = await getTranslations("nav");
   const format = await getFormatter();
-  const [user, courses] = await Promise.all([getCurrentUser(), getMyCourses()]);
+  const [user, dash] = await Promise.all([getCurrentUser(), getDashboard(locale)]);
+  const courses = dash?.courses ?? [];
   if (!user) return null; // раздел защищён middleware; сюда гость не попадает
   const extra = user as typeof user & { role?: string; labAccess?: boolean };
 
@@ -74,20 +75,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
                   <th scope="row" className="py-4 pr-4 font-normal">
                     <Link href={`/disciplines/${c.discipline.slug}`} className="flex flex-col hover:text-primary">
                       <span className="font-mono text-label text-primary">{c.discipline.code}</span>
-                      <span className="font-medium text-ink">{tr(c.discipline.title, locale)}</span>
+                      <span className="font-medium text-ink">{c.discipline.title}</span>
                     </Link>
                   </th>
                   <td className="py-4 pr-4">
                     <div className="flex min-w-60 items-center gap-4">
-                      <ProgressLine value={c.done / c.total} label={t("progress")} />
-                      <span className="font-mono text-code">{Math.round((c.done / c.total) * 100)}%</span>
+                      <ProgressLine value={c.total ? c.done / c.total : 0} label={t("progress")} />
+                      <span className="font-mono text-code">{c.total ? Math.round((c.done / c.total) * 100) : 0}%</span>
                     </div>
                   </td>
                   <td className="py-4 pr-4 font-mono text-code">
-                    {c.avgQuiz === null ? "—" : `${Math.round(c.avgQuiz * 100)}%`}
+                    {c.quiz_avg === null ? "—" : `${Math.round(c.quiz_avg * 100)}%`}
                   </td>
                   <td className="py-4 font-mono text-code">
-                    {t("labsOf", { done: c.labsAccepted, total: c.discipline.labs.length })}
+                    {t("labsOf", { done: c.labs_accepted, total: c.labs_total })}
                   </td>
                 </tr>
               ))}

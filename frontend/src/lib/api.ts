@@ -66,9 +66,28 @@ async function parseError(res: Response): Promise<ApiError> {
   }
 }
 
-type Options = { method?: string; body?: unknown; auth?: boolean };
+/** keepalive — запрос дойдёт, даже если страницу закрывают (прогресс занятия). */
+type Options = { method?: string; body?: unknown; auth?: boolean; keepalive?: boolean };
 
-export async function api<T>(path: string, { method = "GET", body, auth = true }: Options = {}): Promise<T> {
+/** Загрузка файла (POST /files, multipart): рисунки занятий, PDF литературы. */
+export async function uploadFile(file: File): Promise<{ id: string; url: string; filename: string; mime_type: string }> {
+  const send = async (token: string | null) => {
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      return await fetch(`${API_URL}/files`, { method: "POST", body: form, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch {
+      throw new ApiError(0, "NETWORK_ERROR");
+    }
+  };
+  const token = await getToken();
+  let res = await send(token);
+  if (res.status === 401 && token) res = await send(await getToken(true));
+  if (!res.ok) throw await parseError(res);
+  return res.json();
+}
+
+export async function api<T>(path: string, { method = "GET", body, auth = true, keepalive = false }: Options = {}): Promise<T> {
   const send = async (token: string | null) => {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -78,6 +97,7 @@ export async function api<T>(path: string, { method = "GET", body, auth = true }
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        keepalive,
       });
     } catch {
       throw new ApiError(0, "NETWORK_ERROR");

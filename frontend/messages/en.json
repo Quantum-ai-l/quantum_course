@@ -25,7 +25,7 @@
     "label": "Educational platform · KazNU",
     "title": "Quantum computing: from theory to a real qubit",
     "lead": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on real SpinQ devices.",
-    "ctaCatalog": "Browse courses",
+    "ctaCatalog": "Course catalog",
     "ctaAbout": "About the lab",
     "figure": "The Bloch sphere: qubit state |ψ⟩",
     "statsLabel": "The platform in numbers",
@@ -135,7 +135,15 @@
     "AUTH_BANNED": "This account is blocked.",
     "AUTH_INVALID_TOKEN": "Your session is invalid. Please sign in again.",
     "AUTH_TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
-    "AUTH_UNAVAILABLE": "Cannot verify sign-in right now. Try again in a minute."
+    "AUTH_UNAVAILABLE": "Cannot verify sign-in right now. Try again in a minute.",
+    "QUIZ_ALREADY_FINISHED": "This attempt is already finished. Start the quiz again.",
+    "QUESTION_ALREADY_ANSWERED": "This question is already answered and cannot be changed.",
+    "QUIZ_INVALID": "The quiz has errors — check the marked fields.",
+    "TERM_IN_USE": "The term is used in lessons: it cannot be deleted or have its identifier changed.",
+    "SLUG_TAKEN": "This identifier is already taken.",
+    "FILE_TOO_LARGE": "The file is larger than 20 MB.",
+    "FILE_TYPE_NOT_ALLOWED": "Only PDF, PNG, JPEG, WebP, CSV or JSON files can be uploaded.",
+    "FILE_EMPTY": "The file is empty."
   },
   "languages": {
     "kk": "Қазақша",
@@ -197,7 +205,9 @@
     "versions": "Versions",
     "updated": "Updated",
     "deviceNote": "Runs on the SpinQ device take place in the lab. Without lab access you can complete the work with reference run data.",
-    "authorsEmpty": "The list of authors will appear later."
+    "authorsEmpty": "The list of authors will appear later.",
+    "continue": "Continue",
+    "done": "completed"
   },
   "about": {
     "label": "About",
@@ -242,7 +252,13 @@
     "organization": "Organisation",
     "organizationName": "DigitAlem LLP",
     "email": "Email",
-    "authorsEmpty": "The list of authors will appear later."
+    "authorsEmpty": "The list of authors will appear later.",
+    "technologyValue": {
+      "nmr": "NMR"
+    },
+    "temperatureValue": {
+      "room": "room temperature"
+    }
   },
   "glossary": {
     "label": "Reference",
@@ -325,7 +341,8 @@
         "quizzesPassed": "Quizzes passed",
         "labsAccepted": "Labs accepted",
         "hours": "Hours on the platform"
-      }
+      },
+      "quizzesEmpty": "No quizzes yet."
     },
     "courses": {
       "title": "My courses",
@@ -462,7 +479,8 @@
     "result": "{score} of {total} correct",
     "retry": "Try again",
     "nextLesson": "Next lesson",
-    "backToLesson": "Back to the lesson"
+    "backToLesson": "Back to the lesson",
+    "loading": "Loading questions…"
   },
   "composer": {
     "untitled": "New circuit",
@@ -880,7 +898,8 @@
       "up": "Move question {n} up",
       "down": "Move question {n} down",
       "remove": "Delete question",
-      "add": "Add question"
+      "add": "Add question",
+      "translationHint": "Questions and options are shared by all languages; only the texts are translated here. The Russian text is shown in grey."
     },
     "labEditor": {
       "notFound": "Lab not found.",
@@ -986,12 +1005,15 @@
       "term": "Term",
       "ruRequired": "Russian text is required.",
       "definition": "Definition",
-      "formula": "Formula",
-      "formulaHint": "Optional, in monospace.",
       "remove": "Delete term",
-      "removeText": "Delete “{term}”? Lessons that use it will fail the check.",
+      "removeText": "Delete “{term}”? Only a term that is not used in lessons can be deleted.",
       "pick": "Choose a term on the left or create a new one.",
-      "localNote": "Until the administration API exists, changes are saved in this browser."
+      "loading": "Loading…",
+      "saved": "Term saved.",
+      "save": "Save",
+      "slugLocked": "Used in lessons ({count}) — the identifier cannot be changed.",
+      "pairRequired": "Fill in both the term and the definition — or leave both empty.",
+      "inUse": "The term is used in lessons — remove it from the text first."
     },
     "library": {
       "label": "Administration",
@@ -1010,7 +1032,13 @@
       "remove": "Delete source",
       "removeText": "Delete “{title}”?",
       "pick": "Choose a source on the left or create a new one.",
-      "localNote": "Until the administration API exists, changes are saved in this browser."
+      "loading": "Loading…",
+      "saved": "Source saved.",
+      "save": "Save",
+      "file": "PDF file",
+      "fileOpen": "Open the uploaded file",
+      "fileReplace": "Replace file",
+      "fileUpload": "Upload PDF"
     },
     "audit": {
       "label": "Administration",
