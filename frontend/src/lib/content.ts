@@ -121,7 +121,6 @@ export const getSyllabus = (slug: string, locale: string) => get<Syllabus>(`/dis
 export const getLessonData = (slug: string, lesson: string, locale: string) =>
   get<LessonData>(`/disciplines/${encodeURIComponent(slug)}/lessons/${encodeURIComponent(lesson)}?${q({ locale })}`, { withUser: true });
 
-export const getLibraryFor = async (discipline: string) => (await get<LibraryEntry[]>(`/library?${q({ discipline })}`)) ?? [];
 
 /** Навигация курса: то, что нужно LessonShell и CourseNav. */
 export type CourseOutline = Pick<Syllabus, "slug" | "code" | "title"> & {

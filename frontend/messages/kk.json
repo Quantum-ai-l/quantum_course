@@ -195,8 +195,6 @@
     "lab": "Зерт. {number}",
     "authorsLabel": "Құрам",
     "authorsTitle": "Авторлар",
-    "literatureLabel": "Библиография",
-    "literatureTitle": "Әдебиет",
     "progress": "Курс бойынша үлгерім",
     "progressValue": "{total} сабақтың {done}",
     "start": "Оқуды бастау",

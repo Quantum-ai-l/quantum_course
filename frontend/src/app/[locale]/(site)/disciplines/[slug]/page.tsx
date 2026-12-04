@@ -9,7 +9,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Tag } from "@/components/ui/Tag";
 import { Link } from "@/i18n/routing";
 import { EnrollButton, PostponeCourse } from "@/components/course/CourseActions";
-import { type ControlTask, getLibraryFor, getMyProgress, getSyllabus, type ModuleStatus, type TaskResult } from "@/lib/content";
+import { type ControlTask, getMyProgress, getSyllabus, type ModuleStatus, type TaskResult } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 import { LIBRARY_VERSIONS } from "@/lib/versions";
 
@@ -36,7 +36,6 @@ export default async function SyllabusPage({ params }: { params: Params }) {
   const nav = await getTranslations("nav");
   const langName = await getTranslations("languages");
   const format = await getFormatter();
-  const literature = (await getLibraryFor(d.slug)).filter((i) => i.kind !== "appendix");
   const first = d.lessons[0];
   const totalMin = d.lessons.reduce((s, l) => s + (l.duration_min ?? 0), 0);
   const done = progress?.completed.filter((n) => d.lessons.some((l) => l.number === n)).length ?? 0;
@@ -231,34 +230,6 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             </ul>
           )}
         </section>
-
-        {/* Литература */}
-        {literature.length > 0 && (
-          <section aria-labelledby="literature" className="flex flex-col gap-6">
-            <SectionHeading id="literature" label={t("literatureLabel")} title={t("literatureTitle")} />
-            <ol className="border-t border-line">
-              {literature.map((item, i) => (
-                <li key={i} className="grid grid-cols-num border-b border-line py-4">
-                  <span className="font-mono text-code text-muted">[{i + 1}]</span>
-                  <span>
-                    {item.authors && <>{item.authors} </>}
-                    <i>{item.title}</i>
-                    {item.source && <> — {item.source}</>}
-                    {item.year && <>, {item.year}</>}
-                    {item.url && (
-                      <>
-                        {" "}
-                        <a href={item.url} className="text-primary hover:underline" rel="noopener" target="_blank">
-                          {new URL(item.url).host}
-                        </a>
-                      </>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
       </div>
 
       {/* Боковая панель */}

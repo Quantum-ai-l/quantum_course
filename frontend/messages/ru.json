@@ -195,8 +195,6 @@
     "lab": "Лаб {number}",
     "authorsLabel": "Состав",
     "authorsTitle": "Авторы",
-    "literatureLabel": "Библиография",
-    "literatureTitle": "Литература",
     "progress": "Прогресс курса",
     "progressValue": "{done} из {total} занятий",
     "start": "Начать обучение",

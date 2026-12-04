@@ -195,8 +195,6 @@
     "lab": "Lab {number}",
     "authorsLabel": "Team",
     "authorsTitle": "Authors",
-    "literatureLabel": "Bibliography",
-    "literatureTitle": "Reading",
     "progress": "Course progress",
     "progressValue": "{done} of {total} lessons",
     "start": "Start learning",
