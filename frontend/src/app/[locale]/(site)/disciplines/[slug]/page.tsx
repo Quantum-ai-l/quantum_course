@@ -297,7 +297,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
               <LinkButton href={`/disciplines/${d.slug}/lessons/${nextLesson?.slug ?? first.slug}`}>
                 {done > 0 ? t("continue") : t("start")}
               </LinkButton>
-              <PostponeCourse disciplineId={d.id} />
+              <PostponeCourse disciplineId={d.id} center />
             </div>
           )}
           {first && enrollment === "completed" && (

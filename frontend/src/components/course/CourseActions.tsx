@@ -59,7 +59,8 @@ export function EnrollButton({
  * «Отложить курс» мелким текстом под главной кнопкой; подтверждение — на месте,
  * без системного диалога: «Курс уйдёт из „Моих курсов“, прогресс сохранится».
  */
-export function PostponeCourse({ disciplineId }: { disciplineId: string }) {
+/** center — ссылка по центру под кнопкой (панель курса); иначе по левому краю */
+export function PostponeCourse({ disciplineId, center = false }: { disciplineId: string; center?: boolean }) {
   const t = useTranslations("syllabus");
   const router = useRouter();
   const errorText = useApiErrorText();
@@ -69,7 +70,7 @@ export function PostponeCourse({ disciplineId }: { disciplineId: string }) {
 
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className="self-start text-code text-muted underline-offset-4 hover:text-ink hover:underline">
+      <button type="button" onClick={() => setAsking(true)} className={`${center ? "self-center" : "self-start"} text-code text-muted underline-offset-4 hover:text-ink hover:underline`}>
         {t("postpone")}
       </button>
     );
