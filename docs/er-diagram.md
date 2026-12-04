@@ -304,6 +304,7 @@ erDiagram
         uuid lesson_id PK,FK
         varchar status
         text last_anchor
+        boolean reached_end
         integer time_spent_sec
         datetime completed_at
         datetime updated_at
