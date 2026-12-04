@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import type { CircuitDef, TocItem } from "@/lib/demo";
+import type { CircuitDef } from "@/lib/demo";
 import { auth } from "./auth";
 
 /**
@@ -88,18 +88,59 @@ export type LessonData = {
   lesson: { number: number; slug: string; title: string; duration_min: number; is_preview: boolean; colab_url: string | null; parts: Part[] };
   prev: { number: number; slug: string; title: string } | null;
   next: { number: number; slug: string; title: string } | null;
-  content: { locale: string; html: string; toc: TocItem[] } | null;
-  translated: boolean;
+  /** Список шагов — при любом доступе; state — только записанному в открытом модуле */
+  steps: LessonStepItem[];
+  /** Шаг, на котором остановился пользователь (для «Продолжить») */
+  last_step: number | null;
+  status: "not_started" | "in_progress" | "completed";
   access: LessonAccess;
   locked: boolean;
   /** При module_locked: несданные задания предыдущего модуля */
   unlock: { module: number; tasks: TaskResult[] } | null;
   enrolled: boolean;
-  terms: Record<string, { term: string; definition: string }>;
-  circuits: Record<string, { title: string; definition: CircuitDef }>;
+  /** Контрольный тест занятия (тест занятия бывает только контрольным) */
   quiz_id: string | null;
-  quiz_is_control: boolean;
 };
+
+export type StepKind = "theory" | "question";
+export type StepState = "new" | "viewed" | "tried" | "solved";
+export type LessonStepItem = { number: number; kind: StepKind; title: string; state: StepState | null };
+
+/** Ответ на шаг-вопрос: объяснение есть всегда, верный вариант — только после верного ответа. */
+export type StepAnswerResult = {
+  is_correct: boolean;
+  correct_option_id: string | null;
+  explanation: string | null;
+  accepted: string[] | null;
+};
+
+export type StepQuestion = {
+  id: string;
+  kind: "single" | "text";
+  prompt: string;
+  options: { id: string; text: string }[];
+};
+
+type StepBase = { id: string; number: number; total: number; title: string };
+
+export type LessonStep =
+  | (StepBase & {
+      kind: "theory";
+      html: string;
+      /** Язык, на котором шаг показан вместо запрошенного (перевода нет) */
+      fallback_locale: string | null;
+      terms: Record<string, { term: string; definition: string }>;
+      circuits: Record<string, { title: string; definition: CircuitDef }>;
+    })
+  | (StepBase & {
+      kind: "question";
+      question: StepQuestion | null;
+      fallback_locale: string | null;
+      answer: (StepAnswerResult & { option_id: string | null; text: string | null }) | null;
+      solved: boolean;
+      /** Отвечать может только записанный на курс */
+      can_answer: boolean;
+    });
 
 export type LibraryEntry = {
   id: string;
@@ -120,6 +161,13 @@ export const getSyllabus = (slug: string, locale: string) => get<Syllabus>(`/dis
 
 export const getLessonData = (slug: string, lesson: string, locale: string) =>
   get<LessonData>(`/disciplines/${encodeURIComponent(slug)}/lessons/${encodeURIComponent(lesson)}?${q({ locale })}`, { withUser: true });
+
+/** Шаг занятия по номеру; null — нет шага. Только при доступе `open` (иначе 401/403). */
+export const getLessonStep = (slug: string, lesson: string, step: number, locale: string) =>
+  get<LessonStep>(
+    `/disciplines/${encodeURIComponent(slug)}/lessons/${encodeURIComponent(lesson)}/steps/${step}?${q({ locale })}`,
+    { withUser: true },
+  );
 
 
 /** Навигация курса: то, что нужно LessonShell и CourseNav. */
@@ -184,7 +232,7 @@ export type MyCourseProgress = {
   enrolled: boolean;
   completed_at: string | null;
   completed: number[];
-  lessons: { number: number; slug: string; status: "not_started" | "in_progress" | "completed"; last_anchor: string | null }[];
+  lessons: { number: number; slug: string; status: "not_started" | "in_progress" | "completed"; last_step: number | null }[];
   modules: { number: number; status: ModuleStatus; tasks: TaskResult[] }[];
 };
 
@@ -204,7 +252,9 @@ export type Dashboard = {
     discipline: Ref;
     module: { number: number; title: string };
     lesson: { number: number; slug: string; title: string };
-    anchor: string | null;
+    /** Шаг, на котором остановился, и всего шагов в занятии */
+    step: number | null;
+    steps: number;
     done: number;
     total: number;
   } | null;

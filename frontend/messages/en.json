@@ -367,7 +367,8 @@
         "labsAccepted": "Labs accepted",
         "hours": "Hours on the platform"
       },
-      "quizzesEmpty": "No quizzes yet."
+      "quizzesEmpty": "No quizzes yet.",
+      "stepOf": "step {step} of {total}"
     },
     "courses": {
       "title": "My courses",
@@ -472,17 +473,14 @@
     "courseContents": "Course contents",
     "completed": "Completed",
     "onThisPage": "On this page",
-    "lessonTerms": "Lesson terms",
     "lessonN": "Lesson {number}",
     "moduleLesson": "Module {module} · Lesson {lesson}",
-    "onlyRussian": "This lesson is currently available in Russian only.",
     "pendingTitle": "Lesson material is in preparation",
     "pendingText": "The lesson text is not published yet. See the course outline or go to another lesson.",
     "toSyllabus": "To the course outline",
     "lockedTitle": "Sign in to continue",
     "lockedText": "Sign in or create an account to read the full lesson, take the quiz and save your progress.",
     "register": "Create account",
-    "toQuiz": "Take the quiz",
     "labTitle": "Lab {number}. {title}",
     "accessLoginTitle": "Sign in to take the course",
     "accessLoginText": "This lesson opens after you sign in and enroll. Without signing in, the preview module is available.",
@@ -495,7 +493,33 @@
     "previewEnrollHint": "Enroll in the course to keep your progress.",
     "toControlQuiz": "Go to the graded quiz",
     "moduleLockedLabel": "Module is locked",
-    "closeDialog": "Close"
+    "closeDialog": "Close",
+    "steps": {
+      "label": "Lesson steps",
+      "position": "Step {current} of {total}",
+      "lessonDone": "Lesson completed",
+      "kind": {
+        "theory": "theory",
+        "question": "question"
+      },
+      "state": {
+        "new": "not opened",
+        "viewed": "opened",
+        "tried": "wrong answer given",
+        "solved": "solved"
+      },
+      "prev": "Back",
+      "next": "Next",
+      "toControlQuiz": "Lesson control test",
+      "nextLesson": "Next lesson",
+      "navLabel": "Step navigation",
+      "onlyRussian": "This step is only available in Russian for now.",
+      "questionLabel": "Question",
+      "solved": "Solved",
+      "tryAgain": "Try again",
+      "answerNeedsEnroll": "Sign in and enroll in the course to answer.",
+      "noQuestion": "This step has no question yet."
+    }
   },
   "quiz": {
     "title": "Quiz",

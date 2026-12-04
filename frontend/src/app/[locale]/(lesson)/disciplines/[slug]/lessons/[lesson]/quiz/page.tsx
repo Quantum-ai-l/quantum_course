@@ -18,11 +18,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const current = course?.lessons.find((l) => l.slug === lesson);
   const t = await getTranslations({ locale, namespace: "quiz" });
   if (!current) return {};
-  return { title: `${t("title")} · ${current.title} · QazQuantum`, robots: { index: false } };
+  return { title: `${t("controlQuiz")} · ${current.title} · QazQuantum`, robots: { index: false } };
 }
 
 /**
- * Тест занятия (экран 8): самопроверка или контрольный тест. Только для записанных на курс
+ * Контрольный тест занятия (экран 8, ТЗ фронтенда 5.2б); самопроверка — шаги-вопросы занятия. Только для записанных на курс
  * и в открытом модуле (ТЗ бэкенда, 7.4); гость уходит на вход и возвращается сюда.
  * Курс, занятие и попытка — из API; ответы проверяет сервер.
  */
@@ -47,7 +47,7 @@ export default async function QuizPage({ params }: { params: Params }) {
   const next = course.lessons[index + 1];
   // тесты — только записанному (администратору — всегда)
   const access = data.access !== "open" ? data.access : data.enrolled || user?.role === "admin" ? "open" : "enrollment_required";
-  const title = data.quiz_is_control ? t("controlQuiz") : t("title");
+  const title = t("controlQuiz");
 
   return (
     <LessonShell discipline={course} currentNumber={lesson.number} completed={completed} locked={lockedModules(course, progress)}>

@@ -3,9 +3,10 @@ import type { CourseOutline } from "@/lib/content";
 import { CourseNav } from "./CourseNav";
 
 /**
- * Три колонки занятия (ТЗ фронтенда, 3): навигация курса 240, рабочая область 960
- * с колонкой текста 720, справа 240 (оглавление или итог теста).
- * Уже 1440 правая колонка уходит наверх в раскрывающийся блок, уже 1024 — и навигация курса.
+ * Раскладка занятия (ТЗ фронтенда, 3 и 5.1): навигация курса 240 и рабочая область с колонкой
+ * текста 720. Без правой колонки область — 1200 (занятие по шагам, 1.5); с правой (итог теста)
+ * — 960 + 240, уже 1440 правая колонка уходит наверх в раскрывающийся блок.
+ * Уже 1024 навигация курса тоже уходит наверх.
  */
 export async function LessonShell({
   discipline,
@@ -33,7 +34,7 @@ export async function LessonShell({
       </aside>
 
       <main id="content" className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-240 px-4 py-12 md:px-15">
+        <div className={`mx-auto w-full ${aside ? "max-w-240" : "max-w-page"} px-4 py-12 md:px-15`}>
           <div className="mx-auto flex max-w-lesson flex-col gap-4">
             <details className="rounded border border-line lg:hidden print:hidden">
               <summary className="cursor-pointer px-4 py-2 font-medium text-ink">{t("courseContents")}</summary>

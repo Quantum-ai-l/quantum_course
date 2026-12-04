@@ -3,21 +3,23 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LessonContent } from "@/components/lesson/LessonContent";
+import { LessonProgress } from "@/components/lesson/LessonProgress";
 import { LessonShell } from "@/components/lesson/LessonShell";
-import { LessonToc } from "@/components/lesson/LessonToc";
+import { LockedLessonLink } from "@/components/lesson/LockedLessonLink";
+import { NoAccess } from "@/components/lesson/NoAccess";
+import { QuestionStep } from "@/components/lesson/QuestionStep";
+import { StepBar } from "@/components/lesson/StepBar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/routing";
-import { LessonProgress } from "@/components/lesson/LessonProgress";
-import { LockedLessonLink } from "@/components/lesson/LockedLessonLink";
-import { NoAccess } from "@/components/lesson/NoAccess";
-import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
+import { getLessonData, getLessonStep, getMyProgress, getSyllabus, type LessonStepItem } from "@/lib/content";
 import { lockedModules } from "@/lib/course-state";
 import { getCurrentUser } from "@/lib/session";
 
 type Params = Promise<{ locale: string; slug: string; lesson: string }>;
+type Search = Promise<{ step?: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug, lesson } = await params;
@@ -27,23 +29,37 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * Занятие (экран 7): HTML из API на выбранном языке, без перевода — русская версия с плашкой.
- * Доступ считает сервер (`access`, ТЗ бэкенда, 7.4): без доступа текста нет совсем —
- * вместо него экран NoAccess с одним действием.
+ * Занятие (экран 7, ТЗ фронтенда 5.1): полоска шагов, один шаг, «Назад» / «Далее».
+ * Адрес шага — `?step=N`; без него — последний шаг пользователя, для нового — первый.
+ * Доступ считает сервер (`access`, ТЗ бэкенда, 7.4): без доступа содержимого шагов нет —
+ * полоска видна, вместо шага экран NoAccess с одним действием.
  */
-export default async function LessonPage({ params }: { params: Params }) {
+export default async function LessonPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { locale, slug, lesson: lessonSlug } = await params;
+  const { step: stepParam } = await searchParams;
   setRequestLocale(locale);
   const [data, course, user] = await Promise.all([getLessonData(slug, lessonSlug, locale), getSyllabus(slug, locale), getCurrentUser()]);
   if (!data || !course) notFound();
 
   const t = await getTranslations("lesson");
+  const st = await getTranslations("lesson.steps");
   const nav = await getTranslations("nav");
   const syl = await getTranslations("syllabus");
   const progress = user ? await getMyProgress(slug, locale) : null;
   const completed = progress?.completed ?? [];
-  const { lesson, module, prev, next, content, locked, terms } = data;
+  const { lesson, module, prev, next, locked, steps } = data;
   const base = `/disciplines/${slug}/lessons`;
+  const href = `${base}/${lesson.slug}`;
+
+  // номер шага: из адреса, иначе последний шаг пользователя; за пределами — первый
+  const asked = Number(stepParam ?? data.last_step ?? 1);
+  const current = Number.isInteger(asked) && asked >= 1 && asked <= steps.length ? asked : 1;
+  const step = !locked && steps.length ? await getLessonStep(slug, lessonSlug, current, locale) : null;
+  // показанный шаг теории сразу «открыт» — не ждём ответа на PUT прогресса
+  const barSteps: LessonStepItem[] = steps.map((s) =>
+    s.number === current && s.kind === "theory" && s.state === "new" ? { ...s, state: "viewed" } : s,
+  );
+
   // Соседние занятия в закрытом модуле: со страницы закрытого занятия ссылки на них нет,
   // с открытого — вместо перехода окно «нет доступа» (ТЗ общее, 3.1)
   const lockedNums = lockedModules(course, progress);
@@ -59,36 +75,21 @@ export default async function LessonPage({ params }: { params: Params }) {
         tasks: (progress?.modules.find((m) => m.number === nextPrevModule.number)?.tasks ?? []).filter((x) => !x.passed),
       }
     : null;
-  const lessonTerms = Object.entries(terms).sort(([, a], [, b]) => a.term.localeCompare(b.term, locale));
+  const nextLessonLabel = next ? `${t("lessonN", { number: next.number })}. ${next.title}` : "";
 
-  const aside = content ? (
-    <>
-      <LessonToc items={content.toc} />
-      {lessonTerms.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-label uppercase text-muted">{t("lessonTerms")}</p>
-          <ul className="flex flex-col gap-1">
-            {lessonTerms.map(([termSlug, term]) => (
-              <li key={termSlug}>
-                <Link href={`/glossary/${termSlug}`} className="text-code text-quantum hover:underline">
-                  {term.term}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
-  ) : undefined;
+  // «Далее» на последнем шаге: контрольный тест занятия, иначе следующее занятие
+  const isLast = current >= steps.length;
+  const quizHref = data.quiz_id && data.enrolled ? `${href}/quiz` : null;
+  const forward = !isLast
+    ? { href: { pathname: href, query: { step: current + 1 } }, label: st("next") }
+    : quizHref
+      ? { href: quizHref, label: st("toControlQuiz") }
+      : next && !nextLocked
+        ? { href: `${base}/${next.slug}`, label: st("nextLesson") }
+        : null;
 
   return (
-    <LessonShell
-      discipline={course}
-      currentNumber={lesson.number}
-      completed={completed}
-      locked={lockedNums}
-      aside={locked ? undefined : aside}
-    >
+    <LessonShell discipline={course} currentNumber={lesson.number} completed={completed} locked={lockedNums}>
       <header className="flex flex-col gap-4 pt-4">
         <Breadcrumbs
           label={syl("breadcrumbs")}
@@ -99,14 +100,15 @@ export default async function LessonPage({ params }: { params: Params }) {
           ]}
         />
         <p className="text-label uppercase text-primary">{t("moduleLesson", { module: module.number, lesson: lesson.number })}</p>
-        <h1 className="text-h2">{lesson.title}</h1>
-        <p className="font-mono text-code text-muted">
-          {syl("minutes", { count: lesson.duration_min })} · {lesson.parts.map((p) => syl(`part.${p}`)).join(", ")}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h1 className="text-h2">{lesson.title}</h1>
+          <p className="font-mono text-code text-muted">{syl("minutes", { count: lesson.duration_min })}</p>
+        </div>
       </header>
 
-      {/* Перевода нет — показываем русскую версию с плашкой */}
-      {content && !data.translated && <Notice kind="info">{t("onlyRussian")}</Notice>}
+      {steps.length > 0 && (
+        <StepBar steps={barSteps} current={current} href={href} lessonDone={data.status === "completed"} />
+      )}
 
       {locked ? (
         <NoAccess
@@ -114,59 +116,92 @@ export default async function LessonPage({ params }: { params: Params }) {
           discipline={data.discipline}
           moduleNumber={module.number}
           unlock={data.unlock}
-          returnTo={`${base}/${lesson.slug}`}
+          returnTo={href}
         />
-      ) : !content ? (
+      ) : !step ? (
         <EmptyState title={t("pendingTitle")} text={t("pendingText")}>
           <LinkButton href={`/disciplines/${slug}`} variant="secondary">
             {t("toSyllabus")}
           </LinkButton>
         </EmptyState>
       ) : (
-        <>
-          <LessonContent html={content.html} terms={terms} circuits={data.circuits} colabUrl={lesson.colab_url ?? undefined} />
+        <div className="flex flex-col gap-4 border-t border-line pt-6">
+          {/* Перевода шага нет — показываем русскую версию с плашкой */}
+          {step.fallback_locale && <Notice kind="info">{st("onlyRussian")}</Notice>}
+          {step.kind === "theory" ? (
+            <>
+              <h2 className="text-h3">{step.title}</h2>
+              <LessonContent html={step.html} terms={step.terms} circuits={step.circuits} colabUrl={lesson.colab_url ?? undefined} />
+            </>
+          ) : (
+            <QuestionStep step={step} locale={locale} />
+          )}
           {/* прогресс пишется только записанному: чтение само на курс не записывает */}
-          {data.enrolled && <LessonProgress lessonId={data.id} />}
-          {!data.enrolled && (
+          {data.enrolled && <LessonProgress lessonId={data.id} stepId={step.id} />}
+          {!data.enrolled && isLast && (
             <p className="border-l-2 border-primary pl-4 text-muted">{user ? t("previewEnrollHint") : t("previewGuestHint")}</p>
           )}
-        </>
+        </div>
       )}
 
-      {/* Низ занятия: одно главное действие — тест занятия (записанному); соседние занятия */}
-      <footer className="mt-12 flex flex-col gap-6 border-t border-line pt-6 print:hidden">
-        {data.quiz_id && !locked && data.enrolled && (
-          <LinkButton href={`${base}/${lesson.slug}/quiz`} className="self-start">
-            {data.quiz_is_control ? t("toControlQuiz") : t("toQuiz")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
-          </LinkButton>
-        )}
-        <div className="flex flex-wrap justify-between gap-4">
-          {prev && !(locked && isLocked(prev.number)) ? (
-            <Link href={`${base}/${prev.slug}`} className="inline-flex items-center gap-2 text-primary hover:underline">
-              <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
-              {t("lessonN", { number: prev.number })}. {prev.title}
-            </Link>
+      {/* StepNav: «Назад» / «Далее» под шагом; «Далее» активна всегда — вопрос можно пропустить */}
+      {!locked && step && (
+        <nav aria-label={st("navLabel")} className="mt-6 flex flex-wrap justify-between gap-4 print:hidden">
+          {current > 1 ? (
+            <LinkButton href={{ pathname: href, query: { step: current - 1 } }} variant="secondary">
+              <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} /> {st("prev")}
+            </LinkButton>
           ) : (
             <span />
           )}
-          {next && nextLocked && !locked && (
-            <LockedLessonLink label={`${t("lessonN", { number: next.number })}. ${next.title}`}>
-              <NoAccess
-                access={nextAccess}
-                discipline={data.discipline}
-                moduleNumber={nextModule}
-                unlock={nextUnlock}
-                returnTo={`${base}/${next.slug}`}
-              />
-            </LockedLessonLink>
+          {forward ? (
+            <LinkButton href={forward.href} prefetch>
+              {forward.label} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
+            </LinkButton>
+          ) : (
+            next &&
+            nextLocked && (
+              <LockedLessonLink label={nextLessonLabel}>
+                <NoAccess
+                  access={nextAccess}
+                  discipline={data.discipline}
+                  moduleNumber={nextModule}
+                  unlock={nextUnlock}
+                  returnTo={`${base}/${next.slug}`}
+                />
+              </LockedLessonLink>
+            )
           )}
-          {next && !nextLocked && (
-            <Link href={`${base}/${next.slug}`} className="inline-flex items-center gap-2 text-right text-primary hover:underline">
-              {t("lessonN", { number: next.number })}. {next.title}
-              <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
-            </Link>
-          )}
-        </div>
+        </nav>
+      )}
+
+      {/* Соседние занятия */}
+      <footer className="mt-12 flex flex-wrap justify-between gap-4 border-t border-line pt-6 print:hidden">
+        {prev && !(locked && isLocked(prev.number)) ? (
+          <Link href={`${base}/${prev.slug}`} className="inline-flex items-center gap-2 text-primary hover:underline">
+            <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
+            {t("lessonN", { number: prev.number })}. {prev.title}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next && nextLocked && !locked && !(isLast && !forward) && (
+          <LockedLessonLink label={nextLessonLabel}>
+            <NoAccess
+              access={nextAccess}
+              discipline={data.discipline}
+              moduleNumber={nextModule}
+              unlock={nextUnlock}
+              returnTo={`${base}/${next.slug}`}
+            />
+          </LockedLessonLink>
+        )}
+        {next && !nextLocked && (
+          <Link href={`${base}/${next.slug}`} className="inline-flex items-center gap-2 text-right text-primary hover:underline">
+            {nextLessonLabel}
+            <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
+          </Link>
+        )}
       </footer>
     </LessonShell>
   );

@@ -58,7 +58,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             <h2 id="continue" className="text-h4">
               {t("lesson", { number: cont.lesson.number })}. {cont.lesson.title}
             </h2>
-            <p className="text-muted">{cont.discipline.title}</p>
+            <p className="text-muted">
+              {cont.discipline.title}
+              {cont.step && cont.steps > 0 && <span className="font-mono text-code"> · {t("stepOf", { step: cont.step, total: cont.steps })}</span>}
+            </p>
             <div className="flex max-w-120 items-center gap-4 pt-2">
               <ProgressLine value={cont.total ? cont.done / cont.total : 0} label={t("courseProgress")} />
               <span className="whitespace-nowrap font-mono text-code text-muted">
@@ -67,7 +70,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             </div>
           </div>
           <LinkButton
-            href={`/disciplines/${cont.discipline.slug}/lessons/${cont.lesson.slug}${cont.anchor ? `#${cont.anchor}` : ""}`}
+            href={`/disciplines/${cont.discipline.slug}/lessons/${cont.lesson.slug}${cont.step ? `?step=${cont.step}` : ""}`}
             className="shrink-0"
           >
             {t("continue")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
