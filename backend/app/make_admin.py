@@ -27,8 +27,14 @@ async def main(email: str) -> int:
             return 0
         old = user.role
         user.role = UserRole.admin
-        s.add(AuditLog(action="change_role", entity_type="user", entity_id=user.id,
-                       data={"from": old.value, "to": "admin", "via": "make admin"}))
+        s.add(
+            AuditLog(
+                action="change_role",
+                entity_type="user",
+                entity_id=user.id,
+                data={"from": old.value, "to": "admin", "via": "make admin"},
+            )
+        )
     await engine.dispose()
     print(f"admin: {email} теперь администратор")
     return 0

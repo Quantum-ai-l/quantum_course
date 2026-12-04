@@ -93,9 +93,7 @@ class Lab(UUIDPk, Base):
     reference_circuit_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), fk("circuits.id", "RESTRICT"), nullable=False, index=True
     )
-    requires_device: Mapped[bool] = mapped_column(
-        sa.Boolean, nullable=False, server_default="true"
-    )
+    requires_device: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="true")
     min_qubits: Mapped[int | None] = mapped_column(sa.SmallInteger)
     min_fidelity: Mapped[Decimal | None] = mapped_column(sa.Numeric(3, 2))
     # Запуск на настоящем SpinQ, записанный администратором, — для пользователей

@@ -1,6 +1,5 @@
-"""Редактор занятия (ТЗ бэкенда, 7.1 и 8): блоки по языкам, пересборка, предпросмотр.
-
-Только для администратора.
+"""Редактор занятия (ТЗ бэкенда, 7.1 и 8; БД 1.5): шаги, блоки шага по языкам, вопрос шага,
+пересборка, предпросмотр. Только для администратора.
 """
 
 import uuid
@@ -15,9 +14,12 @@ from app.api.v1.catalog import Locale
 from app.content.build import BlockIn, build_lesson
 from app.core.errors import AppError
 from app.db.session import SessionDep
-from app.models import Discipline, Lesson, LessonTranslation, Module, ModuleTranslation
+from app.models import Discipline, Lesson, LessonStep, LessonTranslation, Module, ModuleTranslation
 from app.models.circuits import Circuit
+from app.models.common import StepKind
 from app.services import audit
+from app.services import lessons as ls
+from app.services import quizzes as qs
 from app.services.lessons import load_blocks, replace_blocks, row_to_block
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -121,10 +123,39 @@ async def lookup(discipline: str, slug: str, session: SessionDep, _: AdminUser) 
     return {"id": str(lesson_id)}
 
 
-@router.get("/lessons/{lesson_id}/blocks")
-async def get_blocks(
-    lesson_id: uuid.UUID, session: SessionDep, _: AdminUser, locale: Locale = "ru"
-) -> dict[str, Any]:
+Lang = Literal["kk", "ru", "en"]
+LANGS: tuple[Lang, ...] = ("kk", "ru", "en")
+
+
+async def _steps_out(session: SessionDep, lesson_id: uuid.UUID) -> list[dict[str, Any]]:
+    steps = await ls.steps_of(session, lesson_id)
+    ids = [x.id for x in steps]
+    titles = await ls.step_titles(session, ids)
+    filled = await ls.filled_locales(session, ids)
+    questions = await qs.load_step_questions(session, ids)
+    out = []
+    for x in steps:
+        if x.kind == StepKind.question:
+            q = questions.get(x.id)
+            langs = [loc for loc in LANGS if q and q.prompts.get(loc)]
+        else:
+            langs = [loc for loc in LANGS if loc in filled[x.id]]
+        out.append(
+            {
+                "id": str(x.id),
+                "number": x.position,
+                "kind": x.kind.value,
+                "titles": {loc: titles[x.id].get(loc, "") for loc in LANGS},
+                # на каких языках у шага есть содержимое — для отметки «нет перевода»
+                "filled": langs,
+            }
+        )
+    return out
+
+
+@router.get("/lessons/{lesson_id}/steps")
+async def get_steps(lesson_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict[str, Any]:
+    """Занятие для редактора: настройки, шаги, схемы-шаблоны для блока «Схема»."""
     lesson = await _lesson(session, lesson_id)
     titles = {
         t.locale: t.title
@@ -132,11 +163,6 @@ async def get_blocks(
             sa.select(LessonTranslation).where(LessonTranslation.lesson_id == lesson.id)
         )
     }
-    # на каких языках уже есть блоки — для отметки «нет перевода»
-    filled = []
-    for loc in ("kk", "ru", "en"):
-        if await load_blocks(session, lesson.id, loc):
-            filled.append(loc)
     circuits = await session.scalars(
         sa.select(Circuit).where(Circuit.is_template).order_by(Circuit.title)
     )
@@ -152,41 +178,173 @@ async def get_blocks(
             "module_id": str(lesson.module_id),
         },
         "discipline": await _course_info(session, lesson),
-        "locale": locale,
-        "filled": filled,
-        "blocks": [
-            block_out(row_to_block(b)) for b in await load_blocks(session, lesson.id, locale)
-        ],
+        "steps": await _steps_out(session, lesson.id),
         "circuits": [
             {"id": str(c.id), "title": c.title, "definition": c.definition} for c in circuits
         ],
     }
 
 
-@router.put("/lessons/{lesson_id}/blocks")
+class StepPayload(BaseModel):
+    id: uuid.UUID | None = None
+    kind: Literal["theory", "question"]
+    titles: dict[Lang, str] = Field(default_factory=dict)
+
+
+class StepsIn(BaseModel):
+    steps: list[StepPayload] = Field(max_length=ls.MAX_STEPS)
+
+
+@router.put("/lessons/{lesson_id}/steps")
+async def put_steps(
+    lesson_id: uuid.UUID, body: StepsIn, request: Request, session: SessionDep, admin: AdminUser
+) -> dict[str, Any]:
+    """Структура шагов целиком: порядок, вид, названия. Удалённые шаги уходят вместе с блоками,
+    вопросом и ответами пользователей; вид существующего шага не меняется (422)."""
+    lesson = await _lesson(session, lesson_id)
+    await ls.replace_steps(
+        session,
+        lesson,
+        [ls.StepIn(x.id, x.kind, {k: v for k, v in x.titles.items()}) for x in body.steps],
+        admin.id,
+        client_ip(request),
+    )
+    return {"steps": await _steps_out(session, lesson.id)}
+
+
+@router.get("/steps/{step_id}/blocks")
+async def get_blocks(
+    step_id: uuid.UUID, session: SessionDep, _: AdminUser, locale: Locale = "ru"
+) -> dict[str, Any]:
+    step = await ls.get_step(session, step_id)
+    ls.require_kind(step, StepKind.theory)
+    return {
+        "step_id": str(step.id),
+        "locale": locale,
+        "blocks": [block_out(row_to_block(b)) for b in await load_blocks(session, step.id, locale)],
+    }
+
+
+@router.put("/steps/{step_id}/blocks")
 async def put_blocks(
-    lesson_id: uuid.UUID,
+    step_id: uuid.UUID,
     body: BlocksIn,
     request: Request,
     session: SessionDep,
     admin: AdminUser,
     locale: Locale = "ru",
 ) -> dict[str, Any]:
-    """Заменить набор блоков одного языка и пересобрать занятие (ошибки — 422 с номером блока)."""
-    lesson = await _lesson(session, lesson_id)
+    """Заменить блоки шага на одном языке и пересобрать шаг (ошибки — 422 с номером блока)."""
+    step = await ls.get_step(session, step_id)
     blocks = [b.to_block() for b in body.blocks]
-    await replace_blocks(session, lesson, locale, blocks, admin.id, client_ip(request))
+    await replace_blocks(session, step, locale, blocks, admin.id, client_ip(request))
     built = build_lesson(blocks)
-    return {"html": built.html, "toc": built.toc, "terms": built.terms}
+    return {"html": built.html, "terms": built.terms}
+
+
+class OptionPayload(BaseModel):
+    id: uuid.UUID | None = None
+    texts: dict[Lang, str]
+
+
+class AcceptedPayload(BaseModel):
+    text: str = Field(max_length=100)
+    locale: Lang | None = None
+
+
+class StepQuestionIn(BaseModel):
+    """Вопрос шага: выбор варианта (single) или короткий ответ (text)."""
+
+    kind: Literal["single", "text"] = "single"
+    prompts: dict[Lang, str]
+    explanations: dict[Lang, str]
+    options: list[OptionPayload] = Field(default=[], max_length=6)
+    correct: int = Field(default=0, ge=0)
+    accepted: list[AcceptedPayload] = Field(default=[], max_length=20)
+
+
+def _texts(value: dict[Lang, str]) -> dict[str, str]:
+    return {loc: value.get(loc, "") for loc in LANGS}
+
+
+@router.get("/steps/{step_id}/question")
+async def get_step_question(
+    step_id: uuid.UUID, session: SessionDep, _: AdminUser
+) -> dict[str, Any]:
+    step = await ls.get_step(session, step_id)
+    ls.require_kind(step, StepKind.question)
+    q = (await qs.load_step_questions(session, [step.id])).get(step.id)
+    return {"step_id": str(step.id), "question": qs.question_editor_out(q) if q else None}
+
+
+@router.put("/steps/{step_id}/question")
+async def put_step_question(
+    step_id: uuid.UUID,
+    body: StepQuestionIn,
+    request: Request,
+    session: SessionDep,
+    admin: AdminUser,
+) -> dict[str, Any]:
+    step = await ls.get_step(session, step_id)
+    ls.require_kind(step, StepKind.question)
+    await qs.replace_step_question(
+        session,
+        step.id,
+        qs.QuestionIn(
+            id=None,
+            prompts=_texts(body.prompts),
+            explanations=_texts(body.explanations),
+            options=[qs.OptionIn(o.id, _texts(o.texts)) for o in body.options]
+            if body.kind == "single"
+            else [],
+            correct=body.correct,
+            kind=body.kind,
+            accepted=[(a.text, a.locale) for a in body.accepted] if body.kind == "text" else [],
+        ),
+    )
+    await ls.rebuild_search(session, step.lesson_id)
+    await audit.record(
+        session,
+        "edit_lesson",
+        admin.id,
+        "lesson",
+        step.lesson_id,
+        {"step": step.position, "question": True},
+        client_ip(request),
+    )
+    q = (await qs.load_step_questions(session, [step.id])).get(step.id)
+    return {"step_id": str(step.id), "question": qs.question_editor_out(q) if q else None}
 
 
 @router.get("/lessons/{lesson_id}/preview")
 async def preview(
-    lesson_id: uuid.UUID, session: SessionDep, _: AdminUser, locale: Locale = "ru"
+    lesson_id: uuid.UUID,
+    session: SessionDep,
+    _: AdminUser,
+    locale: Locale = "ru",
+    step: int = 1,
 ) -> dict[str, Any]:
+    """Шаг так, как его увидит пользователь (без кеша — из текущих блоков)."""
     lesson = await _lesson(session, lesson_id)
-    built = build_lesson([row_to_block(b) for b in await load_blocks(session, lesson.id, locale)])
-    return {"html": built.html, "toc": built.toc, "terms": built.terms}
+    row = await session.scalar(
+        sa.select(LessonStep).where(LessonStep.lesson_id == lesson.id, LessonStep.position == step)
+    )
+    if row is None:
+        raise AppError(404, "NOT_FOUND", "Step not found")
+    if row.kind == StepKind.question:
+        q = (await qs.load_step_questions(session, [row.id])).get(row.id)
+        return {
+            "kind": "question",
+            "question": {
+                "kind": q.kind,
+                "prompt": qs._pick(q.prompts, locale),
+                "options": [{"id": str(o), "text": qs._pick(t, locale)} for o, _, t in q.options],
+            }
+            if q
+            else None,
+        }
+    built = build_lesson([row_to_block(b) for b in await load_blocks(session, row.id, locale)])
+    return {"kind": "theory", "html": built.html, "terms": built.terms}
 
 
 class LessonPatch(BaseModel):

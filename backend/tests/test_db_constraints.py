@@ -28,7 +28,8 @@ async def _lesson(db: AsyncConnection) -> uuid.UUID:
         "INSERT INTO disciplines (id, code, slug) VALUES (gen_random_uuid(), 'TEST 1', 'test-1')",
     )
     m = await _insert(
-        db, "INSERT INTO modules (id, discipline_id, number) VALUES (gen_random_uuid(), :d, 1)",
+        db,
+        "INSERT INTO modules (id, discipline_id, number) VALUES (gen_random_uuid(), :d, 1)",
         d=d,
     )
     return await _insert(
@@ -37,6 +38,19 @@ async def _lesson(db: AsyncConnection) -> uuid.UUID:
         "VALUES (gen_random_uuid(), :m, :d, 1, 'l1')",
         m=m,
         d=d,
+    )
+
+
+async def _step(
+    db: AsyncConnection, lesson: uuid.UUID, kind: str = "theory", pos: int = 1
+) -> uuid.UUID:
+    return await _insert(
+        db,
+        "INSERT INTO lesson_steps (id, lesson_id, position, kind) "
+        "VALUES (gen_random_uuid(), :l, :p, CAST(:k AS step_kind))",
+        l=lesson,
+        p=pos,
+        k=kind,
     )
 
 
@@ -78,7 +92,9 @@ async def test_device_slots_cannot_overlap(db: AsyncConnection) -> None:
 async def test_question_has_one_correct_option(db: AsyncConnection) -> None:
     lesson = await _lesson(db)
     quiz = await _insert(
-        db, "INSERT INTO quizzes (id, lesson_id) VALUES (gen_random_uuid(), :l)", l=lesson
+        db,
+        "INSERT INTO quizzes (id, lesson_id, is_control) VALUES (gen_random_uuid(), :l, true)",
+        l=lesson,
     )
     q = await _insert(
         db,
@@ -107,10 +123,19 @@ async def test_block_requires_fields_of_its_type(
     db: AsyncConnection, block_type: str, extra: str
 ) -> None:
     lesson = await _lesson(db)
-    cols = "id, lesson_id, locale, position, type" + extra
-    vals = "gen_random_uuid(), :l, 'ru', 1, :t" + (", 'текст'" if extra else "")
+    step = await _step(db, lesson)
+    cols = "id, lesson_id, step_id, locale, position, type" + extra
+    vals = "gen_random_uuid(), :l, :s, 'ru', 1, :t" + (", 'текст'" if extra else "")
     await _expect_violation(
-        db, f"INSERT INTO lesson_blocks ({cols}) VALUES ({vals})", l=lesson, t=block_type
+        db, f"INSERT INTO lesson_blocks ({cols}) VALUES ({vals})", l=lesson, s=step, t=block_type
+    )
+    # тот же блок с нужным полем проходит — значит, мешало именно оно
+    await db.execute(
+        text(
+            "INSERT INTO lesson_blocks (id, lesson_id, step_id, locale, position, type, text) "
+            "VALUES (gen_random_uuid(), :l, :s, 'ru', 1, 'paragraph', 'ок')"
+        ),
+        {"l": lesson, "s": step},
     )
 
 
@@ -123,10 +148,11 @@ async def test_used_file_and_term_cannot_be_deleted(db: AsyncConnection) -> None
     )
     await db.execute(
         text(
-            "INSERT INTO lesson_blocks (id, lesson_id, locale, position, type, file_id, alt) "
-            "VALUES (gen_random_uuid(), :l, 'ru', 1, 'figure', :f, 'Сфера Блоха')"
+            "INSERT INTO lesson_blocks "
+            "(id, lesson_id, step_id, locale, position, type, file_id, alt) "
+            "VALUES (gen_random_uuid(), :l, :s, 'ru', 1, 'figure', :f, 'Сфера Блоха')"
         ),
-        {"l": lesson, "f": f},
+        {"l": lesson, "s": await _step(db, lesson), "f": f},
     )
     await _expect_violation(db, "DELETE FROM files WHERE id = :f", f=f)
 
@@ -138,6 +164,57 @@ async def test_used_file_and_term_cannot_be_deleted(db: AsyncConnection) -> None
         {"l": lesson, "t": term},
     )
     await _expect_violation(db, "DELETE FROM terms WHERE id = :t", t=term)
+
+
+async def test_block_cannot_go_to_other_lesson_step(db: AsyncConnection) -> None:
+    """Составной FK (step_id, lesson_id): блок нельзя положить в шаг чужого занятия."""
+    lesson = await _lesson(db)
+    other = await _insert(
+        db,
+        "INSERT INTO lessons (id, module_id, discipline_id, number, slug) "
+        "SELECT gen_random_uuid(), module_id, discipline_id, 2, 'l2' FROM lessons WHERE id = :l",
+        l=lesson,
+    )
+    step = await _step(db, other)
+    await _expect_violation(
+        db,
+        "INSERT INTO lesson_blocks (id, lesson_id, step_id, locale, position, type, text) "
+        "VALUES (gen_random_uuid(), :l, :s, 'ru', 1, 'paragraph', 'x')",
+        l=lesson,
+        s=step,
+    )
+
+
+async def test_step_question_owner_and_lesson_quiz_control(db: AsyncConnection) -> None:
+    """Вопрос — у теста (с номером) или у шага (без номера), не у обоих; у шага один вопрос.
+    Тест занятия — только контрольный."""
+    lesson = await _lesson(db)
+    step = await _step(db, lesson, "question")
+    await _expect_violation(
+        db, "INSERT INTO quizzes (id, lesson_id) VALUES (gen_random_uuid(), :l)", l=lesson
+    )
+    quiz = await _insert(
+        db,
+        "INSERT INTO quizzes (id, lesson_id, is_control) VALUES (gen_random_uuid(), :l, true)",
+        l=lesson,
+    )
+    q = (
+        "INSERT INTO quiz_questions (id, quiz_id, step_id, position) "
+        "VALUES (gen_random_uuid(), :q, :s, :p)"
+    )
+    await _expect_violation(db, q, q=quiz, s=step, p=1)
+    await _expect_violation(db, q, q=None, s=None, p=None)
+    await _expect_violation(db, q, q=None, s=step, p=1)
+    await db.execute(text(q), {"q": None, "s": step, "p": None})
+    await _expect_violation(db, q, q=None, s=step, p=None)
+    # позиция шага уникальна в занятии (проверка отложена до конца транзакции)
+    await db.execute(text("SET CONSTRAINTS uq_lesson_steps_position IMMEDIATE"))
+    await _expect_violation(
+        db,
+        "INSERT INTO lesson_steps (id, lesson_id, position, kind) "
+        "VALUES (gen_random_uuid(), :l, 1, 'theory')",
+        l=lesson,
+    )
 
 
 async def test_translation_locale_is_checked(db: AsyncConnection) -> None:
@@ -179,9 +256,7 @@ async def test_login_method_is_unique(db: AsyncConnection) -> None:
 async def test_one_submission_per_lab_and_user(db: AsyncConnection) -> None:
     lab = await _lab(db)
     user = await _user(db, "lab-user@example.com")
-    sub = (
-        "INSERT INTO lab_submissions (id, lab_id, user_id) VALUES (gen_random_uuid(), :b, :u)"
-    )
+    sub = "INSERT INTO lab_submissions (id, lab_id, user_id) VALUES (gen_random_uuid(), :b, :u)"
     await db.execute(text(sub), {"b": lab, "u": user})
     await _expect_violation(db, sub, b=lab, u=user)
 
@@ -197,8 +272,7 @@ async def _lab(db: AsyncConnection) -> uuid.UUID:
     owner = await _user(db, f"lab-owner-{uuid.uuid4().hex[:6]}@example.com")
     d = await _insert(
         db,
-        "INSERT INTO disciplines (id, code, slug) "
-        "VALUES (gen_random_uuid(), :c, :s)",
+        "INSERT INTO disciplines (id, code, slug) VALUES (gen_random_uuid(), :c, :s)",
         c=f"LAB {uuid.uuid4().hex[:6]}",
         s=f"lab-{uuid.uuid4().hex[:6]}",
     )

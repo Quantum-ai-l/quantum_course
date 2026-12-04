@@ -1,4 +1,5 @@
-"""Тесты: редактирование (администратор) и попытки пользователя (ТЗ бэкенда, 8; БД, 4.4).
+"""Тесты и вопросы шагов: редактирование (администратор) и ответы пользователя
+(ТЗ бэкенда, 7.4 и 8; БД, 4.4).
 
 Правила:
 - вопрос, на который уже отвечали, не удаляется, а скрывается (is_hidden) — иначе пропадёт
@@ -7,7 +8,9 @@
 - в прогресс идёт лучшая завершённая попытка, число попыток не ограничено;
 - верный вариант пользователь узнаёт только в ответе на свой ответ; в контрольном задании —
   только после того, как задание сдано (ТЗ бэкенда, 7.4);
-- короткий ответ сверяется со списком допустимых после нормализации (normalize_answer).
+- короткий ответ сверяется со списком допустимых после нормализации (normalize_answer);
+- вопрос шага (БД 1.5) — те же таблицы вопросов, вариантов и допустимых ответов, владелец —
+  шаг, а не тест; это самопроверка, поэтому при смене вариантов вопрос просто пересоздаётся.
 """
 
 import uuid
@@ -87,11 +90,27 @@ async def load_questions(
     stmt = sa.select(QuizQuestion).where(QuizQuestion.quiz_id == quiz_id)
     if not include_hidden:
         stmt = stmt.where(QuizQuestion.is_hidden.is_(False))
-    questions = list(await session.scalars(stmt.order_by(QuizQuestion.position)))
+    return await _load(session, list(await session.scalars(stmt.order_by(QuizQuestion.position))))
+
+
+async def load_step_questions(
+    session: AsyncSession, step_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, QuestionData]:
+    """Вопросы шагов: шаг → вопрос."""
+    if not step_ids:
+        return {}
+    rows = list(
+        await session.scalars(sa.select(QuizQuestion).where(QuizQuestion.step_id.in_(step_ids)))
+    )
+    owner = {q.id: q.step_id for q in rows}
+    return {owner[q.id]: q for q in await _load(session, rows) if owner[q.id] is not None}  # type: ignore[misc]
+
+
+async def _load(session: AsyncSession, questions: list[QuizQuestion]) -> list[QuestionData]:
     ids = [q.id for q in questions]
     if not ids:
         return []
-    out = {q.id: QuestionData(q.id, q.position, q.is_hidden, q.kind) for q in questions}
+    out = {q.id: QuestionData(q.id, q.position or 0, q.is_hidden, q.kind) for q in questions}
     for t in await session.scalars(
         sa.select(QuizQuestionTranslation).where(QuizQuestionTranslation.question_id.in_(ids))
     ):
@@ -133,6 +152,22 @@ async def visible_quiz_id(session: AsyncSession, lesson_id: uuid.UUID) -> uuid.U
     )
 
 
+def question_editor_out(q: QuestionData) -> dict[str, Any]:
+    return {
+        "id": str(q.id),
+        "kind": q.kind,
+        "accepted": [{"text": t, "locale": loc} for t, loc in q.accepted],
+        "prompts": _texts(q.prompts),
+        # объяснение без перевода хранится русским (поле обязательно) — в редакторе пусто
+        "explanations": {
+            loc: "" if loc != "ru" and v == q.explanations.get("ru") else v
+            for loc, v in _texts(q.explanations).items()
+        },
+        "options": [{"id": str(oid), "texts": _texts(t)} for oid, _, t in q.options],
+        "correct": next((i for i, (_, ok, _) in enumerate(q.options) if ok), 0),
+    }
+
+
 def editor_out(
     quiz: Quiz | None, questions: list[QuestionData], titles: dict[str, str] | None = None
 ) -> dict[str, Any]:
@@ -141,22 +176,7 @@ def editor_out(
         "pass_ratio": float(quiz.pass_ratio) if quiz else 0.6,
         "is_control": bool(quiz.is_control) if quiz else False,
         "titles": _texts(titles or {}),
-        "questions": [
-            {
-                "id": str(q.id),
-                "kind": q.kind,
-                "accepted": [{"text": t, "locale": loc} for t, loc in q.accepted],
-                "prompts": _texts(q.prompts),
-                # объяснение без перевода хранится русским (поле обязательно) — в редакторе пусто
-                "explanations": {
-                    loc: "" if loc != "ru" and v == q.explanations.get("ru") else v
-                    for loc, v in _texts(q.explanations).items()
-                },
-                "options": [{"id": str(oid), "texts": _texts(t)} for oid, _, t in q.options],
-                "correct": next((i for i, (_, ok, _) in enumerate(q.options) if ok), 0),
-            }
-            for q in questions
-        ],
+        "questions": [question_editor_out(q) for q in questions],
     }
 
 
@@ -253,9 +273,16 @@ def _put_texts(session: AsyncSession, q_id: uuid.UUID, q: QuestionIn) -> None:
             )
 
 
-async def _add_question(session: AsyncSession, quiz_id: uuid.UUID, q: QuestionIn, pos: int) -> None:
+async def _add_question(
+    session: AsyncSession,
+    q: QuestionIn,
+    *,
+    quiz_id: uuid.UUID | None = None,
+    pos: int | None = None,
+    step_id: uuid.UUID | None = None,
+) -> None:
     qid = uuid7()
-    session.add(QuizQuestion(id=qid, quiz_id=quiz_id, position=pos, kind=q.kind))
+    session.add(QuizQuestion(id=qid, quiz_id=quiz_id, position=pos, step_id=step_id, kind=q.kind))
     # связей в моделях нет — порядок вставки задаём сами: вопрос раньше вариантов
     await session.flush()
     _put_texts(session, qid, q)
@@ -334,7 +361,7 @@ async def replace_questions(session: AsyncSession, quiz: Quiz, questions: list[Q
                             )
                     kept.add(old.id)
                     continue
-        await _add_question(session, quiz.id, q, pos)
+        await _add_question(session, q, quiz_id=quiz.id, pos=pos)
 
     # остальные старые: с ответами — скрыть в конце списка, без ответов — удалить
     tail = 1000
@@ -348,6 +375,72 @@ async def replace_questions(session: AsyncSession, quiz: Quiz, questions: list[Q
         else:
             await session.delete(row)
     await session.flush()
+
+
+async def replace_step_question(session: AsyncSession, step_id: uuid.UUID, q: QuestionIn) -> None:
+    """Вопрос шага. Тот же вид и те же варианты — меняются тексты и верный ответ (ответы
+    пользователей остаются); иначе вопрос пересоздаётся, ответы по вариантам уходят с ним."""
+    errors = [
+        {**e, "field": e["field"].replace("questions.0.", "question.")} for e in validate([q])
+    ]
+    if errors:
+        raise AppError(422, "QUIZ_INVALID", "Question is invalid", errors=errors)
+    old = (await load_step_questions(session, [step_id])).get(step_id)
+    same = (
+        old is not None
+        and old.kind == q.kind
+        and (q.kind == "text" or [o.id for o in q.options] == [oid for oid, _, _ in old.options])
+    )
+    if old is None or not same:
+        if old is not None:
+            await session.execute(sa.delete(QuizQuestion).where(QuizQuestion.id == old.id))
+        await _add_question(session, q, step_id=step_id)
+        await session.flush()
+        return
+    assert old is not None
+    await session.execute(
+        sa.delete(QuizQuestionTranslation).where(QuizQuestionTranslation.question_id == old.id)
+    )
+    await session.flush()
+    _put_texts(session, old.id, q)
+    if q.kind == "text":
+        await session.execute(
+            sa.delete(QuizAcceptedAnswer).where(QuizAcceptedAnswer.question_id == old.id)
+        )
+        for text, loc in q.accepted_clean():
+            session.add(QuizAcceptedAnswer(question_id=old.id, text=text, locale=loc))
+    else:
+        # верный вариант ровно один (частичный уникальный индекс) — сначала снять старый
+        options = {
+            o.id: o
+            for o in await session.scalars(
+                sa.select(QuizOption).where(QuizOption.question_id == old.id)
+            )
+        }
+        for o in options.values():
+            o.is_correct = False
+        await session.flush()
+        for k, (oid, _, _) in enumerate(old.options):
+            options[oid].is_correct = k == q.correct
+        for (oid, _, _), o_in in zip(old.options, q.options, strict=True):
+            for loc in LANGS:
+                text = o_in.texts.get(loc, "").strip()
+                await _upsert(
+                    session, QuizOptionTranslation, (oid, loc), {"text": text} if text else None
+                )
+    await session.flush()
+
+
+def check(q: QuestionData, option_id: uuid.UUID | None, text: str | None, locale: str) -> bool:
+    """Верен ли ответ: вариант (single) или короткий текст (text)."""
+    if q.kind == "text":
+        if text is None or not text.strip():
+            raise AppError(422, "VALIDATION_ERROR", "Answer text is required")
+        return q.accepts(text, locale)
+    option = next((ok for oid, ok, _ in q.options if oid == option_id), None)
+    if option is None:
+        raise AppError(422, "VALIDATION_ERROR", "Option does not belong to the question")
+    return option
 
 
 # ---------- попытки ----------

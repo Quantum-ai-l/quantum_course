@@ -1,10 +1,10 @@
-"""4.2–4.3. Дисциплины, модули, занятия, блоки занятий, глоссарий, библиотека."""
+"""4.2–4.3. Дисциплины, модули, занятия, шаги и блоки занятий, глоссарий, библиотека."""
 
 import uuid
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -14,6 +14,7 @@ from app.models.common import (
     LibraryKind,
     PublishStatus,
     SoftDelete,
+    StepKind,
     Timestamps,
     UUIDPk,
     fk,
@@ -184,14 +185,70 @@ class LessonTranslation(Base):
     title: Mapped[str] = mapped_column(sa.Text, nullable=False)
 
 
+class LessonStep(UUIDPk, Timestamps, Base):
+    """Шаг занятия (БД 1.5): теория (блоки) или вопрос (один quiz_questions). Общий для языков."""
+
+    __tablename__ = "lesson_steps"
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "lesson_id",
+            "position",
+            name="uq_lesson_steps_position",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
+        # цель составного FK из lesson_blocks: блок не попадёт в шаг чужого занятия
+        sa.UniqueConstraint("id", "lesson_id"),
+    )
+
+    lesson_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("lessons.id", "CASCADE"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    kind: Mapped[StepKind] = mapped_column(pg_enum(StepKind, "step_kind"), nullable=False)
+
+
+class LessonStepTranslation(Base):
+    __tablename__ = "lesson_step_translations"
+    __table_args__ = (locale_check(),)
+
+    step_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "CASCADE"), primary_key=True
+    )
+    locale: Mapped[str] = _locale_pk()
+    title: Mapped[str] = mapped_column(sa.Text, nullable=False)
+
+
+class LessonStepContent(Base):
+    """Собранный шаг теории (кеш). Пересобирается при сохранении блоков шага."""
+
+    __tablename__ = "lesson_step_contents"
+    __table_args__ = (locale_check(),)
+
+    step_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "CASCADE"), primary_key=True
+    )
+    locale: Mapped[str] = _locale_pk()
+    html: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    built_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+    )
+
+
 class LessonBlock(UUIDPk, Timestamps, Base):
-    """Исходник занятия: одна строка на блок. Обязательные поля по типу — CHECK."""
+    """Исходник шага теории: одна строка на блок. Обязательные поля по типу — CHECK."""
 
     __tablename__ = "lesson_blocks"
     __table_args__ = (
         locale_check(),
+        sa.ForeignKeyConstraint(
+            ["step_id", "lesson_id"],
+            ["lesson_steps.id", "lesson_steps.lesson_id"],
+            ondelete="CASCADE",
+        ),
+        sa.Index("ix_lesson_blocks_step_id", "step_id", "lesson_id"),
         sa.UniqueConstraint(
-            "lesson_id",
+            "step_id",
             "locale",
             "position",
             name="uq_lesson_blocks_position",
@@ -229,6 +286,7 @@ class LessonBlock(UUIDPk, Timestamps, Base):
     lesson_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), fk("lessons.id", "CASCADE"), nullable=False
     )
+    step_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     locale: Mapped[str] = mapped_column(sa.Text, nullable=False)
     position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
     type: Mapped[BlockType] = mapped_column(pg_enum(BlockType, "block_type"), nullable=False)
@@ -254,7 +312,7 @@ class LessonBlock(UUIDPk, Timestamps, Base):
 
 
 class LessonContent(Base):
-    """Собранное занятие для студента (кеш). Пересобирается при сохранении блоков."""
+    """Поиск по занятию: текст всех шагов на языке. HTML — у шагов (LessonStepContent)."""
 
     __tablename__ = "lesson_contents"
     __table_args__ = (
@@ -266,8 +324,6 @@ class LessonContent(Base):
         UUID(as_uuid=True), fk("lessons.id", "CASCADE"), primary_key=True
     )
     locale: Mapped[str] = _locale_pk()
-    html: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    toc: Mapped[list[dict[str, object]]] = mapped_column(JSONB, nullable=False)
     search_text: Mapped[str | None] = mapped_column(TSVECTOR)
     built_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False

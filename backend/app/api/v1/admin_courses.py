@@ -31,6 +31,7 @@ from app.models import (
 )
 from app.models.common import PublishStatus
 from app.services import audit
+from app.services import lessons as lessons_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -339,7 +340,8 @@ async def patch_discipline(
 async def publish(
     discipline_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
 ) -> dict[str, str]:
-    """Публикация: у дисциплины, модулей и опубликованных занятий должен быть русский текст."""
+    """Публикация: у дисциплины, модулей и опубликованных занятий должен быть русский текст;
+    у опубликованного занятия — шаги с содержимым на русском (БД 1.5)."""
     d = await _discipline(session, discipline_id)
     problems: list[dict[str, str]] = []
     if not await session.get(DisciplineTranslation, (d.id, "ru")):
@@ -352,6 +354,11 @@ async def publish(
             LessonTranslation, (lesson.id, "ru")
         ):
             problems.append({"field": f"lesson.{lesson.number}", "code": "lessonTitle"})
+        if lesson.status == PublishStatus.published:
+            problems += [
+                {"field": f"lesson.{lesson.number}.{p['field']}", "code": p["code"]}
+                for p in await lessons_service.publish_problems(session, lesson.id)
+            ]
     if problems:
         raise AppError(422, "PUBLISH_MISSING_RU", "Russian texts are missing", errors=problems)
     d.status = PublishStatus.published
@@ -591,6 +598,10 @@ async def set_lesson_status(
             "Russian title is required",
             errors=[{"field": "titles.ru", "code": "required"}],
         )
+    if body.status == "published":
+        problems = await lessons_service.publish_problems(session, lesson.id)
+        if problems:
+            raise AppError(422, "LESSON_NOT_READY", "Lesson steps are not ready", errors=problems)
     lesson.status = PublishStatus(body.status)
     await audit.record(
         session,

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser
-from app.api.v1.catalog import Locale, _translations, pick
+from app.api.v1.catalog import Locale, _translations, pick, step_answer_out
 from app.core.errors import AppError
 from app.db.ids import uuid7
 from app.db.session import SessionDep
@@ -25,6 +25,7 @@ from app.models import (
     LabTranslation,
     Lesson,
     LessonProgress,
+    LessonStep,
     LessonTranslation,
     Module,
     ModuleTranslation,
@@ -83,8 +84,9 @@ async def _progress_out(
     """Состояние записи, занятий и модулей — для силлабуса и навигации курса."""
     assert state.user is not None
     rows = await session.execute(
-        sa.select(Lesson.number, Lesson.slug, LessonProgress.status, LessonProgress.last_anchor)
+        sa.select(Lesson.number, Lesson.slug, LessonProgress.status, LessonStep.position)
         .join(LessonProgress, LessonProgress.lesson_id == Lesson.id)
+        .outerjoin(LessonStep, LessonStep.id == LessonProgress.last_step_id)
         .where(
             LessonProgress.user_id == state.user.id,
             Lesson.discipline_id == state.discipline.id,
@@ -93,9 +95,7 @@ async def _progress_out(
         )
         .order_by(Lesson.number)
     )
-    lessons = [
-        {"number": n, "slug": s, "status": st.value, "last_anchor": a} for n, s, st, a in rows
-    ]
+    lessons = [{"number": n, "slug": s, "status": st.value, "last_step": a} for n, s, st, a in rows]
     e = state.enrollment
     return {
         "enrollment": e.status.value if e else None,
@@ -135,9 +135,16 @@ async def postpone(
 
 
 class ProgressIn(BaseModel):
-    last_anchor: str | None = Field(default=None, max_length=120)
+    step_id: uuid.UUID | None = None  # показанный шаг: отмечается открытым и становится последним
     time_spent_delta: int = Field(default=0, ge=0, le=3600)
-    reached_end: bool = False
+
+
+async def _require_learning(session: AsyncSession, lesson: Lesson, user: User) -> None:
+    """Прогресс и ответы — только записанному и в открытом модуле."""
+    d = await session.get(Discipline, lesson.discipline_id)
+    assert d is not None
+    state = await ca.course_state(session, d, user, sync=False)
+    state.require_quizzes(lesson.module_id)
 
 
 @router.put("/lessons/{lesson_id}/progress")
@@ -145,15 +152,46 @@ async def put_progress(
     lesson_id: uuid.UUID, body: ProgressIn, session: SessionDep, user: CurrentUser
 ) -> dict[str, Any]:
     lesson = await _published_lesson(session, lesson_id)
-    d = await session.get(Discipline, lesson.discipline_id)
-    assert d is not None
-    state = await ca.course_state(session, d, user, sync=False)
-    # прогресс — только записанному и в открытом модуле (чтение само не записывает на курс)
-    state.require_quizzes(lesson.module_id)
-    row = await learning.update_progress(
-        session, user, lesson, body.last_anchor, body.time_spent_delta, body.reached_end
-    )
-    return learning.progress_out(row)
+    await _require_learning(session, lesson, user)
+    step = None
+    if body.step_id is not None:
+        step = await session.get(LessonStep, body.step_id)
+        if step is None or step.lesson_id != lesson.id:
+            raise AppError(404, "NOT_FOUND", "Step not found")
+    row = await learning.update_progress(session, user, lesson, step, body.time_spent_delta)
+    return await learning.progress_out(session, row)
+
+
+class StepAnswerIn(BaseModel):
+    """Ответ на шаг-вопрос: вариант (single) или короткий текст (text)."""
+
+    option_id: uuid.UUID | None = None
+    text: str | None = Field(default=None, max_length=100)
+
+
+@router.post("/steps/{step_id}/answers")
+async def answer_step(
+    step_id: uuid.UUID,
+    body: StepAnswerIn,
+    session: SessionDep,
+    user: CurrentUser,
+    locale: Locale = "ru",
+) -> dict[str, Any]:
+    """Попыток сколько угодно; объяснение — после каждого ответа, верный вариант — после
+    верного ответа (ТЗ бэкенда, 7.4). Шаги-вопросы на открытие модулей не влияют."""
+    step = await session.get(LessonStep, step_id)
+    if step is None:
+        raise AppError(404, "NOT_FOUND", "Step not found")
+    lesson = await _published_lesson(session, step.lesson_id)
+    await _require_learning(session, lesson, user)
+    if step.kind.value != "question":
+        raise AppError(409, "STEP_KIND_MISMATCH", "Step is not a question")
+    r = await learning.answer_step(session, user, lesson, step, body.option_id, body.text, locale)
+    return {
+        **step_answer_out(r.question, r.answer.is_correct, locale),
+        "solved": r.solved,
+        "lesson_status": r.lesson_status.value,
+    }
 
 
 @router.get("/me/disciplines/{slug}/progress")
@@ -241,9 +279,7 @@ async def dashboard(
                 .where(Lab.discipline_id.in_(disc_ids), Lab.status == PublishStatus.published)
                 .group_by(Lab.discipline_id)
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     by_id: dict[uuid.UUID, dict[str, Any]] = {}
     for p in progress:
@@ -299,7 +335,7 @@ async def _continue(
     if last is None:
         return None
     row, lesson = last
-    anchor = row.last_anchor
+    step = await learning.last_step_number(session, row)
     if row.status == ProgressStatus.completed:
         nxt = await session.scalar(
             sa.select(Lesson)
@@ -314,7 +350,7 @@ async def _continue(
         )
         if nxt is None:
             return None
-        lesson, anchor = nxt, None
+        lesson, step = nxt, None
     title = pick(
         (await _translations(session, LessonTranslation, "lesson_id", [lesson.id]))[lesson.id],
         locale,
@@ -336,7 +372,10 @@ async def _continue(
             "title": mtitle.title if mtitle else "",
         },
         "lesson": {"number": lesson.number, "slug": lesson.slug, "title": title.title},
-        "anchor": anchor,
+        "step": step,
+        "steps": await session.scalar(
+            sa.select(sa.func.count()).where(LessonStep.lesson_id == lesson.id)
+        ),
         "done": course["done"],
         "total": course["total"],
     }
@@ -651,7 +690,7 @@ async def finish_attempt(
             unlocked = {"number": m.number, "first_lesson": first.slug if first else None}
     out = await _attempt_out(session, a, quiz, user, locale)
     out["passed"] = (
-        bool(a.max_score) and (a.score or 0) / a.max_score >= float(quiz.pass_ratio) - 1e-9
+        bool(a.max_score) and (a.score or 0) / (a.max_score or 1) >= float(quiz.pass_ratio) - 1e-9
     )
     out["unlocked_module"] = unlocked
     return out

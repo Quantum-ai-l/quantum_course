@@ -28,16 +28,27 @@ async def _published_course(c: Client) -> dict[str, Any]:
             f"{API}/admin/modules/{course['modules'][0]['id']}/lessons", json={"title_ru": "Урок"}
         )
     ).json()["id"]
-    blocks = [
-        {"type": "heading", "level": 2, "text": "Начало"},
-        {"type": "paragraph", "text": "Текст"},
-    ]
-    r = await h.put(f"{API}/admin/lessons/{lesson_id}/blocks?locale=ru", json={"blocks": blocks})
+    r = await h.put(
+        f"{API}/admin/lessons/{lesson_id}/steps",
+        json={"steps": [{"kind": "theory", "titles": {"ru": "Начало"}}]},
+    )
     assert r.status_code == 200, r.text
-    await h.put(f"{API}/admin/lessons/{lesson_id}/status", json={"status": "published"})
+    step_id = r.json()["steps"][0]["id"]
+    r = await h.put(
+        f"{API}/admin/steps/{step_id}/blocks?locale=ru",
+        json={"blocks": [{"type": "paragraph", "text": "Текст"}]},
+    )
+    assert r.status_code == 200, r.text
+    r = await h.put(f"{API}/admin/lessons/{lesson_id}/status", json={"status": "published"})
+    assert r.status_code == 200, r.text
     assert (await h.post(f"{API}/admin/disciplines/{course['id']}/publish")).status_code == 200
     course = (await h.get(f"{API}/admin/disciplines/{course['id']}")).json()
-    return {"id": course["id"], "slug": course["slug"], "lesson": course["lessons"][0]}
+    return {
+        "id": course["id"],
+        "slug": course["slug"],
+        "lesson": course["lessons"][0],
+        "step_id": step_id,
+    }
 
 
 def _question(prompt: str, correct: int = 0, ids: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -92,7 +103,8 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": q1["id"], "option_id": q1["options"][1]["id"]},
     )
-    assert r.json()["is_correct"] is True and r.json()["explanation"] == "Потому что"
+    # тест занятия контрольный: объяснение — только после завершения
+    assert r.json()["is_correct"] is True and r.json()["explanation"] is None
     r = await h.post(
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": q1["id"], "option_id": q1["options"][0]["id"]},
@@ -109,12 +121,12 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
     assert r.status_code == 404
     c.act_as(student)
 
-    # дочитал до конца, но тест не завершён — занятие ещё не пройдено
+    # шаги открыты, но контрольный тест не завершён — занятие ещё не пройдено
     r = await h.put(
         f"{API}/lessons/{lesson['id']}/progress",
-        json={"last_anchor": "nachalo", "time_spent_delta": 90, "reached_end": True},
+        json={"step_id": course["step_id"], "time_spent_delta": 90},
     )
-    assert r.json()["status"] == "in_progress"
+    assert r.json() == {"status": "in_progress", "last_step": 1}
 
     await h.post(
         f"{API}/quiz-attempts/{attempt['id']}/answers",
@@ -200,9 +212,9 @@ async def test_terms_library_and_files(client: Client) -> None:
     assert (await h.post(f"{API}/admin/terms", json=body)).json()["code"] == "SLUG_TAKEN"
 
     # термин в тексте занятия: удалить и сменить slug нельзя
-    lesson_id = course["lesson"]["id"]
+    url = f"{API}/admin/steps/{course['step_id']}/blocks?locale=ru"
     blocks = [{"type": "paragraph", "text": f"Это [[термин:{slug}|кубит]]."}]
-    r = await h.put(f"{API}/admin/lessons/{lesson_id}/blocks?locale=ru", json={"blocks": blocks})
+    r = await h.put(url, json={"blocks": blocks})
     assert r.status_code == 200, r.text
     r = await h.delete(f"{API}/admin/terms/{term['id']}")
     assert r.status_code == 409 and r.json()["code"] == "TERM_IN_USE"
@@ -222,16 +234,13 @@ async def test_terms_library_and_files(client: Client) -> None:
     r = await h.post(f"{API}/files", files={"file": ("x.exe", b"MZ\x90\x00\x03", "image/png")})
     assert r.status_code == 422 and r.json()["code"] == "FILE_TYPE_NOT_ALLOWED"
     figure = {"type": "figure", "file_id": image["id"], "alt": "Схема", "caption": "Рис. 1"}
-    r = await h.put(
-        f"{API}/admin/lessons/{lesson_id}/blocks?locale=ru",
-        json={"blocks": [*blocks, figure]},
-    )
+    r = await h.put(url, json={"blocks": [*blocks, figure]})
     assert r.status_code == 200, r.text
     assert f'src="/api/v1/files/{image["id"]}"' in r.json()["html"]
-    got = (await h.get(f"{API}/admin/lessons/{lesson_id}/blocks?locale=ru")).json()["blocks"][1]
+    got = (await h.get(url)).json()["blocks"][1]
     assert got["file_id"] == image["id"] and got["alt"] == "Схема"
     no_alt = {**figure, "alt": ""}
-    r = await h.put(f"{API}/admin/lessons/{lesson_id}/blocks?locale=ru", json={"blocks": [no_alt]})
+    r = await h.put(url, json={"blocks": [no_alt]})
     assert r.status_code == 422
 
     # рисунок занятия виден гостю; файл, который нигде не используется, — нет

@@ -112,17 +112,18 @@ async def put_quiz(
     session: SessionDep,
     admin: AdminUser,
 ) -> dict[str, Any]:
-    """Заменить вопросы теста. Пустой список — теста у занятия нет (история попыток остаётся)."""
+    """Контрольный тест занятия (БД 1.5: тест занятия бывает только контрольным, самопроверка —
+    шаги-вопросы). Пустой список — вопросов нет (история попыток остаётся)."""
     lesson = await _lesson(session, lesson_id)
     quiz = await session.scalar(sa.select(Quiz).where(Quiz.lesson_id == lesson.id))
     if quiz is None:
         if not body.questions:
             return qs.editor_out(None, [])
-        quiz = Quiz(id=uuid7(), lesson_id=lesson.id)
+        quiz = Quiz(id=uuid7(), lesson_id=lesson.id, is_control=True)
         session.add(quiz)
         await session.flush()
     quiz.pass_ratio = round(body.pass_ratio, 2)  # type: ignore[assignment]
-    quiz.is_control = body.is_control
+    quiz.is_control = True
     await qs.replace_questions(session, quiz, _questions_in(body))
     await audit.record(
         session,
@@ -134,6 +135,32 @@ async def put_quiz(
         client_ip(request),
     )
     return qs.editor_out(quiz, await qs.load_questions(session, quiz.id))
+
+
+@router.delete("/lessons/{lesson_id}/quiz", status_code=204)
+async def delete_quiz(
+    lesson_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+) -> Response:
+    """Удалить контрольный тест занятия; с попытками пользователей — 409."""
+    lesson = await _lesson(session, lesson_id)
+    quiz = await session.scalar(sa.select(Quiz).where(Quiz.lesson_id == lesson.id))
+    if quiz is None:
+        raise AppError(404, "NOT_FOUND", "Lesson has no test")
+    if await session.scalar(
+        sa.select(QuizAttempt.id).where(QuizAttempt.quiz_id == quiz.id).limit(1)
+    ):
+        raise AppError(409, "QUIZ_HAS_ATTEMPTS", "Test already has attempts")
+    await session.delete(quiz)
+    await audit.record(
+        session,
+        "edit_quiz",
+        admin.id,
+        "lesson",
+        lesson.id,
+        {"action": "delete"},
+        client_ip(request),
+    )
+    return Response(status_code=204)
 
 
 async def _task_titles(session: SessionDep, quiz_id: uuid.UUID) -> dict[str, str]:

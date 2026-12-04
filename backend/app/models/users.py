@@ -31,9 +31,7 @@ class User(UUIDPk, Timestamps, Base):
     __table_args__ = (sa.CheckConstraint(LOCALE_SQL, name="locale"),)
 
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
-    email_verified: Mapped[bool] = mapped_column(
-        sa.Boolean, nullable=False, server_default="false"
-    )
+    email_verified: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     full_name: Mapped[str] = mapped_column(sa.Text, nullable=False)
     image_url: Mapped[str | None] = mapped_column(sa.Text)
     role: Mapped[UserRole] = mapped_column(

@@ -1,7 +1,8 @@
 """Каталог и контент (ТЗ бэкенда, 8): дисциплины, силлабус, занятие, глоссарий, библиотека.
 
-Переводы: запрошенный язык, при его отсутствии — русский. У занятия отдельно сообщается,
-есть ли перевод (`translated`), чтобы фронт показал плашку «только на русском».
+Переводы: запрошенный язык, при его отсутствии — русский. У шага отдельно сообщается,
+что он показан на русском (`fallback_locale`), чтобы фронт показал плашку «только на русском».
+Занятие — список шагов (БД 1.5); содержимое шага — GET .../steps/{n}.
 """
 
 import uuid
@@ -13,6 +14,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, OptionalUser
+from app.content.build import build_lesson
 from app.core.errors import AppError
 from app.db.session import SessionDep
 from app.models import (
@@ -28,6 +30,8 @@ from app.models import (
     Lesson,
     LessonBlock,
     LessonContent,
+    LessonProgress,
+    LessonStep,
     LessonTerm,
     LessonTranslation,
     LibraryItem,
@@ -39,9 +43,12 @@ from app.models import (
     TermTranslation,
 )
 from app.models.circuits import Circuit
-from app.models.common import BlockType, PublishStatus
+from app.models.common import BlockType, PublishStatus, StepKind
+from app.models.learning import StepProgress as StepProgressModel
 from app.services import course_access as ca
-from app.services.quizzes import visible_quiz_id
+from app.services import learning
+from app.services import lessons as ls
+from app.services import quizzes as qs
 
 router = APIRouter(tags=["catalog"])
 Locale = Annotated[str, Query(pattern="^(kk|ru|en)$")]
@@ -107,14 +114,26 @@ async def _parts(session: AsyncSession, lessons: list[Lesson]) -> dict[uuid.UUID
             parts[lesson_id].append("qiskit")
         if p and "pennylane" not in parts[lesson_id]:
             parts[lesson_id].append("pennylane")
-    for quiz_lesson in await session.scalars(
-        sa.select(Quiz.lesson_id)
-        .join(QuizQuestion, QuizQuestion.quiz_id == Quiz.id)
-        .where(Quiz.lesson_id.in_(ids), QuizQuestion.is_hidden.is_(False))
-        .distinct()
-    ):
-        if quiz_lesson:
-            parts[quiz_lesson].append("quiz")
+    quiz_lessons = set(
+        (
+            await session.scalars(
+                sa.select(Quiz.lesson_id)
+                .join(QuizQuestion, QuizQuestion.quiz_id == Quiz.id)
+                .where(Quiz.lesson_id.in_(ids), QuizQuestion.is_hidden.is_(False))
+            )
+        ).all()
+    ) | set(
+        (
+            await session.scalars(
+                sa.select(LessonStep.lesson_id).where(
+                    LessonStep.lesson_id.in_(ids), LessonStep.kind == StepKind.question
+                )
+            )
+        ).all()
+    )
+    for lesson_id in ids:
+        if lesson_id in quiz_lessons:
+            parts[lesson_id].append("quiz")
     for lab_lesson in await session.scalars(
         sa.select(Lab.lesson_id).where(Lab.lesson_id.in_(ids), Lab.requires_device)
     ):
@@ -234,9 +253,7 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
                     )
                 )
             )
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     lesson_no = {lesson.id: lesson.number for lesson in lessons}
     preview = {m.id for m in modules if m.is_preview}
@@ -301,15 +318,25 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
     }
 
 
-@router.get("/disciplines/{slug}/lessons/{lesson_slug}")
-async def lesson(
-    slug: str, lesson_slug: str, session: SessionDep, user: OptionalUser, locale: Locale = "ru"
-) -> dict[str, Any]:
+async def _lesson_context(
+    session: AsyncSession, slug: str, lesson_slug: str, user: Any
+) -> tuple[Discipline, list[Lesson], Lesson, ca.CourseState]:
     d = await _published(session, slug)
     lessons = await _lessons(session, d.id)
     current = next((x for x in lessons if x.slug == lesson_slug), None)
     if current is None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
+    # доступ — одна функция для всех эндпоинтов (ТЗ бэкенда, 7.4)
+    return d, lessons, current, await ca.course_state(session, d, user)
+
+
+@router.get("/disciplines/{slug}/lessons/{lesson_slug}")
+async def lesson(
+    slug: str, lesson_slug: str, session: SessionDep, user: OptionalUser, locale: Locale = "ru"
+) -> dict[str, Any]:
+    """Занятие: доступ, соседние занятия и список шагов — при любом доступе; состояние шагов
+    и последний шаг — вошедшему. Содержимое шага — отдельным запросом."""
+    d, lessons, current, state = await _lesson_context(session, slug, lesson_slug, user)
     i = lessons.index(current)
     ltr = await _translations(session, LessonTranslation, "lesson_id", [x.id for x in lessons])
     module = await session.get(Module, current.module_id)
@@ -322,54 +349,15 @@ async def lesson(
     dtr = pick(
         (await _translations(session, DisciplineTranslation, "discipline_id", [d.id]))[d.id], locale
     )
-
-    contents = {
-        c.locale: c
-        for c in await session.scalars(
-            sa.select(LessonContent).where(LessonContent.lesson_id == current.id)
-        )
-    }
-    content = contents.get(locale) or contents.get("ru")
-    # доступ — одна функция для всех эндпоинтов (ТЗ бэкенда, 7.4); без доступа текста нет совсем
-    state = await ca.course_state(session, d, user)
     access = state.access(current.module_id)
     locked = access != "open"
 
-    # Термины занятия с определениями на нужном языке — для подсказок в тексте
-    term_rows = await session.execute(
-        sa.select(Term.slug, Term.id)
-        .join(LessonTerm, LessonTerm.term_id == Term.id)
-        .where(LessonTerm.lesson_id == current.id)
-    )
-    term_ids = dict(term_rows.tuples().all())
-    ttr = await _translations(session, TermTranslation, "term_id", list(term_ids.values()))
-    terms = {
-        s: {"term": pick(ttr[tid], locale).term, "definition": pick(ttr[tid], locale).definition}
-        for s, tid in term_ids.items()
-        if ttr[tid]
-    }
+    steps = await ls.steps_of(session, current.id)
+    titles = await ls.step_titles(session, [s.id for s in steps])
+    states = await learning.step_states(session, user.id, current.id) if user else {}
+    row = await session.get(LessonProgress, (user.id, current.id)) if user else None
 
-    # Схемы из блоков — определения для рисунка схемы в тексте
-    circuit_ids = list(
-        await session.scalars(
-            sa.select(LessonBlock.circuit_id)
-            .where(LessonBlock.lesson_id == current.id, LessonBlock.circuit_id.is_not(None))
-            .distinct()
-        )
-    )
-    circuits = (
-        {
-            str(c.id): {"title": c.title, "definition": c.definition}
-            for c in await session.scalars(sa.select(Circuit).where(Circuit.id.in_(circuit_ids)))
-        }
-        if circuit_ids
-        else {}
-    )
-
-    quiz_id = await visible_quiz_id(session, current.id)
-    is_control = bool(
-        quiz_id and await session.scalar(sa.select(Quiz.is_control).where(Quiz.id == quiz_id))
-    )
+    quiz_id = await qs.visible_quiz_id(session, current.id)
 
     def neighbour(x: Lesson | None) -> dict[str, Any] | None:
         if x is None:
@@ -392,21 +380,147 @@ async def lesson(
         },
         "prev": neighbour(lessons[i - 1] if i > 0 else None),
         "next": neighbour(lessons[i + 1] if i + 1 < len(lessons) else None),
-        "content": {"locale": content.locale, "html": content.html, "toc": content.toc}
-        if content and not locked
-        else None,
-        "translated": locale in contents,
+        "steps": [
+            {
+                "number": s.position,
+                "kind": s.kind.value,
+                "title": pick(titles[s.id], locale),
+                "state": states.get(s.id) if not locked and states else None,
+            }
+            for s in steps
+        ],
+        "last_step": await learning.last_step_number(session, row),
+        "status": row.status.value if row else "not_started",
         "access": access,
         "locked": locked,
         "unlock": state.unlock_info(current.module_id, locale)
         if access == "module_locked"
         else None,
         "enrolled": state.enrolled,
-        "terms": {} if locked else terms,
-        "circuits": {} if locked else circuits,
+        # тест занятия бывает только контрольным (БД 1.5)
         "quiz_id": str(quiz_id) if quiz_id else None,
-        "quiz_is_control": is_control,
+        "quiz_is_control": bool(quiz_id),
     }
+
+
+def _require_open(access: ca.Access) -> None:
+    if access == "login_required":
+        raise AppError(401, "UNAUTHORIZED", "Sign in required")
+    if access == "enrollment_required":
+        raise AppError(403, "ENROLLMENT_REQUIRED", "Enroll in the course first")
+    if access == "module_locked":
+        raise AppError(403, "MODULE_LOCKED", "Module is locked")
+
+
+async def _step_terms(
+    session: AsyncSession, slugs: list[str], locale: str
+) -> dict[str, dict[str, str]]:
+    if not slugs:
+        return {}
+    ids = dict(
+        (await session.execute(sa.select(Term.slug, Term.id).where(Term.slug.in_(slugs)))).all()
+    )
+    ttr = await _translations(session, TermTranslation, "term_id", list(ids.values()))
+    return {
+        s: {"term": pick(ttr[tid], locale).term, "definition": pick(ttr[tid], locale).definition}
+        for s, tid in ids.items()
+        if ttr[tid]
+    }
+
+
+def step_answer_out(q: qs.QuestionData, is_correct: bool, locale: str) -> dict[str, Any]:
+    """После ответа — объяснение всегда; верный вариант — только после верного ответа."""
+    revealed = qs.reveal_out(q, locale, True)
+    if not is_correct:
+        revealed["correct_option_id"] = None
+        revealed["accepted"] = None
+    return {"is_correct": is_correct, **revealed}
+
+
+@router.get("/disciplines/{slug}/lessons/{lesson_slug}/steps/{number}")
+async def lesson_step(
+    slug: str,
+    lesson_slug: str,
+    number: int,
+    session: SessionDep,
+    user: OptionalUser,
+    locale: Locale = "ru",
+) -> dict[str, Any]:
+    """Шаг занятия по номеру: теория — HTML, термины и схемы; вопрос — текст и варианты без
+    верного, вошедшему — его последний ответ. Только при доступе `open`."""
+    d, _, current, state = await _lesson_context(session, slug, lesson_slug, user)
+    _require_open(state.access(current.module_id))
+    step = await session.scalar(
+        sa.select(LessonStep).where(
+            LessonStep.lesson_id == current.id, LessonStep.position == number
+        )
+    )
+    if step is None:
+        raise AppError(404, "NOT_FOUND", "Step not found")
+    total = await session.scalar(
+        sa.select(sa.func.count()).where(LessonStep.lesson_id == current.id)
+    )
+    title = pick((await ls.step_titles(session, [step.id]))[step.id], locale)
+    out: dict[str, Any] = {
+        "id": str(step.id),
+        "number": step.position,
+        "total": total,
+        "kind": step.kind.value,
+        "title": title,
+    }
+    if step.kind == StepKind.theory:
+        built = await ls.step_html(session, step.id, locale)
+        html, used = built if built else ("", locale)
+        blocks = await ls.load_blocks(session, step.id, used)
+        found = build_lesson([ls.row_to_block(b) for b in blocks])
+        circuit_ids = [b.circuit_id for b in blocks if b.circuit_id]
+        circuits = (
+            {
+                str(c.id): {"title": c.title, "definition": c.definition}
+                for c in await session.scalars(
+                    sa.select(Circuit).where(Circuit.id.in_(circuit_ids))
+                )
+            }
+            if circuit_ids
+            else {}
+        )
+        out.update(
+            html=html,
+            fallback_locale=used if used != locale else None,
+            terms=await _step_terms(session, found.terms, locale),
+            circuits=circuits,
+        )
+        return out
+    q = (await qs.load_step_questions(session, [step.id])).get(step.id)
+    if q is None:
+        out.update(question=None)
+        return out
+    answer = None
+    solved = False
+    if user is not None:
+        last = await learning.last_answer(session, user.id, step.id)
+        if last is not None:
+            answer = {
+                "option_id": str(last.option_id) if last.option_id else None,
+                "text": last.text_answer,
+                **step_answer_out(q, last.is_correct, locale),
+            }
+        progress = await session.get(StepProgressModel, (user.id, step.id))
+        solved = bool(progress and progress.solved_at)
+    out.update(
+        question={
+            "id": str(q.id),
+            "kind": q.kind,
+            "prompt": qs._pick(q.prompts, locale),
+            "options": [{"id": str(oid), "text": qs._pick(t, locale)} for oid, _, t in q.options],
+        },
+        fallback_locale="ru" if locale not in q.prompts and "ru" in q.prompts else None,
+        answer=answer,
+        solved=solved,
+        # отвечать может только записанный (гость в модуле для ознакомления — только смотрит)
+        can_answer=state.can_take_quizzes(current.module_id) == "open",
+    )
+    return out
 
 
 async def _term_lessons(

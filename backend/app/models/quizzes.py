@@ -1,4 +1,5 @@
-"""4.4. Тесты: самопроверка занятия, тест анализа лабораторной, контрольные задания модуля."""
+"""4.4. Тесты: контрольный тест занятия, тест анализа лабораторной, задания модуля
+и вопросы шагов."""
 
 import uuid
 from datetime import datetime
@@ -19,6 +20,8 @@ class Quiz(UUIDPk, Base):
     __table_args__ = (
         sa.CheckConstraint("num_nonnulls(lesson_id, lab_id, module_id) = 1", name="one_owner"),
         sa.CheckConstraint("module_id IS NULL OR is_control", name="module_task_control"),
+        # самопроверка — шаги-вопросы; тест занятия только контрольный (БД 1.5)
+        sa.CheckConstraint("lesson_id IS NULL OR is_control", name="lesson_quiz_control"),
         sa.UniqueConstraint("module_id", "position"),
     )
 
@@ -64,12 +67,18 @@ class QuizQuestion(UUIDPk, Base):
         sa.UniqueConstraint("quiz_id", "position"),
         sa.CheckConstraint("kind IN ('single', 'text', 'circuit')", name="kind"),
         sa.CheckConstraint("(kind = 'circuit') = (circuit_id IS NOT NULL)", name="circuit_ref"),
+        # вопрос теста или вопрос шага (БД 1.5)
+        sa.CheckConstraint("num_nonnulls(quiz_id, step_id) = 1", name="one_owner"),
+        sa.CheckConstraint("(quiz_id IS NULL) = (position IS NULL)", name="position_in_quiz"),
     )
 
-    quiz_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), fk("quizzes.id", "CASCADE"), nullable=False
+    quiz_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("quizzes.id", "CASCADE")
     )
-    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    step_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "CASCADE"), unique=True
+    )
+    position: Mapped[int | None] = mapped_column(sa.SmallInteger)
     kind: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="single")
     is_hidden: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     # эталонная схема вопроса «собери схему»; наружу не отдаётся

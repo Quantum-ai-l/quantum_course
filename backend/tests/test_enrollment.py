@@ -31,11 +31,13 @@ async def _course(c: Client, modules: int = 2) -> dict[str, Any]:
             f"{API}/admin/modules/{m['id']}/lessons", json={"title_ru": f"Урок {m['number']}"}
         )
         lid = r.json()["id"]
-        blocks = [
-            {"type": "heading", "level": 2, "text": "Раздел"},
-            {"type": "paragraph", "text": "Секрет"},
-        ]
-        r = await h.put(f"{API}/admin/lessons/{lid}/blocks?locale=ru", json={"blocks": blocks})
+        r = await h.put(
+            f"{API}/admin/lessons/{lid}/steps",
+            json={"steps": [{"kind": "theory", "titles": {"ru": "Раздел"}}]},
+        )
+        step = r.json()["steps"][0]["id"]
+        blocks = [{"type": "paragraph", "text": "Секрет"}]
+        r = await h.put(f"{API}/admin/steps/{step}/blocks?locale=ru", json={"blocks": blocks})
         assert r.status_code == 200, r.text
         await h.put(f"{API}/admin/lessons/{lid}/status", json={"status": "published"})
     assert (await h.post(f"{API}/admin/disciplines/{cid}/publish")).status_code == 200
@@ -56,6 +58,28 @@ async def _lesson(c: Client, course: dict[str, Any], number: int) -> dict[str, A
     r = await c.http.get(f"{API}/disciplines/{course['slug']}/lessons/{lesson['slug']}")
     assert r.status_code == 200, r.text
     return dict(r.json())
+
+
+async def _step(c: Client, course: dict[str, Any], number: int, step: int = 1) -> Any:
+    lesson = next(x for x in course["lessons"] if x["number"] == number)
+    return await c.http.get(
+        f"{API}/disciplines/{course['slug']}/lessons/{lesson['slug']}/steps/{step}"
+    )
+
+
+async def _view(c: Client, lesson: dict[str, Any]) -> dict[str, Any]:
+    """Открыть единственный шаг занятия (как фронт после показа шага)."""
+    step = await _step_id(c, lesson)
+    r = await c.http.put(f"{API}/lessons/{lesson['id']}/progress", json={"step_id": step})
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+async def _step_id(c: Client, lesson: dict[str, Any]) -> str:
+    slug = lesson["discipline"]["slug"]
+    r = await c.http.get(f"{API}/disciplines/{slug}/lessons/{lesson['lesson']['slug']}/steps/1")
+    assert r.status_code == 200, r.text
+    return str(r.json()["id"])
 
 
 async def _attempt(c: Client, quiz_id: str, answers: list[dict[str, Any]]) -> dict[str, Any]:
@@ -94,16 +118,21 @@ async def test_access_enroll_postpone(client: Client) -> None:
     assert [m["is_preview"] for m in syllabus["modules"]] == [True, False]
     assert syllabus["sequential"] is True
     first, second = await _lesson(c, course, 1), await _lesson(c, course, 2)
-    assert first["access"] == "open" and "Секрет" in first["content"]["html"]
-    assert second["access"] == "login_required" and second["content"] is None
+    assert first["access"] == "open" and first["steps"][0]["title"] == "Раздел"
+    assert "Секрет" in (await _step(c, course, 1)).json()["html"]
+    # список шагов виден всегда, содержимое — только при открытом доступе
+    assert second["access"] == "login_required" and len(second["steps"]) == 1
+    assert (await _step(c, course, 2)).status_code == 401
     assert second["lesson"]["title"] == "Урок 2" and second["prev"]["number"] == 1
 
     # вошёл, не записан: текста нет, чтение и прогресс не записывают на курс
     student = await c.user()
     c.act_as(student)
     second = await _lesson(c, course, 2)
-    assert second["access"] == "enrollment_required" and second["content"] is None
-    r = await h.put(f"{API}/lessons/{first['id']}/progress", json={"reached_end": True})
+    assert second["access"] == "enrollment_required"
+    r = await _step(c, course, 2)
+    assert r.status_code == 403 and r.json()["code"] == "ENROLLMENT_REQUIRED"
+    r = await h.put(f"{API}/lessons/{first['id']}/progress", json={})
     assert r.status_code == 403 and r.json()["code"] == "ENROLLMENT_REQUIRED"
     progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
     assert progress["enrollment"] is None and not progress["enrolled"]
@@ -113,10 +142,7 @@ async def test_access_enroll_postpone(client: Client) -> None:
     assert r.status_code == 200, r.text
     assert [m["status"] for m in r.json()["modules"]] == ["completed", "completed"]
     assert (await _lesson(c, course, 2))["access"] == "open"
-    r = await h.put(
-        f"{API}/lessons/{first['id']}/progress", json={"reached_end": True, "last_anchor": "razdel"}
-    )
-    assert r.json()["status"] == "completed"
+    assert (await _view(c, first)) == {"status": "completed", "last_step": 1}
 
     # отложить: курс не в «Продолжить», прогресс на месте; вернуться — снова записан
     r = await h.post(f"{API}/disciplines/{course['id']}/postpone")
@@ -132,7 +158,7 @@ async def test_access_enroll_postpone(client: Client) -> None:
 
     # курс без заданий пройден, когда пройдены все занятия
     second = await _lesson(c, course, 2)
-    await h.put(f"{API}/lessons/{second['id']}/progress", json={"reached_end": True})
+    await _view(c, second)
     progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
     assert progress["enrollment"] == "completed" and progress["completed_at"]
 
@@ -150,7 +176,7 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
     # контрольный тест занятия 1 и отдельное задание модуля 1 с коротким ответом
     r = await h.put(
         f"{API}/admin/lessons/{lesson1['id']}/quiz",
-        json={"is_control": True, "questions": [_question("Вопрос", 1)]},
+        json={"questions": [_question("Вопрос", 1)]},
     )
     assert r.status_code == 200 and r.json()["is_control"] is True
     lesson_quiz = r.json()["id"]
@@ -190,7 +216,8 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
 
     # модуль 2 закрыт: текста нет, есть список несданного; тесты — 403
     page = await _lesson(c, course, 2)
-    assert page["access"] == "module_locked" and page["content"] is None
+    assert page["access"] == "module_locked"
+    assert (await _step(c, course, 2)).json()["code"] == "MODULE_LOCKED"
     assert page["unlock"]["module"] == 1
     assert [t["kind"] for t in page["unlock"]["tasks"]] == ["lesson", "task"]
     r = await h.get(f"{API}/disciplines/{course['slug']}/modules/2/tasks")

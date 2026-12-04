@@ -1,14 +1,14 @@
-"""4.5. Обучение пользователя: запись на курс, открытые модули, прогресс занятий."""
+"""4.5. Обучение пользователя: запись на курс, открытые модули, прогресс занятий и шагов."""
 
 import uuid
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.models.common import EnrollmentStatus, ProgressStatus, fk, pg_enum
+from app.models.common import EnrollmentStatus, ProgressStatus, UUIDPk, fk, pg_enum
 
 
 class Enrollment(Base):
@@ -69,9 +69,10 @@ class LessonProgress(Base):
         nullable=False,
         server_default=ProgressStatus.not_started.value,
     )
-    last_anchor: Mapped[str | None] = mapped_column(sa.Text)
-    # дошёл до конца страницы; «пройдено» — ещё и тест завершён, если он есть
-    reached_end: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
+    # шаг, на котором остановился, — для «Продолжить»
+    last_step_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "SET NULL"), index=True
+    )
     time_spent_sec: Mapped[int] = mapped_column(sa.Integer, nullable=False, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(
@@ -79,4 +80,49 @@ class LessonProgress(Base):
         server_default=sa.func.now(),
         onupdate=sa.func.now(),
         nullable=False,
+    )
+
+
+class StepProgress(Base):
+    """Шаг открыт (viewed_at); шаг-вопрос решён (solved_at — первый верный ответ)."""
+
+    __tablename__ = "step_progress"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("users.id", "CASCADE"), primary_key=True
+    )
+    step_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "CASCADE"), primary_key=True, index=True
+    )
+    viewed_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+    )
+    solved_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
+
+class StepAnswer(UUIDPk, Base):
+    """Ответ на шаг-вопрос; попытки не ограничены, в оценку не идут."""
+
+    __tablename__ = "step_answers"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "num_nonnulls(option_id, text_answer, circuit_definition) = 1", name="one_kind"
+        ),
+        sa.Index("ix_step_answers_last", "user_id", "step_id", sa.text("answered_at DESC")),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("users.id", "CASCADE"), nullable=False
+    )
+    step_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("lesson_steps.id", "CASCADE"), nullable=False, index=True
+    )
+    option_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("quiz_options.id", "CASCADE"), index=True
+    )
+    text_answer: Mapped[str | None] = mapped_column(sa.Text)
+    circuit_definition: Mapped[dict[str, object] | None] = mapped_column(JSONB)
+    is_correct: Mapped[bool] = mapped_column(sa.Boolean, nullable=False)
+    answered_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
     )

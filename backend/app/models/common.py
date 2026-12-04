@@ -132,6 +132,11 @@ class CalloutKind(enum.StrEnum):
     remember = "remember"
 
 
+class StepKind(enum.StrEnum):
+    theory = "theory"
+    question = "question"
+
+
 class LibraryKind(enum.StrEnum):
     textbook = "textbook"
     article = "article"
@@ -152,4 +157,5 @@ ALL_ENUMS: list[tuple[type[enum.Enum], str]] = [
     (BlockType, "block_type"),
     (CalloutKind, "callout_kind"),
     (LibraryKind, "library_kind"),
+    (StepKind, "step_kind"),
 ]
