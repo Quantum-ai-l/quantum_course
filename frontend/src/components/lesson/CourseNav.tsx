@@ -32,15 +32,30 @@ export async function CourseNav({
       <div className="flex flex-col">
         {discipline.modules.map((m) => {
           const lessons = discipline.lessons.filter((l) => l.module === m.number);
+          // закрытый модуль не раскрывается: только название и замок, без списка занятий
+          if (locked.includes(m.number)) {
+            return (
+              <div
+                key={m.number}
+                aria-disabled="true"
+                className={`flex items-start justify-between gap-2 border-t border-line px-6 py-2 text-code font-medium text-muted ${
+                  current?.module === m.number ? "border-l-2 border-l-primary" : ""
+                }`}
+              >
+                <span>
+                  <span className="font-mono font-normal">{m.number}. </span>
+                  {m.title}
+                </span>
+                <Lock aria-label={t("moduleLockedLabel")} size={14} strokeWidth={1.5} className="mt-1 shrink-0" />
+              </div>
+            );
+          }
           return (
             <details key={m.number} open={current?.module === m.number} className="group border-t border-line">
               <summary className="flex cursor-pointer list-none items-start justify-between gap-2 px-6 py-2 text-code font-medium text-ink hover:text-primary">
                 <span>
                   <span className="font-mono font-normal text-muted">{m.number}. </span>
                   {m.title}
-                  {locked.includes(m.number) && (
-                    <Lock aria-label={t("moduleLockedLabel")} size={12} strokeWidth={1.5} className="ml-1 inline align-[-1px] text-muted" />
-                  )}
                 </span>
                 <span aria-hidden="true" className="font-mono text-muted group-open:rotate-90">›</span>
               </summary>
