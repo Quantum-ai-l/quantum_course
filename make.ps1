@@ -1,8 +1,10 @@
-# Замена Makefile для Windows без make: .\make.ps1 up | down | migrate | seed | admin <почта> | test | lint | backup | er
+# Замена Makefile для Windows без make: .\make.ps1 up | start | down | migrate | seed | admin <почта> | test | lint | backup | er
 param([Parameter(Mandatory = $true)][string]$Task, [string]$Arg)
 
 switch ($Task) {
     'up'      { docker compose up -d --build }
+    # без пересборки образов: быстро и без интернета, если зависимости не менялись
+    'start'   { docker compose up -d }
     'down'    { docker compose down }
     'migrate' { docker compose exec backend alembic upgrade head }
     'seed'    { docker compose exec backend python -m app.seed }

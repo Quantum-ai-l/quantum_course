@@ -1,10 +1,14 @@
-.PHONY: up down migrate seed admin test lint backup er
+.PHONY: up start down migrate seed admin test lint backup er
 
 er:
 	docker compose exec -T -e PYTHONPATH=/app backend python scripts/gen_er.py > docs/er-diagram.md
 
 up:
 	docker compose up -d --build
+
+# без пересборки образов: быстро и без интернета, если зависимости не менялись
+start:
+	docker compose up -d
 
 down:
 	docker compose down
