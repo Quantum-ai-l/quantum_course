@@ -34,7 +34,8 @@ type ApiBlock = {
   file_id?: string | null;
 };
 type ApiCircuit = { id: string; title: string; definition: CircuitDef };
-type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_preview: boolean };
+/** Название и настройки занятия; is_control — отметка теста «контрольный» (сохраняется с тестом). */
+type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_control: boolean };
 type CourseInfo = { id: string; code: string; slug: string; modules: { id: string; number: number; title: string }[] };
 type BlocksResponse = {
   lesson: {
@@ -44,7 +45,6 @@ type BlocksResponse = {
     titles: Partial<Record<Lang, string>>;
     duration_min: number | null;
     colab_url: string | null;
-    is_preview: boolean;
     status: "draft" | "published" | "archived";
     module_id: string;
   };
@@ -53,7 +53,7 @@ type BlocksResponse = {
   circuits: ApiCircuit[];
 };
 const LANG_LIST: Lang[] = ["kk", "ru", "en"];
-type QuizResponse = { id: string | null; pass_ratio: number; questions: (Omit<QuizDraftQuestion, "options"> & { options: { id: string; texts: Texts }[] })[] };
+type QuizResponse = { id: string | null; pass_ratio: number; is_control: boolean; questions: (Omit<QuizDraftQuestion, "options"> & { options: { id: string; texts: Texts }[] })[] };
 const quizFromApi = (r: QuizResponse): QuizDraftQuestion[] => r.questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) }));
 
 /** Блок API → блок редактора (и обратно): поля те же, имена как в lesson_blocks. */
@@ -147,7 +147,7 @@ export function LessonEditor({
           slug: l.slug,
           duration_min: l.duration_min ?? 30,
           colab_url: l.colab_url ?? "",
-          is_preview: l.is_preview,
+          is_control: quizRes.is_control,
         };
         setRemote({
           uuid,
@@ -271,10 +271,14 @@ export function LessonEditor({
     }
     setSaving(true);
     let nextMeta = remote.meta;
+    const controlDirty = Boolean(meta && meta.is_control !== remote.meta.is_control);
     if (meta && metaDirty) {
       try {
-        await api(`/admin/lessons/${remote.uuid}`, { method: "PATCH", body: meta });
-        nextMeta = meta;
+        // is_control уходит с тестом (PUT /quiz), а не с настройками занятия
+        const lessonMeta: Partial<Meta> = { ...meta };
+        delete lessonMeta.is_control;
+        await api(`/admin/lessons/${remote.uuid}`, { method: "PATCH", body: lessonMeta });
+        nextMeta = { ...meta, is_control: remote.meta.is_control };
       } catch (e) {
         setSaving(false);
         setNotice(e instanceof ApiError && e.code === "SLUG_TAKEN" ? "slugTaken" : "failed");
@@ -302,13 +306,16 @@ export function LessonEditor({
       }
     }
     let nextQuiz = remote.quiz;
-    if (quizDirty) {
+    if (quizDirty || controlDirty) {
       try {
+        const isControl = meta?.is_control ?? remote.meta.is_control;
         const r = await api<QuizResponse>(`/admin/lessons/${remote.uuid}/quiz`, {
           method: "PUT",
-          body: { pass_ratio: remote.passRatio, questions: doc.quiz },
+          body: { pass_ratio: remote.passRatio, is_control: isControl, questions: doc.quiz },
         });
         nextQuiz = quizFromApi(r);
+        // теста ещё нет (нет вопросов) — отметка применится, когда появятся вопросы
+        nextMeta = { ...nextMeta, is_control: r.id === null ? isControl : r.is_control };
       } catch {
         failed = true;
       }
@@ -440,6 +447,10 @@ export function LessonEditor({
 
         {tab === "quiz" && (
           <div className="max-w-lesson">
+            <div className="mb-6 flex flex-col gap-1">
+              <Toggle label={t("isControl")} checked={meta.is_control} onChange={(v) => setMeta({ ...meta, is_control: v })} />
+              <p className="text-code text-muted">{t("isControlHint")}</p>
+            </div>
             <QuizEditor questions={doc.quiz} lang={lang} showErrors={showErrors} onChange={(q) => editDoc((d) => ({ ...d, quiz: q }))} />
           </div>
         )}
@@ -459,7 +470,6 @@ export function LessonEditor({
             <div className="md:col-span-2">
               <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ ...meta, colab_url: v })} placeholder="https://colab.research.google.com/…" />
             </div>
-            <Toggle label={t("isPreview")} checked={meta.is_preview} onChange={(v) => setMeta({ ...meta, is_preview: v })} />
           </div>
         )}
       </div>

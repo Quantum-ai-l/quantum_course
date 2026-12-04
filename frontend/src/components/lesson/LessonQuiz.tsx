@@ -1,19 +1,28 @@
 "use client";
 
+import { ArrowRight, Check, Unlock, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { Notice } from "@/components/ui/Notice";
+import { useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { QuizView, type ViewAnswer } from "./QuizView";
 
-type Answer = { option_id: string; is_correct: boolean; correct_option_id: string | null; explanation: string };
+/** Верный ответ и объяснение — null, пока сервер их не раскрыл (контрольное до сдачи). */
+type Reveal = { correct_option_id: string | null; accepted: string[] | null; explanation: string | null };
+type Answer = Reveal & { option_id: string | null; text: string | null; is_correct: boolean };
 type Attempt = {
   id: string;
   finished: boolean;
   score: number | null;
   max_score: number | null;
-  questions: { id: string; prompt: string; options: { id: string; text: string }[]; answer: Answer | null }[];
+  is_control: boolean;
+  pass_ratio: number;
+  passed?: boolean;
+  unlocked_module?: { number: number; first_lesson: string | null } | null;
+  questions: { id: string; kind: "single" | "text"; prompt: string; options: { id: string; text: string }[]; answer: Answer | null }[];
 };
 
 const firstOpen = (a: Attempt) => {
@@ -22,8 +31,9 @@ const firstOpen = (a: Attempt) => {
 };
 
 /**
- * Самопроверка занятия через API (ТЗ бэкенда, 8): попытка на сервере, ответ сразу
- * проверяется сервером — верный вариант и объяснение приходят только в ответе.
+ * Тест через API (ТЗ бэкенда, 8): самопроверка занятия и контрольное задание модуля.
+ * Попытка на сервере, ответ проверяет сервер. В самопроверке верный вариант и объяснение
+ * приходят сразу; в контрольном — только «верно / неверно», остальное — после сдачи (60%).
  * Прерванная попытка продолжается с первого вопроса без ответа; завершённая показывает итог.
  */
 export function LessonQuiz({
@@ -31,14 +41,21 @@ export function LessonQuiz({
   locale,
   nextHref,
   lessonHref,
+  courseSlug,
+  finishedActions,
 }: {
   quizId: string;
   locale: string;
   nextHref: string | null;
   lessonHref: string;
+  /** Для ссылки на открывшийся модуль после сдачи контрольного */
+  courseSlug: string;
+  /** Свои кнопки под итогом вместо «Следующее занятие» */
+  finishedActions?: React.ReactNode;
 }) {
   const t = useTranslations("quiz");
   const errorText = useApiErrorText();
+  const router = useRouter();
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -87,44 +104,82 @@ export function LessonQuiz({
   }
 
   const answers: ViewAnswer[] = attempt.questions.map((q) => {
-    if (!q.answer) return null;
-    const chosen = q.options.findIndex((o) => o.id === q.answer!.option_id);
-    const correct = q.options.findIndex((o) => o.id === q.answer!.correct_option_id);
-    return { chosen, correct, explanation: q.answer.explanation };
+    const x = q.answer;
+    if (!x) return null;
+    return {
+      chosen: x.option_id ? q.options.findIndex((o) => o.id === x.option_id) : null,
+      text: x.text,
+      isCorrect: x.is_correct,
+      correct: x.correct_option_id ? q.options.findIndex((o) => o.id === x.correct_option_id) : null,
+      explanation: x.explanation,
+      accepted: x.accepted,
+    };
   });
 
-  const onAnswer = (option: number) =>
+  const onAnswer = (value: number | string) =>
     run(async () => {
       const q = attempt.questions[index]!;
-      const res = await api<Omit<Answer, "option_id">>(`/quiz-attempts/${attempt.id}/answers?locale=${locale}`, {
+      const body = typeof value === "number" ? { question_id: q.id, option_id: q.options[value]!.id } : { question_id: q.id, text: value };
+      const res = await api<Reveal & { is_correct: boolean }>(`/quiz-attempts/${attempt.id}/answers?locale=${locale}`, {
         method: "POST",
-        body: { question_id: q.id, option_id: q.options[option]!.id },
+        body,
       });
-      setAttempt({
-        ...attempt,
-        questions: attempt.questions.map((x, i) => (i === index ? { ...x, answer: { option_id: q.options[option]!.id, ...res } } : x)),
-      });
+      const answer: Answer = {
+        option_id: typeof value === "number" ? q.options[value]!.id : null,
+        text: typeof value === "string" ? value : null,
+        ...res,
+      };
+      setAttempt({ ...attempt, questions: attempt.questions.map((x, i) => (i === index ? { ...x, answer } : x)) });
     });
+
+  // итог контрольного: сдано / не сдано и открывшийся модуль
+  const percent = Math.round(attempt.pass_ratio * 100);
+  const passed = attempt.passed ?? (attempt.max_score ? (attempt.score ?? 0) / attempt.max_score >= attempt.pass_ratio - 1e-9 : false);
+  const unlocked = attempt.unlocked_module;
+  const finishedNote = attempt.is_control ? (
+    <div className="flex flex-col gap-4">
+      <p className={`inline-flex items-center gap-2 font-medium ${passed ? "text-success" : "text-danger"}`}>
+        {passed ? <Check aria-hidden="true" size={18} /> : <X aria-hidden="true" size={18} />}
+        {passed ? t("passed") : t("notPassed", { percent })}
+      </p>
+      {unlocked && (
+        <div role="status" className="flex flex-col items-start gap-4 border-l-2 border-success bg-surface px-6 py-4">
+          <p className="inline-flex items-center gap-2 font-medium text-ink">
+            <Unlock aria-hidden="true" size={16} strokeWidth={1.5} /> {t("moduleUnlocked", { number: unlocked.number })}
+          </p>
+          {unlocked.first_lesson && (
+            <LinkButton href={`/disciplines/${courseSlug}/lessons/${unlocked.first_lesson}`}>
+              {t("toModule", { number: unlocked.number })} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
+            </LinkButton>
+          )}
+        </div>
+      )}
+    </div>
+  ) : undefined;
 
   return (
     <>
       {error !== null && <Notice kind="error">{errorText(error)}</Notice>}
       <QuizView
-        questions={attempt.questions.map((q) => ({ prompt: q.prompt, options: q.options.map((o) => o.text) }))}
+        questions={attempt.questions.map((q) => ({ prompt: q.prompt, kind: q.kind, options: q.options.map((o) => o.text) }))}
         answers={answers}
         index={index}
         finished={attempt.finished}
         busy={busy}
-        onAnswer={(o) => void onAnswer(o)}
+        onAnswer={(v) => void onAnswer(v)}
         onIndex={setIndex}
         onFinish={() =>
           void run(async () => {
             setAttempt(await api<Attempt>(`/quiz-attempts/${attempt.id}/finish?locale=${locale}`, { method: "POST" }));
+            // навигация курса и силлабус берут прогресс с сервера — обновить
+            router.refresh();
           })
         }
         onRetry={() => void run(start)}
         nextHref={nextHref}
         lessonHref={lessonHref}
+        finishedNote={finishedNote}
+        finishedActions={finishedActions}
       />
     </>
   );

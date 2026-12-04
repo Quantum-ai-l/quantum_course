@@ -1,3 +1,4 @@
+import { Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
@@ -7,8 +8,8 @@ import { ProgressLine } from "@/components/ui/ProgressLine";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Tag } from "@/components/ui/Tag";
 import { Link } from "@/i18n/routing";
-import { StartCourse } from "@/components/app/StartCourse";
-import { getLibraryFor, getMyProgress, getSyllabus } from "@/lib/content";
+import { EnrollButton, PostponeCourse } from "@/components/course/CourseActions";
+import { type ControlTask, getLibraryFor, getMyProgress, getSyllabus, type ModuleStatus, type TaskResult } from "@/lib/content";
 import { getCurrentUser } from "@/lib/session";
 import { LIBRARY_VERSIONS } from "@/lib/versions";
 
@@ -28,7 +29,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
   setRequestLocale(locale);
   const [d, user] = await Promise.all([getSyllabus(slug, locale), getCurrentUser()]);
   if (!d) notFound();
-  const progress = user ? await getMyProgress(slug) : null;
+  const progress = user ? await getMyProgress(slug, locale) : null;
 
   const t = await getTranslations("syllabus");
   const c = await getTranslations("catalog");
@@ -40,8 +41,29 @@ export default async function SyllabusPage({ params }: { params: Params }) {
   const totalMin = d.lessons.reduce((s, l) => s + (l.duration_min ?? 0), 0);
   const done = progress?.completed.filter((n) => d.lessons.some((l) => l.number === n)).length ?? 0;
   const total = d.lessons.length;
-  // следующее непройденное занятие — для «Продолжить»
-  const nextLesson = d.lessons.find((l) => !progress?.completed.includes(l.number)) ?? first;
+
+  // Состояние записи (ТЗ общее, 3.1): гость / не записан / записан / отложен / пройден
+  const enrollment = !user ? "guest" : (progress?.enrollment ?? "none");
+  const enrolled = enrollment === "active" || enrollment === "completed";
+  const myModule = (n: number) => progress?.modules.find((m) => m.number === n);
+  /** Состояние модуля для показа: записанному — с сервера, остальным — «для ознакомления» или замок. */
+  const moduleState = (m: (typeof d.modules)[number]): ModuleStatus | "preview" =>
+    enrolled ? (myModule(m.number)?.status ?? "locked") : m.is_preview ? "preview" : "locked";
+  const reachable = (moduleNo: number) => {
+    const m = d.modules.find((x) => x.number === moduleNo);
+    return Boolean(m && (m.is_preview || (enrolled && moduleState(m) !== "locked")));
+  };
+  const previewLesson = d.lessons.find((l) => d.modules.find((m) => m.number === l.module)?.is_preview) ?? first;
+  // «Продолжить» — первое непройденное занятие открытых модулей
+  const nextLesson = d.lessons.find((l) => reachable(l.module) && !progress?.completed.includes(l.number)) ?? first;
+  const prevModule = (n: number) => {
+    const i = d.modules.findIndex((m) => m.number === n);
+    return i > 0 ? d.modules[i - 1]!.number : null;
+  };
+  const taskHref = (moduleNo: number, task: ControlTask) =>
+    task.kind === "lesson" && task.lesson
+      ? `/disciplines/${d.slug}/lessons/${task.lesson.slug}/quiz`
+      : `/disciplines/${d.slug}/modules/${moduleNo}/tasks/${task.quiz_id}`;
 
   return (
     <div className="mx-auto grid max-w-page gap-12 px-4 py-12 lg:grid-cols-sidebar lg:justify-between xl:px-0">
@@ -74,21 +96,41 @@ export default async function SyllabusPage({ params }: { params: Params }) {
         <section aria-labelledby="program" className="flex flex-col gap-6">
           <SectionHeading id="program" label={t("programLabel")} title={t("programTitle")} />
           <div className="flex flex-col gap-6">
+            {d.sequential && <p className="text-muted">{t("sequentialNote")}</p>}
             {d.modules.map((m) => {
               const lessons = d.lessons.filter((l) => l.module === m.number);
               const minutes = lessons.reduce((s, l) => s + (l.duration_min ?? 0), 0);
+              const state = moduleState(m);
+              const prev = prevModule(m.number);
+              const results = myModule(m.number)?.tasks ?? [];
+              const open = state !== "locked";
               return (
                 <section key={m.number} className="rounded border border-line">
-                  <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line bg-surface px-4 py-4">
-                    <h3 className="flex items-baseline gap-4 text-h4">
-                      <span className="font-mono text-code font-normal text-muted">
-                        {t("module", { number: String(m.number).padStart(2, "0") })}
+                  <header className="flex flex-col gap-2 border-b border-line bg-surface px-4 py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="flex items-baseline gap-4 text-h4">
+                        <span className="font-mono text-code font-normal text-muted">
+                          {t("module", { number: String(m.number).padStart(2, "0") })}
+                        </span>
+                        {m.title}
+                      </h3>
+                      <span className="font-mono text-label text-muted">
+                        {c("lessons", { count: lessons.length })} · {t("minutes", { count: minutes })}
                       </span>
-                      {m.title}
-                    </h3>
-                    <span className="font-mono text-label text-muted">
-                      {c("lessons", { count: lessons.length })} · {t("minutes", { count: minutes })}
-                    </span>
+                    </div>
+                    {/* состояние модуля — иконкой и текстом, не только цветом */}
+                    {state === "preview" && <span className="text-label uppercase text-primary">{t("modulePreview")}</span>}
+                    {state === "completed" && (
+                      <span className="inline-flex items-center gap-1 text-label uppercase text-success">
+                        <Check aria-hidden="true" size={14} strokeWidth={2} /> {t("moduleDone")}
+                      </span>
+                    )}
+                    {state === "locked" && (
+                      <span className="inline-flex items-center gap-1 text-label uppercase text-muted">
+                        <Lock aria-hidden="true" size={14} strokeWidth={1.5} />
+                        {enrolled && prev !== null ? t("moduleLocked", { number: prev }) : t("moduleAfterEnroll")}
+                      </span>
+                    )}
                   </header>
                   <ol>
                     {lessons.map((l) => (
@@ -98,9 +140,9 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                           className="grid grid-cols-num items-baseline gap-y-1 px-4 py-4 hover:bg-surface md:grid-cols-lesson"
                         >
                           <span className="font-mono text-code text-muted">{String(l.number).padStart(2, "0")}</span>
-                          <span className="text-ink">
+                          <span className={open ? "text-ink" : "text-muted"}>
+                            {!open && <Lock aria-label={t("lockedLesson")} size={14} strokeWidth={1.5} className="mr-2 inline align-[-2px]" />}
                             {l.title}
-                            {l.is_preview && <span className="ml-2 text-label uppercase text-primary">{t("open")}</span>}
                             {progress?.completed.includes(l.number) && <span className="ml-2 text-label uppercase text-success">{t("done")}</span>}
                           </span>
                           <span className="col-start-2 font-mono text-label text-muted md:col-start-auto md:px-4">
@@ -113,6 +155,39 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                       </li>
                     ))}
                   </ol>
+                  {m.tasks.length > 0 && (
+                    <div className="border-t border-line px-4 py-4">
+                      <p className="mb-2 text-label uppercase text-muted">{t("tasksTitle")}</p>
+                      <ul className="flex flex-col gap-2">
+                        {m.tasks.map((task) => {
+                          const r: TaskResult | undefined = results.find((x) => x.quiz_id === task.quiz_id);
+                          const title = task.kind === "lesson" && task.lesson ? t("taskLesson", { number: task.lesson.number }) : task.title;
+                          const status = !enrolled
+                            ? t("taskQuestions", { count: task.questions, need: task.need })
+                            : r?.passed
+                              ? t("taskPassed")
+                              : r?.best
+                                ? t("taskBest", { score: r.best.score, total: r.best.max_score, need: task.need })
+                                : t("taskNotStarted");
+                          return (
+                            <li key={task.quiz_id} className="flex flex-wrap items-baseline justify-between gap-2">
+                              {enrolled && open ? (
+                                <Link href={taskHref(m.number, task)} className="text-primary hover:underline">
+                                  {title}
+                                </Link>
+                              ) : (
+                                <span className="text-ink">{title}</span>
+                              )}
+                              <span className={`inline-flex items-center gap-1 font-mono text-label ${r?.passed ? "text-success" : "text-muted"}`}>
+                                {r?.passed && <Check aria-hidden="true" size={14} strokeWidth={2} />}
+                                {status}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
                 </section>
               );
             })}
@@ -199,16 +274,45 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             </div>
             <ProgressLine value={total ? done / total : 0} label={t("progress")} />
           </div>
-          {first &&
-            (progress?.enrolled ? (
+          {/* Главная кнопка по состоянию записи (ТЗ фронтенда, 5.0а) */}
+          {first && enrollment === "guest" && (
+            <div className="flex flex-col gap-2">
+              {previewLesson && <LinkButton href={`/disciplines/${d.slug}/lessons/${previewLesson.slug}`}>{t("startPreview")}</LinkButton>}
+              <Link href={{ pathname: "/login", query: { next: `/disciplines/${d.slug}` } }} className="text-code text-primary hover:underline">
+                {t("loginToEnroll")}
+              </Link>
+            </div>
+          )}
+          {first && enrollment === "none" && (
+            <EnrollButton disciplineId={d.id} href={`/disciplines/${d.slug}/lessons/${nextLesson?.slug ?? first.slug}`} label={t("enroll")} />
+          )}
+          {first && enrollment === "dropped" && (
+            <div className="flex flex-col gap-2">
+              <p className="text-code text-muted">{t("postponed")}</p>
+              <EnrollButton disciplineId={d.id} label={t("returnToCourse")} />
+            </div>
+          )}
+          {first && enrollment === "active" && (
+            <div className="flex flex-col gap-2">
               <LinkButton href={`/disciplines/${d.slug}/lessons/${nextLesson?.slug ?? first.slug}`}>
                 {done > 0 ? t("continue") : t("start")}
               </LinkButton>
-            ) : user ? (
-              <StartCourse disciplineId={d.id} href={`/disciplines/${d.slug}/lessons/${first.slug}`} label={t("start")} />
-            ) : (
-              <LinkButton href={`/disciplines/${d.slug}/lessons/${first.slug}`}>{t("start")}</LinkButton>
-            ))}
+              <PostponeCourse disciplineId={d.id} />
+            </div>
+          )}
+          {first && enrollment === "completed" && (
+            <div className="flex flex-col gap-2">
+              <p className="inline-flex items-center gap-2 font-medium text-success">
+                <Check aria-hidden="true" size={18} strokeWidth={2} />
+                {t("courseDone", {
+                  date: progress?.completed_at ? format.dateTime(new Date(progress.completed_at), { dateStyle: "medium" }) : "",
+                })}
+              </p>
+              <LinkButton href={`/disciplines/${d.slug}/lessons/${first.slug}`} variant="secondary">
+                {t("review")}
+              </LinkButton>
+            </div>
+          )}
           <dl className="flex flex-col border-t border-line">
             {[
               [t("credits"), d.credits ? c("credits", { count: d.credits }) : "—"],

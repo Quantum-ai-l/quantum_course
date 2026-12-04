@@ -29,7 +29,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const nav = await getTranslations("nav");
   const format = await getFormatter();
   const [user, dash] = await Promise.all([getCurrentUser(), getDashboard(locale)]);
-  const courses = dash?.courses ?? [];
+  // отложенные курсы в кабинете не показываются — они в «Моих курсах», списком «Отложенные»
+  const courses = (dash?.courses ?? []).filter((c) => c.status !== "dropped");
   if (!user) return null; // раздел защищён middleware; сюда гость не попадает
   const extra = user as typeof user & { role?: string; labAccess?: boolean };
 

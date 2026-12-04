@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -11,7 +11,9 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/routing";
 import { LessonProgress } from "@/components/lesson/LessonProgress";
+import { NoAccess } from "@/components/lesson/NoAccess";
 import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
+import { lockedModules } from "@/lib/course-state";
 import { getCurrentUser } from "@/lib/session";
 
 type Params = Promise<{ locale: string; slug: string; lesson: string }>;
@@ -24,8 +26,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * Занятие (экран 7): HTML из API на выбранном языке, без перевода — русская версия с плашкой;
- * гостю на закрытом занятии сервер отдаёт только начало (до второго раздела).
+ * Занятие (экран 7): HTML из API на выбранном языке, без перевода — русская версия с плашкой.
+ * Доступ считает сервер (`access`, ТЗ бэкенда, 7.4): без доступа текста нет совсем —
+ * вместо него экран NoAccess с одним действием.
  */
 export default async function LessonPage({ params }: { params: Params }) {
   const { locale, slug, lesson: lessonSlug } = await params;
@@ -36,7 +39,8 @@ export default async function LessonPage({ params }: { params: Params }) {
   const t = await getTranslations("lesson");
   const nav = await getTranslations("nav");
   const syl = await getTranslations("syllabus");
-  const completed = user ? ((await getMyProgress(slug))?.completed ?? []) : [];
+  const progress = user ? await getMyProgress(slug, locale) : null;
+  const completed = progress?.completed ?? [];
   const { lesson, module, prev, next, content, locked, terms } = data;
   const base = `/disciplines/${slug}/lessons`;
   const lessonTerms = Object.entries(terms).sort(([, a], [, b]) => a.term.localeCompare(b.term, locale));
@@ -62,7 +66,13 @@ export default async function LessonPage({ params }: { params: Params }) {
   ) : undefined;
 
   return (
-    <LessonShell discipline={course} currentNumber={lesson.number} completed={completed} aside={aside}>
+    <LessonShell
+      discipline={course}
+      currentNumber={lesson.number}
+      completed={completed}
+      locked={lockedModules(course, progress)}
+      aside={locked ? undefined : aside}
+    >
       <header className="flex flex-col gap-4 pt-4">
         <Breadcrumbs
           label={syl("breadcrumbs")}
@@ -82,7 +92,15 @@ export default async function LessonPage({ params }: { params: Params }) {
       {/* Перевода нет — показываем русскую версию с плашкой */}
       {content && !data.translated && <Notice kind="info">{t("onlyRussian")}</Notice>}
 
-      {!content ? (
+      {locked ? (
+        <NoAccess
+          access={data.access as Exclude<typeof data.access, "open">}
+          discipline={data.discipline}
+          moduleNumber={module.number}
+          unlock={data.unlock}
+          returnTo={`${base}/${lesson.slug}`}
+        />
+      ) : !content ? (
         <EmptyState title={t("pendingTitle")} text={t("pendingText")}>
           <LinkButton href={`/disciplines/${slug}`} variant="secondary">
             {t("toSyllabus")}
@@ -91,28 +109,19 @@ export default async function LessonPage({ params }: { params: Params }) {
       ) : (
         <>
           <LessonContent html={content.html} terms={terms} circuits={data.circuits} colabUrl={lesson.colab_url ?? undefined} />
-          {user && !locked && <LessonProgress lessonId={data.id} />}
-          {locked && (
-            <div className="flex flex-col items-start gap-4 rounded border border-line bg-surface p-6">
-              <Lock aria-hidden="true" size={20} strokeWidth={1.5} className="text-muted" />
-              <p className="font-serif text-h4 font-semibold text-ink">{t("lockedTitle")}</p>
-              <p className="text-muted">{t("lockedText")}</p>
-              <div className="flex flex-wrap gap-4">
-                <LinkButton href={{ pathname: "/login", query: { next: `${base}/${lesson.slug}` } }}>{nav("login")}</LinkButton>
-                <LinkButton href={{ pathname: "/register", query: { next: `${base}/${lesson.slug}` } }} variant="secondary">
-                  {t("register")}
-                </LinkButton>
-              </div>
-            </div>
+          {/* прогресс пишется только записанному: чтение само на курс не записывает */}
+          {data.enrolled && <LessonProgress lessonId={data.id} />}
+          {!data.enrolled && (
+            <p className="border-l-2 border-primary pl-4 text-muted">{user ? t("previewEnrollHint") : t("previewGuestHint")}</p>
           )}
         </>
       )}
 
-      {/* Низ занятия: одно главное действие — самопроверка; соседние занятия */}
+      {/* Низ занятия: одно главное действие — тест занятия (записанному); соседние занятия */}
       <footer className="mt-12 flex flex-col gap-6 border-t border-line pt-6 print:hidden">
-        {data.quiz_id && !locked && (
+        {data.quiz_id && !locked && data.enrolled && (
           <LinkButton href={`${base}/${lesson.slug}/quiz`} className="self-start">
-            {t("toQuiz")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
+            {data.quiz_is_control ? t("toControlQuiz") : t("toQuiz")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
           </LinkButton>
         )}
         <div className="flex flex-wrap justify-between gap-4">

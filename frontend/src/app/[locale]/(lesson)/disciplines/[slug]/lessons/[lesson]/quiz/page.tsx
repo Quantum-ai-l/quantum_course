@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LessonShell } from "@/components/lesson/LessonShell";
 import { LessonQuiz } from "@/components/lesson/LessonQuiz";
+import { NoAccess } from "@/components/lesson/NoAccess";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { redirect } from "@/i18n/routing";
 import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
+import { lockedModules } from "@/lib/course-state";
 import { getCurrentUser } from "@/lib/session";
 
 type Params = Promise<{ locale: string; slug: string; lesson: string }>;
@@ -20,7 +22,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * Самопроверка (экран 8): только для вошедших; гость уходит на вход и возвращается сюда.
+ * Тест занятия (экран 8): самопроверка или контрольный тест. Только для записанных на курс
+ * и в открытом модуле (ТЗ бэкенда, 7.4); гость уходит на вход и возвращается сюда.
  * Курс, занятие и попытка — из API; ответы проверяет сервер.
  */
 export default async function QuizPage({ params }: { params: Params }) {
@@ -39,11 +42,15 @@ export default async function QuizPage({ params }: { params: Params }) {
   const nav = await getTranslations("nav");
   const syl = await getTranslations("syllabus");
   const lt = await getTranslations("lesson");
-  const completed = (await getMyProgress(slug))?.completed ?? [];
+  const progress = await getMyProgress(slug, locale);
+  const completed = progress?.completed ?? [];
   const next = course.lessons[index + 1];
+  // тесты — только записанному (администратору — всегда)
+  const access = data.access !== "open" ? data.access : data.enrolled || user?.role === "admin" ? "open" : "enrollment_required";
+  const title = data.quiz_is_control ? t("controlQuiz") : t("title");
 
   return (
-    <LessonShell discipline={course} currentNumber={lesson.number} completed={completed}>
+    <LessonShell discipline={course} currentNumber={lesson.number} completed={completed} locked={lockedModules(course, progress)}>
       <header className="flex flex-col gap-4 pt-4">
         <Breadcrumbs
           label={syl("breadcrumbs")}
@@ -51,20 +58,31 @@ export default async function QuizPage({ params }: { params: Params }) {
             { href: "/disciplines", label: nav("disciplines") },
             { href: `/disciplines/${slug}`, label: course.code },
             { href: `${base}/${lesson.slug}`, label: lt("lessonN", { number: lesson.number }) },
-            { label: t("title") },
+            { label: title },
           ]}
         />
         <p className="text-label uppercase text-primary">
-          {t("title")} · {lt("lessonN", { number: lesson.number })}
+          {title} · {lt("lessonN", { number: lesson.number })}
         </p>
         <h1 className="text-h3">{lesson.title}</h1>
       </header>
-      <LessonQuiz
-        quizId={data.quiz_id}
-        locale={locale}
-        nextHref={next ? `${base}/${next.slug}` : null}
-        lessonHref={`${base}/${lesson.slug}`}
-      />
+      {access === "open" ? (
+        <LessonQuiz
+          quizId={data.quiz_id}
+          locale={locale}
+          nextHref={next ? `${base}/${next.slug}` : null}
+          lessonHref={`${base}/${lesson.slug}`}
+          courseSlug={slug}
+        />
+      ) : (
+        <NoAccess
+          access={access}
+          discipline={data.discipline}
+          moduleNumber={data.module.number}
+          unlock={data.unlock}
+          returnTo={`${base}/${lesson.slug}/quiz`}
+        />
+      )}
     </LessonShell>
   );
 }

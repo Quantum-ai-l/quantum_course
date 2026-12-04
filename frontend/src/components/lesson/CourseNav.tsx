@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
 import type { CourseOutline } from "@/lib/content";
@@ -6,16 +6,19 @@ import type { CourseOutline } from "@/lib/content";
 /**
  * Навигация курса 240 px (экран 7): название курса, модули раскрываются (<details>, без JS),
  * пройденные занятия — с галочкой, текущее — линия 2 px слева и чернильный текст.
- * Модуль текущего занятия открыт.
+ * Модуль текущего занятия открыт. Закрытые модули — с замком; их занятия ведут на тот же
+ * экран «нет доступа» (ТЗ фронтенда, 5.1).
  */
 export async function CourseNav({
   discipline,
   currentNumber,
   completed,
+  locked = [],
 }: {
   discipline: CourseOutline;
   currentNumber: number;
   completed: number[];
+  locked?: number[];
 }) {
   const t = await getTranslations("lesson");
   const current = discipline.lessons.find((l) => l.number === currentNumber);
@@ -35,6 +38,9 @@ export async function CourseNav({
                 <span>
                   <span className="font-mono font-normal text-muted">{m.number}. </span>
                   {m.title}
+                  {locked.includes(m.number) && (
+                    <Lock aria-label={t("moduleLockedLabel")} size={12} strokeWidth={1.5} className="ml-1 inline align-[-1px] text-muted" />
+                  )}
                 </span>
                 <span aria-hidden="true" className="font-mono text-muted group-open:rotate-90">›</span>
               </summary>

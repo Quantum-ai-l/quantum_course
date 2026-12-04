@@ -43,6 +43,26 @@ async function get<T>(path: string, { withUser = false, private: isPrivate = fal
 
 export type Part = "theory" | "qiskit" | "pennylane" | "quiz" | "device";
 
+/** Контрольное задание модуля: отдельное задание или контрольный тест занятия. */
+export type ControlTask = {
+  quiz_id: string;
+  kind: "task" | "lesson";
+  title: string;
+  lesson: { number: number; slug: string } | null;
+  questions: number;
+  need: number;
+};
+
+/** То же с результатом пользователя (GET /me/disciplines/{slug}/progress). */
+export type TaskResult = ControlTask & {
+  passed: boolean;
+  best: { score: number; max_score: number } | null;
+  attempts: number;
+};
+
+/** Доступ к занятию (ТЗ бэкенда, 7.4). */
+export type LessonAccess = "open" | "login_required" | "enrollment_required" | "module_locked";
+
 export type Syllabus = {
   id: string;
   code: string;
@@ -54,7 +74,8 @@ export type Syllabus = {
   summary: string;
   languages: ("kk" | "ru" | "en")[];
   outcomes: string[];
-  modules: { number: number; title: string }[];
+  sequential: boolean;
+  modules: { number: number; title: string; is_preview: boolean; tasks: ControlTask[] }[];
   lessons: { id: string; number: number; slug: string; module: number; duration_min: number; is_preview: boolean; title: string; parts: Part[] }[];
   labs: { id: string; number: number; title: string; goal: string; lesson_number: number | null; requires_device: boolean; device: string | null; min_fidelity: number | null }[];
   authors: { name: string; role: string }[];
@@ -62,17 +83,22 @@ export type Syllabus = {
 
 export type LessonData = {
   id: string;
-  discipline: { slug: string; code: string; title: string };
+  discipline: { id: string; slug: string; code: string; title: string };
   module: { number: number; title: string };
   lesson: { number: number; slug: string; title: string; duration_min: number; is_preview: boolean; colab_url: string | null; parts: Part[] };
   prev: { number: number; slug: string; title: string } | null;
   next: { number: number; slug: string; title: string } | null;
   content: { locale: string; html: string; toc: TocItem[] } | null;
   translated: boolean;
+  access: LessonAccess;
   locked: boolean;
+  /** При module_locked: несданные задания предыдущего модуля */
+  unlock: { module: number; tasks: TaskResult[] } | null;
+  enrolled: boolean;
   terms: Record<string, { term: string; definition: string }>;
   circuits: Record<string, { title: string; definition: CircuitDef }>;
   quiz_id: string | null;
+  quiz_is_control: boolean;
 };
 
 export type LibraryEntry = {
@@ -98,7 +124,8 @@ export const getLessonData = (slug: string, lesson: string, locale: string) =>
 export const getLibraryFor = async (discipline: string) => (await get<LibraryEntry[]>(`/library?${q({ discipline })}`)) ?? [];
 
 /** Навигация курса: то, что нужно LessonShell и CourseNav. */
-export type CourseOutline = Pick<Syllabus, "slug" | "code" | "title" | "modules"> & {
+export type CourseOutline = Pick<Syllabus, "slug" | "code" | "title"> & {
+  modules: Pick<Syllabus["modules"][number], "number" | "title">[];
   lessons: Pick<Syllabus["lessons"][number], "number" | "slug" | "module" | "title">[];
 };
 
@@ -148,16 +175,24 @@ export const getDevicesApi = async () => (await get<DeviceInfo[]>("/devices")) ?
 
 // ---------- данные пользователя (только для вошедших) ----------
 
+export type EnrollmentStatus = "active" | "completed" | "dropped";
+export type ModuleStatus = "locked" | "open" | "completed";
+
 export type MyCourseProgress = {
+  /** null — не записан */
+  enrollment: EnrollmentStatus | null;
+  /** записан и курс не отложен */
   enrolled: boolean;
+  completed_at: string | null;
   completed: number[];
   lessons: { number: number; slug: string; status: "not_started" | "in_progress" | "completed"; last_anchor: string | null }[];
+  modules: { number: number; status: ModuleStatus; tasks: TaskResult[] }[];
 };
 
 /** Прогресс по курсу; гость или ошибка — пусто. */
-export async function getMyProgress(slug: string): Promise<MyCourseProgress | null> {
+export async function getMyProgress(slug: string, locale = "ru"): Promise<MyCourseProgress | null> {
   try {
-    return await get<MyCourseProgress>(`/me/disciplines/${encodeURIComponent(slug)}/progress`, { withUser: true, private: true });
+    return await get<MyCourseProgress>(`/me/disciplines/${encodeURIComponent(slug)}/progress?${q({ locale })}`, { withUser: true, private: true });
   } catch {
     return null;
   }
@@ -175,7 +210,10 @@ export type Dashboard = {
     total: number;
   } | null;
   courses: {
+    id: string;
     discipline: Ref;
+    status: EnrollmentStatus;
+    completed_at: string | null;
     done: number;
     total: number;
     quiz_avg: number | null;
@@ -196,3 +234,21 @@ export type Dashboard = {
 };
 
 export const getDashboard = (locale: string) => get<Dashboard>(`/me/dashboard?${q({ locale })}`, { withUser: true, private: true });
+
+export type ModuleTasks = {
+  discipline: { id: string; slug: string; code: string; title: string };
+  module: { number: number; title: string; status: ModuleStatus };
+  tasks: TaskResult[];
+};
+
+/** Контрольные задания модуля; null — нет доступа (не записан, модуль закрыт) или нет модуля. */
+export async function getModuleTasks(slug: string, number: number, locale: string): Promise<ModuleTasks | null> {
+  try {
+    return await get<ModuleTasks>(`/disciplines/${encodeURIComponent(slug)}/modules/${number}/tasks?${q({ locale })}`, {
+      withUser: true,
+      private: true,
+    });
+  } catch {
+    return null;
+  }
+}

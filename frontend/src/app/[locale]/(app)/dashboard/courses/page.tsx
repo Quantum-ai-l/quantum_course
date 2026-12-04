@@ -17,7 +17,9 @@ export default async function MyCoursesPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const t = await getTranslations("app.courses");
   const d = await getTranslations("app.dashboard");
-  const courses = (await getDashboard(locale))?.courses ?? [];
+  const all = (await getDashboard(locale))?.courses ?? [];
+  const courses = all.filter((c) => c.status !== "dropped");
+  const postponed = all.filter((c) => c.status === "dropped");
 
   return (
     <>
@@ -30,10 +32,25 @@ export default async function MyCoursesPage({ params }: { params: Promise<{ loca
         <ul className="border-t border-line">
           {courses.map((c) => (
             <li key={c.discipline.slug} className="border-b border-line">
-              <CourseRow course={c} />
+              <CourseRow course={c} withActions />
             </li>
           ))}
         </ul>
+      )}
+      {/* Отложенные — свёрнутым списком ниже, с «Вернуться к курсу» */}
+      {postponed.length > 0 && (
+        <details className="rounded border border-line">
+          <summary className="cursor-pointer px-4 py-4 font-medium text-ink">
+            {t("postponedTitle")} <span className="font-mono text-code text-muted">({postponed.length})</span>
+          </summary>
+          <ul className="border-t border-line px-4">
+            {postponed.map((c) => (
+              <li key={c.discipline.slug} className="border-b border-line last:border-b-0">
+                <CourseRow course={c} withActions />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {courses.length > 0 && (
         <div className="flex flex-wrap items-center gap-4">

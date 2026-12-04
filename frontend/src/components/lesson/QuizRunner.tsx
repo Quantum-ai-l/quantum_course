@@ -53,16 +53,19 @@ export function QuizRunner({
   );
 
   const answers: ViewAnswer[] = state.answers.map((chosen, i) =>
-    chosen === null || chosen === undefined ? null : { chosen, correct: questions[i]!.correct, explanation: questions[i]!.explanation },
+    chosen === null || chosen === undefined
+      ? null
+      : { chosen, isCorrect: chosen === questions[i]!.correct, correct: questions[i]!.correct, explanation: questions[i]!.explanation },
   );
-  const score = answers.filter((a) => a && a.chosen === a.correct).length;
+  const score = answers.filter((a) => a?.isCorrect).length;
 
   useEffect(() => {
     if (state.finished) onFinish?.(score, questions.length);
   }, [state.finished, score, questions.length, onFinish]);
 
   const onAnswer = useCallback(
-    (option: number) => {
+    (option: number | string) => {
+      if (typeof option !== "number") return; // у теста анализа только выбор варианта
       const next = [...state.answers];
       next[state.index] = option;
       save({ ...state, answers: next });

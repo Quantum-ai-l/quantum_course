@@ -11,23 +11,30 @@ const EMPTY: Texts = { kk: "", ru: "", en: "" };
 /**
  * Вопрос теста (quiz_questions + переводы): набор вариантов и верный ответ общие для всех
  * языков, тексты — по языкам. id есть у сохранённых вопросов: сервер по нему сохраняет
- * историю ответов (ТЗ БД, 4.4).
+ * историю ответов (ТЗ БД, 4.4). Короткий ответ (kind = text) — без вариантов, со списком
+ * допустимых ответов; у ответа можно указать язык или «любой» (locale = null).
  */
 export type QuizDraftQuestion = {
   id: string | null;
+  kind?: "single" | "text";
   prompts: Texts;
   explanations: Texts;
   options: { id: string | null; texts: Texts }[];
   correct: number;
+  accepted?: { text: string; locale: Lang | null }[];
 };
 
 export const newQuestion = (): QuizDraftQuestion => ({
   id: null,
+  kind: "single",
   prompts: { ...EMPTY },
   explanations: { ...EMPTY },
   options: [0, 1, 2, 3].map(() => ({ id: null, texts: { ...EMPTY } })),
   correct: 0,
+  accepted: [],
 });
+
+const isText = (q: QuizDraftQuestion) => q.kind === "text";
 
 /** Языки, на которых у теста не хватает текста — для отметки «нет перевода» у вкладки. */
 export const quizMissing = (questions: QuizDraftQuestion[]): Lang[] =>
@@ -35,9 +42,15 @@ export const quizMissing = (questions: QuizDraftQuestion[]): Lang[] =>
     ? []
     : (["kk", "ru", "en"] as const).filter((l) => questions.some((q) => !q.prompts[l].trim() || q.options.some((o) => !o.texts[l].trim())));
 
-/** Обязательны русские тексты: вопрос, объяснение, каждый вариант (как проверяет сервер). */
+/** Обязательны русские тексты: вопрос, объяснение, каждый вариант; у короткого ответа —
+ * хотя бы один допустимый ответ (как проверяет сервер). */
 export const quizInvalid = (questions: QuizDraftQuestion[]) =>
-  questions.some((q) => !q.prompts.ru.trim() || !q.explanations.ru.trim() || q.options.some((o) => !o.texts.ru.trim()));
+  questions.some(
+    (q) =>
+      !q.prompts.ru.trim() ||
+      !q.explanations.ru.trim() ||
+      (isText(q) ? !(q.accepted ?? []).some((a) => a.text.trim()) : q.options.some((o) => !o.texts.ru.trim())),
+  );
 
 /**
  * Редактор теста (ТЗ фронтенда, 5.7): вопросы, варианты, верный ответ, объяснение.
@@ -72,6 +85,20 @@ export function QuizEditor({
       {questions.map((q, i) => (
         <fieldset key={q.id ?? `new-${i}`} className="flex flex-col gap-4 rounded border border-line p-6">
           <legend className="px-2 font-mono text-label uppercase text-muted">{t("question", { n: i + 1 })}</legend>
+          <label className="flex flex-col gap-2 self-start">
+            <span className="text-label uppercase text-muted">{t("kind")}</span>
+            <select
+              value={q.kind ?? "single"}
+              onChange={(e) => {
+                const kind = e.target.value as "single" | "text";
+                set(i, kind === "text" ? { kind, options: [], accepted: q.accepted?.length ? q.accepted : [{ text: "", locale: null }] } : { kind, options: q.options.length ? q.options : newQuestion().options, correct: 0 });
+              }}
+              className="h-11 rounded border border-line bg-white px-4 focus:border-primary"
+            >
+              <option value="single">{t("kindSingle")}</option>
+              <option value="text">{t("kindText")}</option>
+            </select>
+          </label>
           <Area
             label={t("prompt")}
             value={q.prompts[lang]}
@@ -80,6 +107,13 @@ export function QuizEditor({
             placeholder={lang !== "ru" ? q.prompts.ru : undefined}
             error={required(q.prompts.ru)}
           />
+          {isText(q) ? (
+            <AcceptedAnswers
+              value={q.accepted ?? []}
+              onChange={(accepted) => set(i, { accepted })}
+              error={showErrors && !(q.accepted ?? []).some((a) => a.text.trim()) ? t("acceptedRequired") : undefined}
+            />
+          ) : (
           <div className="flex flex-col gap-2">
             <p className="text-label uppercase text-muted">{t("options")}</p>
             {q.options.map((opt, k) => (
@@ -118,6 +152,7 @@ export function QuizEditor({
               </button>
             )}
           </div>
+          )}
           <Field
             label={t("explanation")}
             value={q.explanations[lang]}
@@ -141,6 +176,66 @@ export function QuizEditor({
       >
         <Plus aria-hidden="true" size={16} /> {t("add")}
       </button>
+    </div>
+  );
+}
+
+/** Допустимые короткие ответы: текст и язык (или «любой»). Общие для всех вкладок языков. */
+function AcceptedAnswers({
+  value,
+  onChange,
+  error,
+}: {
+  value: { text: string; locale: Lang | null }[];
+  onChange: (v: { text: string; locale: Lang | null }[]) => void;
+  error?: string;
+}) {
+  const t = useTranslations("admin.quiz");
+  const langs = useTranslations("languages");
+  const set = (k: number, patch: Partial<{ text: string; locale: Lang | null }>) => onChange(value.map((a, m) => (m === k ? { ...a, ...patch } : a)));
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-label uppercase text-muted">{t("accepted")}</p>
+      <p className="text-code text-muted">{t("acceptedHint")}</p>
+      {value.map((a, k) => (
+        <div key={k} className="flex items-center gap-2">
+          <input
+            value={a.text}
+            maxLength={100}
+            aria-label={t("acceptedLabel", { n: k + 1 })}
+            aria-invalid={Boolean(error) || undefined}
+            onChange={(e) => set(k, { text: e.target.value })}
+            className={`h-11 min-w-0 flex-1 rounded border px-4 font-mono ${error ? "border-danger" : "border-line"} focus:border-primary`}
+          />
+          <select
+            value={a.locale ?? ""}
+            aria-label={t("acceptedLocale", { n: k + 1 })}
+            onChange={(e) => set(k, { locale: (e.target.value || null) as Lang | null })}
+            className="h-11 rounded border border-line bg-white px-2 focus:border-primary"
+          >
+            <option value="">{t("anyLocale")}</option>
+            {(["kk", "ru", "en"] as const).map((l) => (
+              <option key={l} value={l}>
+                {langs(l)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-label={t("removeAccepted", { n: k + 1 })}
+            onClick={() => onChange(value.filter((_, m) => m !== k))}
+            className="flex h-11 w-11 items-center justify-center text-muted hover:text-danger"
+          >
+            <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} />
+          </button>
+        </div>
+      ))}
+      {error && <p className="text-code text-danger">{error}</p>}
+      {value.length < 20 && (
+        <button type="button" onClick={() => onChange([...value, { text: "", locale: null }])} className="inline-flex h-11 items-center gap-2 self-start text-code text-primary">
+          <Plus aria-hidden="true" size={14} /> {t("addAccepted")}
+        </button>
+      )}
     </div>
   );
 }

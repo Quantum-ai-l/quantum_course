@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowDown, ArrowUp, FlaskConical, GripVertical, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardCheck, FlaskConical, GripVertical, Plus, Save, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { Link } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { ApiError } from "@/lib/api";
 import { courseApi, type CourseStructure, type Texts } from "@/lib/admin/courseApi";
-import { AdminHeader, Area, ConfirmDialog, Field, LangTabs, PublishDot, type Lang } from "./ui";
+import { AdminHeader, Area, ConfirmDialog, Field, LangTabs, PublishDot, Toggle, type Lang } from "./ui";
 
 const DRAG = "application/x-qq-lesson";
 const missing = (...fields: Texts[]) => (["kk", "ru", "en"] as const).filter((l) => fields.some((f) => !f[l].trim()));
@@ -22,6 +22,7 @@ type Card = { code: string; slug: string; credits: number; semester: number; tit
  */
 export function DisciplineEditor({ id }: { id: string }) {
   const t = useTranslations("admin.course");
+  const router = useRouter();
   const [course, setCourse] = useState<CourseStructure | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lang, setLang] = useState<Lang>("ru");
@@ -238,7 +239,7 @@ export function DisciplineEditor({ id }: { id: string }) {
               />
               <div className="flex flex-wrap gap-4">
                 <Button
-                  onClick={() => run(() => courseApi.patchModule(mod.id, moduleTitles), t("saved"))}
+                  onClick={() => run(() => courseApi.patchModule(mod.id, { titles: moduleTitles }), t("saved"))}
                   disabled={busy || !moduleTitles.ru.trim() || JSON.stringify(moduleTitles) === JSON.stringify(mod.titles)}
                 >
                   <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
@@ -247,6 +248,50 @@ export function DisciplineEditor({ id }: { id: string }) {
                   <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} /> {t("deleteModule")}
                 </button>
               </div>
+
+              {/* Доступ (ТЗ общее, 3.1): ознакомление и контрольные задания модуля */}
+              <div className="flex flex-col gap-1 border-t border-line pt-6">
+                <Toggle
+                  label={t("modulePreview")}
+                  checked={mod.is_preview}
+                  disabled={busy}
+                  onChange={(v) => run(() => courseApi.patchModule(mod.id, { is_preview: v }), t("saved"))}
+                />
+                <p className="text-code text-muted">{t("modulePreviewHint")}</p>
+              </div>
+              <section aria-labelledby="module-tasks" className="flex flex-col gap-4 border-t border-line pt-6">
+                <h3 id="module-tasks" className="flex items-center gap-2 font-sans text-base font-semibold">
+                  <ClipboardCheck aria-hidden="true" size={16} strokeWidth={1.5} /> {t("tasks")}
+                </h3>
+                <p className="text-code text-muted">{t("tasksHint")}</p>
+                {mod.tasks.length === 0 ? (
+                  <p className="text-muted">{t("tasksEmpty")}</p>
+                ) : (
+                  <ul className="border-t border-line">
+                    {mod.tasks.map((task) => (
+                      <li key={task.id} className="flex items-center justify-between gap-4 border-b border-line py-2">
+                        <span className="text-ink">{task.titles.ru || t("untitled")}</span>
+                        <Link href={`/admin/tasks/${task.id}`} className="text-code text-primary hover:underline">
+                          {t("editTask")}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const task = await courseApi.addTask(mod.id, { ru: t("newTask", { n: mod.tasks.length + 1 }) });
+                      router.push(`/admin/tasks/${task.id}`);
+                    })
+                  }
+                  className="inline-flex h-11 items-center gap-2 self-start text-code text-primary"
+                >
+                  <Plus aria-hidden="true" size={14} /> {t("addTask")}
+                </button>
+              </section>
             </>
           ) : (
             <>
@@ -263,6 +308,15 @@ export function DisciplineEditor({ id }: { id: string }) {
                 <Button onClick={() => run(() => courseApi.patch(course.id, card), t("saved"))} disabled={busy || !cardDirty || !card.titles.ru.trim()}>
                   <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
                 </Button>
+              </div>
+              <div className="flex flex-col gap-1 border-t border-line pt-6">
+                <Toggle
+                  label={t("sequential")}
+                  checked={course.sequential}
+                  disabled={busy}
+                  onChange={(v) => run(() => courseApi.patch(course.id, { sequential: v }), t("saved"))}
+                />
+                <p className="text-code text-muted">{t("sequentialHint")}</p>
               </div>
             </>
           )}

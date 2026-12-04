@@ -24,7 +24,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const format = await getFormatter();
   const [user, dash] = await Promise.all([getCurrentUser(), getDashboard(locale)]);
   const cont = dash?.continue ?? null;
-  const courses = dash?.courses ?? [];
+  // отложенные курсы в кабинете не показываются — они в «Моих курсах», списком «Отложенные»
+  const courses = (dash?.courses ?? []).filter((c) => c.status !== "dropped");
   const labs = dash?.labs ?? [];
   const quizzes = dash?.recent_quizzes ?? [];
   const stats = dash?.stats ?? { lessons_done: 0, quizzes_passed: 0, labs_accepted: 0, hours: 0 };

@@ -11,17 +11,20 @@ export async function LessonShell({
   discipline,
   currentNumber,
   completed,
+  locked,
   aside,
   children,
 }: {
   discipline: CourseOutline;
   currentNumber: number;
   completed: number[];
+  /** Номера закрытых модулей — замок в навигации */
+  locked?: number[];
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = await getTranslations("lesson");
-  const nav = <CourseNav discipline={discipline} currentNumber={currentNumber} completed={completed} />;
+  const nav = <CourseNav discipline={discipline} currentNumber={currentNumber} completed={completed} locked={locked} />;
 
   return (
     <div className="flex flex-1">

@@ -143,7 +143,10 @@
     "SLUG_TAKEN": "This identifier is already taken.",
     "FILE_TOO_LARGE": "The file is larger than 20 MB.",
     "FILE_TYPE_NOT_ALLOWED": "Only PDF, PNG, JPEG, WebP, CSV or JSON files can be uploaded.",
-    "FILE_EMPTY": "The file is empty."
+    "FILE_EMPTY": "The file is empty.",
+    "ENROLLMENT_REQUIRED": "Enroll in the course first.",
+    "MODULE_LOCKED": "The module is still locked: pass the graded tasks of the previous module.",
+    "TASK_HAS_ATTEMPTS": "The task already has attempts — it cannot be deleted."
   },
   "languages": {
     "kk": "Қазақша",
@@ -207,7 +210,31 @@
     "deviceNote": "Runs on the SpinQ device take place in the lab. Without lab access you can complete the work with reference run data.",
     "authorsEmpty": "The list of authors will appear later.",
     "continue": "Continue",
-    "done": "completed"
+    "done": "completed",
+    "modulePreview": "Open for preview",
+    "moduleLocked": "Opens after the graded tasks of module {number}",
+    "moduleDone": "Completed",
+    "moduleOpen": "Open",
+    "tasksTitle": "Graded tasks",
+    "taskLesson": "Quiz for lesson {number}",
+    "taskPassed": "passed",
+    "taskBest": "best {score} of {total}, need {need}",
+    "taskNotStarted": "not started",
+    "taskQuestions": "{count} questions, need {need}",
+    "startPreview": "Start preview",
+    "loginToEnroll": "Sign in to enroll",
+    "enroll": "Enroll in the course",
+    "returnToCourse": "Return to the course",
+    "courseDone": "Completed {date}",
+    "review": "Review the material",
+    "postpone": "Postpone the course",
+    "postponeConfirm": "The course will leave “My courses”; your progress is kept.",
+    "postponeYes": "Postpone",
+    "cancel": "Cancel",
+    "postponed": "The course is postponed — progress is kept.",
+    "sequentialNote": "Modules open in order: the next one after the graded tasks of the current one.",
+    "lockedLesson": "Lesson is locked",
+    "moduleAfterEnroll": "Opens after you enroll"
   },
   "about": {
     "label": "About",
@@ -346,7 +373,10 @@
     },
     "courses": {
       "title": "My courses",
-      "more": "Want to learn something else?"
+      "more": "Want to learn something else?",
+      "postponedTitle": "Postponed",
+      "completedMark": "Completed",
+      "returnToCourse": "Return to the course"
     },
     "circuits": {
       "title": "My circuits",
@@ -455,7 +485,18 @@
     "lockedText": "Sign in or create an account to read the full lesson, take the quiz and save your progress.",
     "register": "Create account",
     "toQuiz": "Take the quiz",
-    "labTitle": "Lab {number}. {title}"
+    "labTitle": "Lab {number}. {title}",
+    "accessLoginTitle": "Sign in to take the course",
+    "accessLoginText": "This lesson opens after you sign in and enroll. Without signing in, the preview module is available.",
+    "accessEnrollTitle": "Enroll in the course to open this lesson",
+    "accessEnrollText": "Enrolling opens the lessons, quizzes and progress tracking.",
+    "accessLockedTitle": "Module {number} opens after the graded tasks of module {prev}",
+    "accessLockedText": "Still to pass:",
+    "accessLockedEmpty": "Open the previous modules first.",
+    "previewGuestHint": "Sign in and enroll to keep your progress.",
+    "previewEnrollHint": "Enroll in the course to keep your progress.",
+    "toControlQuiz": "Go to the graded quiz",
+    "moduleLockedLabel": "Module is locked"
   },
   "quiz": {
     "title": "Quiz",
@@ -480,7 +521,19 @@
     "retry": "Try again",
     "nextLesson": "Next lesson",
     "backToLesson": "Back to the lesson",
-    "loading": "Loading questions…"
+    "loading": "Loading questions…",
+    "controlTitle": "Graded task",
+    "controlQuiz": "Graded quiz",
+    "answerLabel": "Your answer",
+    "answerButton": "Answer",
+    "textHint": "One or two words or a number. Case does not matter.",
+    "hiddenUntilPassed": "Correct answers and explanations appear once the task is passed.",
+    "acceptedAnswer": "Correct answer: {answer}",
+    "passed": "Passed",
+    "notPassed": "Not passed: you need at least {percent}%",
+    "moduleUnlocked": "Module {number} is now open",
+    "toModule": "Go to module {number}",
+    "toSyllabus": "Back to the syllabus"
   },
   "composer": {
     "untitled": "New circuit",
@@ -786,7 +839,17 @@
       "deleteLessonLabel": "Delete “{title}”",
       "deleteLessonTitle": "Delete the lesson?",
       "deleteLessonText": "The lesson “{title}” will disappear from the course. Users' progress on it stays in the history.",
-      "deleteLesson": "Delete lesson"
+      "deleteLesson": "Delete lesson",
+      "sequential": "Modules in order",
+      "sequentialHint": "The next module opens after the graded tasks of the current one. Off — all modules open after enrolling.",
+      "modulePreview": "Open for preview",
+      "modulePreviewHint": "Guests and non-enrolled users can read this module’s lessons in full.",
+      "tasks": "Graded tasks",
+      "tasksHint": "The next module opens once the user passes all module tasks and graded lesson quizzes (60% threshold).",
+      "tasksEmpty": "No tasks — the next module opens right away.",
+      "addTask": "Add task",
+      "newTask": "Test {n}",
+      "editTask": "Edit"
     },
     "lesson": {
       "notFound": "Lesson not found.",
@@ -820,12 +883,13 @@
       "duration": "Duration, min",
       "module": "Module",
       "colab": "Colab link",
-      "isPreview": "Open to guests (no sign-in)",
       "loading": "Loading the lesson…",
       "loadError": "Could not load the lesson ({code}). Check that you are signed in as an administrator and the backend is running.",
       "failedNote": "Could not save: the server did not respond. Your edits are kept as a draft — try again.",
       "needRuTitle": "The Russian lesson title is required.",
-      "slugTaken": "Another lesson in this course already uses this slug."
+      "slugTaken": "Another lesson in this course already uses this slug.",
+      "isControl": "Graded quiz",
+      "isControlHint": "The next module depends on it; correct answers are shown only after passing."
     },
     "blocks": {
       "addBlock": "Add block",
@@ -899,7 +963,18 @@
       "down": "Move question {n} down",
       "remove": "Delete question",
       "add": "Add question",
-      "translationHint": "Questions and options are shared by all languages; only the texts are translated here. The Russian text is shown in grey."
+      "translationHint": "Questions and options are shared by all languages; only the texts are translated here. The Russian text is shown in grey.",
+      "kind": "Question type",
+      "kindSingle": "Multiple choice",
+      "kindText": "Short answer",
+      "accepted": "Accepted answers (1–2 words or a number)",
+      "acceptedHint": "Case, extra spaces and comma vs dot in numbers do not matter.",
+      "acceptedLabel": "Answer {n}",
+      "acceptedLocale": "Language of answer {n}",
+      "anyLocale": "any language",
+      "addAccepted": "Add answer",
+      "removeAccepted": "Remove answer {n}",
+      "acceptedRequired": "Add at least one accepted answer."
     },
     "labEditor": {
       "notFound": "Lab not found.",
@@ -1061,6 +1136,19 @@
         "ban_user": "Block",
         "edit_device": "Device changed"
       }
+    },
+    "task": {
+      "title": "Task title",
+      "back": "Back to the course",
+      "save": "Save",
+      "saved": "Saved.",
+      "delete": "Delete task",
+      "deleteTitle": "Delete the task?",
+      "deleteText": "The task will be removed from the module. A task that already has attempts cannot be deleted.",
+      "loading": "Loading the task…",
+      "loadError": "Could not load the task ({code}).",
+      "label": "Graded task · module {n}",
+      "needRuTitle": "A Russian title is required."
     }
   }
 }
