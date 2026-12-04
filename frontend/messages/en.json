@@ -496,7 +496,8 @@
     "previewGuestHint": "Sign in and enroll to keep your progress.",
     "previewEnrollHint": "Enroll in the course to keep your progress.",
     "toControlQuiz": "Go to the graded quiz",
-    "moduleLockedLabel": "Module is locked"
+    "moduleLockedLabel": "Module is locked",
+    "closeDialog": "Close"
   },
   "quiz": {
     "title": "Quiz",

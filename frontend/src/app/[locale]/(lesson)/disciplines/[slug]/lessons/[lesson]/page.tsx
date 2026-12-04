@@ -11,6 +11,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { Notice } from "@/components/ui/Notice";
 import { Link } from "@/i18n/routing";
 import { LessonProgress } from "@/components/lesson/LessonProgress";
+import { LockedLessonLink } from "@/components/lesson/LockedLessonLink";
 import { NoAccess } from "@/components/lesson/NoAccess";
 import { getLessonData, getMyProgress, getSyllabus } from "@/lib/content";
 import { lockedModules } from "@/lib/course-state";
@@ -43,6 +44,21 @@ export default async function LessonPage({ params }: { params: Params }) {
   const completed = progress?.completed ?? [];
   const { lesson, module, prev, next, content, locked, terms } = data;
   const base = `/disciplines/${slug}/lessons`;
+  // Соседние занятия в закрытом модуле: со страницы закрытого занятия ссылки на них нет,
+  // с открытого — вместо перехода окно «нет доступа» (ТЗ общее, 3.1)
+  const lockedNums = lockedModules(course, progress);
+  const moduleOf = (n: number) => course.lessons.find((l) => l.number === n)?.module;
+  const isLocked = (n: number) => lockedNums.includes(moduleOf(n) ?? -1);
+  const nextLocked = next ? isLocked(next.number) : false;
+  const nextAccess = !user ? "login_required" : !progress?.enrolled ? "enrollment_required" : "module_locked";
+  const nextModule = next ? (moduleOf(next.number) ?? module.number) : module.number;
+  const nextPrevModule = course.modules[course.modules.findIndex((m) => m.number === nextModule) - 1];
+  const nextUnlock = nextPrevModule
+    ? {
+        module: nextPrevModule.number,
+        tasks: (progress?.modules.find((m) => m.number === nextPrevModule.number)?.tasks ?? []).filter((x) => !x.passed),
+      }
+    : null;
   const lessonTerms = Object.entries(terms).sort(([, a], [, b]) => a.term.localeCompare(b.term, locale));
 
   const aside = content ? (
@@ -70,7 +86,7 @@ export default async function LessonPage({ params }: { params: Params }) {
       discipline={course}
       currentNumber={lesson.number}
       completed={completed}
-      locked={lockedModules(course, progress)}
+      locked={lockedNums}
       aside={locked ? undefined : aside}
     >
       <header className="flex flex-col gap-4 pt-4">
@@ -125,7 +141,7 @@ export default async function LessonPage({ params }: { params: Params }) {
           </LinkButton>
         )}
         <div className="flex flex-wrap justify-between gap-4">
-          {prev ? (
+          {prev && !(locked && isLocked(prev.number)) ? (
             <Link href={`${base}/${prev.slug}`} className="inline-flex items-center gap-2 text-primary hover:underline">
               <ArrowLeft aria-hidden="true" size={16} strokeWidth={1.5} />
               {t("lessonN", { number: prev.number })}. {prev.title}
@@ -133,7 +149,18 @@ export default async function LessonPage({ params }: { params: Params }) {
           ) : (
             <span />
           )}
-          {next && (
+          {next && nextLocked && !locked && (
+            <LockedLessonLink label={`${t("lessonN", { number: next.number })}. ${next.title}`}>
+              <NoAccess
+                access={nextAccess}
+                discipline={data.discipline}
+                moduleNumber={nextModule}
+                unlock={nextUnlock}
+                returnTo={`${base}/${next.slug}`}
+              />
+            </LockedLessonLink>
+          )}
+          {next && !nextLocked && (
             <Link href={`${base}/${next.slug}`} className="inline-flex items-center gap-2 text-right text-primary hover:underline">
               {t("lessonN", { number: next.number })}. {next.title}
               <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />

@@ -496,7 +496,8 @@
     "previewGuestHint": "Прогресс сақталуы үшін кіріп, курсқа жазылыңыз.",
     "previewEnrollHint": "Прогресс сақталуы үшін курсқа жазылыңыз.",
     "toControlQuiz": "Бақылау тестіне өту",
-    "moduleLockedLabel": "Модуль жабық"
+    "moduleLockedLabel": "Модуль жабық",
+    "closeDialog": "Жабу"
   },
   "quiz": {
     "title": "Өзін-өзі тексеру",

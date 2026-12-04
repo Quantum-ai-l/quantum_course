@@ -496,7 +496,8 @@
     "previewGuestHint": "Войдите и запишитесь, чтобы прогресс сохранялся.",
     "previewEnrollHint": "Запишитесь на курс, чтобы прогресс сохранялся.",
     "toControlQuiz": "Перейти к контрольному тесту",
-    "moduleLockedLabel": "Модуль закрыт"
+    "moduleLockedLabel": "Модуль закрыт",
+    "closeDialog": "Закрыть"
   },
   "quiz": {
     "title": "Самопроверка",
