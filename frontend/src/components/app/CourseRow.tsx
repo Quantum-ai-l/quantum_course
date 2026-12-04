@@ -42,7 +42,7 @@ export async function CourseRow({ course, withActions = false }: { course: Cours
           </span>
         )}
       </div>
-      <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+      <div className="flex w-fit shrink-0 flex-col items-center gap-2">
         {course.status === "dropped" ? (
           <EnrollButton disciplineId={course.id} label={tc("returnToCourse")} variant="secondary" />
         ) : (
@@ -53,7 +53,7 @@ export async function CourseRow({ course, withActions = false }: { course: Cours
             {t("open")}
           </Link>
         )}
-        {withActions && course.status === "active" && <PostponeCourse disciplineId={course.id} />}
+        {withActions && course.status === "active" && <PostponeCourse disciplineId={course.id} center />}
       </div>
     </div>
   );
