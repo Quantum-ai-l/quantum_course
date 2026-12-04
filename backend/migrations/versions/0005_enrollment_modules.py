@@ -10,8 +10,8 @@
 - quiz_answers: ответ одного вида — вариант, текст или схема;
 - module_progress — какие модули открыты пользователю и какие пройдены.
 
-Уже записанным пользователям открываются модули по текущим правилам: контрольных заданий
-до этой миграции нет, поэтому открыты и пройдены все модули курса.
+Уже записанным пользователям открываются все модули курса (контрольных заданий до этой
+миграции нет). Отметку «пройден» модуль получает при пересчёте — по заданиям.
 
 Revision ID: 0005
 Revises: 0004
@@ -164,7 +164,7 @@ def upgrade() -> None:
     op.create_index(op.f("ix_module_progress_module_id"), "module_progress", ["module_id"])
     op.execute(
         "INSERT INTO module_progress (user_id, module_id, unlocked_at, completed_at) "
-        "SELECT e.user_id, m.id, e.enrolled_at, e.enrolled_at "
+        "SELECT e.user_id, m.id, e.enrolled_at, NULL "
         "FROM enrollments e JOIN modules m ON m.discipline_id = e.discipline_id"
     )
 

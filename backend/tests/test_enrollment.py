@@ -258,6 +258,10 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
     assert (await h.delete(f"{API}/admin/quizzes/{task}")).status_code == 409
     c.act_as(student)
     assert (await _lesson(c, course, 3))["access"] == "open"
+    # …но модуль 1 снова не пройден; занятия не пройдены — курс не пройден, хотя задания сданы
+    progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
+    assert [m["status"] for m in progress["modules"]] == ["open", "completed", "completed"]
+    assert progress["enrollment"] == "active"
 
     # другой пользователь: модуль 2 закрыт; после выключения «по порядку» — открыты все
     other = await c.user()

@@ -355,7 +355,9 @@ async def course_state(
         done = all(passed(t, results.get(t.quiz_id)) for t in mtasks)
         if row is not None and sync and active and done and row.completed_at is None:
             row.completed_at = now
-        completed = row is not None and row.completed_at is not None
+        # пройден — по заданиям сейчас: добавленное позже задание снова делает модуль
+        # непройденным (открытым он остаётся); completed_at — только дата первого прохождения
+        completed = row is not None and done
         # следующий модуль — когда этот пройден
         if sync and active and completed and i + 1 < len(modules):
             nxt = modules[i + 1]
@@ -364,13 +366,17 @@ async def course_state(
         state.modules.append(ModuleState(m, row is not None, completed, mtasks))
 
     if sync and active and enrollment is not None and modules:
-        all_modules = all(ms.completed for ms in state.modules)
-        finished = all_modules and (
-            bool(tasks) or await _all_lessons_done(session, enrollment.user_id, d)
+        # курс пройден: сданы все контрольные задания и пройдены все занятия
+        finished = all(ms.completed for ms in state.modules) and await _all_lessons_done(
+            session, enrollment.user_id, d
         )
         if finished and enrollment.status != EnrollmentStatus.completed:
             enrollment.status = EnrollmentStatus.completed
             enrollment.completed_at = now
+        elif not finished and enrollment.status == EnrollmentStatus.completed:
+            # в курс добавили занятие или задание — курс снова в работе
+            enrollment.status = EnrollmentStatus.active
+            enrollment.completed_at = None
     if state.newly_unlocked or session.dirty:
         await session.flush()
     return state
