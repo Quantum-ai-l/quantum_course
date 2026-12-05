@@ -4,10 +4,15 @@ import { api } from "@/lib/api";
 /** Ответы API редактора дисциплины (backend/app/api/v1/admin_courses.py). */
 export type Texts = { kk: string; ru: string; en: string };
 export type Status = "draft" | "published" | "archived";
+/** Статус курса (1.7): добавлены «На проверке» и «Возвращён». */
+export type CourseStatus = "draft" | "review" | "returned" | "published" | "archived";
 
-export type CourseListItem = { id: string; code: string; slug: string; status: Status; titles: Texts; modules: number; lessons: number; labs: number };
+/** Поля проверки курса (1.7): автор, дата отправки, комментарий администратора. */
+export type ReviewInfo = { list_status: CourseStatus; owner?: string | null; review_requested_at?: string | null; review_comment?: string | null; published_at?: string | null };
 
-export type CourseStructure = {
+export type CourseListItem = ReviewInfo & { id: string; code: string; slug: string; status: Status; titles: Texts; modules: number; lessons: number; labs: number };
+
+export type CourseStructure = ReviewInfo & {
   id: string;
   code: string;
   slug: string;
@@ -35,7 +40,7 @@ export type TaskDoc = {
 };
 
 export const courseApi = {
-  list: () => api<CourseListItem[]>("/admin/disciplines"),
+  list: (status?: CourseStatus) => api<CourseListItem[]>(`/admin/disciplines${status ? `?status=${status}` : ""}`),
   /** По id или по slug (старые адреса вида /admin/disciplines/qc101). */
   async get(idOrSlug: string) {
     let id = idOrSlug;
@@ -47,12 +52,17 @@ export const courseApi = {
     return api<CourseStructure>(`/admin/disciplines/${id}`);
   },
   create: (body: { code: string; slug: string; title_ru: string }) => api<{ id: string }>("/admin/disciplines", { method: "POST", body }),
+  remove: (id: string) => api(`/admin/disciplines/${id}`, { method: "DELETE" }),
   patch: (
     id: string,
     body: Partial<{ code: string; slug: string; credits: number; semester: number; sequential: boolean; titles: Texts; summaries: Texts }>,
   ) =>
     api(`/admin/disciplines/${id}`, { method: "PATCH", body }),
   publish: (id: string) => api(`/admin/disciplines/${id}/publish`, { method: "POST" }),
+  /** 1.7: преподаватель отправляет свой курс на проверку. */
+  submitReview: (id: string) => api(`/admin/disciplines/${id}/submit-review`, { method: "POST" }),
+  /** 1.7: администратор возвращает курс на доработку, комментарий обязателен. */
+  returnCourse: (id: string, comment: string) => api(`/admin/disciplines/${id}/return`, { method: "POST", body: { comment } }),
   unpublish: (id: string) => api(`/admin/disciplines/${id}/unpublish`, { method: "POST" }),
   addModule: (id: string, titles: Partial<Texts>) => api<{ id: string }>(`/admin/disciplines/${id}/modules`, { method: "POST", body: { titles } }),
   patchModule: (moduleId: string, body: Partial<{ titles: Texts; is_preview: boolean }>) =>

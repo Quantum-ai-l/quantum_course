@@ -147,7 +147,12 @@
     "ENROLLMENT_REQUIRED": "Enroll in the course first.",
     "MODULE_LOCKED": "The module is still locked: pass the graded tasks of the previous module.",
     "TASK_HAS_ATTEMPTS": "The task already has attempts — it cannot be deleted.",
-    "QUIZ_HAS_ATTEMPTS": "The test already has attempts and cannot be deleted."
+    "QUIZ_HAS_ATTEMPTS": "The test already has attempts and cannot be deleted.",
+    "COURSE_ON_REVIEW": "The course is under review: it cannot be changed until the administrator replies.",
+    "NOT_ON_REVIEW": "The course is no longer under review.",
+    "COURSE_LIMIT": "The course limit has been reached. Contact the administrator.",
+    "SELF_CHANGE": "You cannot change your own role or ban yourself.",
+    "ROLE_STUDENT": "Only a teacher can be allowed to create courses."
   },
   "languages": {
     "kk": "Қазақша",
@@ -242,6 +247,7 @@
     "equipmentLabel": "Hardware",
     "equipmentTitle": "Lab equipment",
     "device": "Device",
+    "units": "Units",
     "qubits": "Qubits",
     "technology": "Technology",
     "temperature": "Temperature",
@@ -787,7 +793,9 @@
       "devices": "Devices",
       "glossary": "Glossary",
       "library": "Library",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "myCourses": "My courses",
+      "reviewCount": "Under review: {count}"
     },
     "language": "Language",
     "noTranslation": "no translation",
@@ -814,7 +822,19 @@
       "createError": "Could not create the course.",
       "createSubmit": "Create",
       "loadError": "Could not load courses ({code}).",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "myTitle": "My courses",
+      "noPermission": "The administrator has not allowed you to create courses.",
+      "limitReached": "Limit reached: you can create no more than {limit}. Ask the administrator to raise it.",
+      "created": "Created {created} of {limit}",
+      "limitExceeded": "The course limit has been reached. Contact the administrator.",
+      "filter": "Course filter",
+      "filterAll": "All courses",
+      "filterReview": "Under review ({count})",
+      "owner": "Author",
+      "empty": "No courses yet.",
+      "emptyMine": "You have no courses yet.",
+      "emptyReview": "No courses under review."
     },
     "course": {
       "notFound": "Course not found.",
@@ -873,7 +893,22 @@
       "tasksEmpty": "No tasks — the next module opens right away.",
       "addTask": "Add task",
       "newTask": "Test {n}",
-      "editTask": "Edit"
+      "editTask": "Edit",
+      "problemsTitle": "The course is not ready, please fix:",
+      "submitReview": "Submit for review",
+      "submitted": "The course was submitted for review. It is read-only until a reply arrives.",
+      "returnCourse": "Return for revision",
+      "returnTitle": "Return for revision",
+      "returnComment": "Comment for the author",
+      "returnConfirm": "Return",
+      "returned": "The course was returned to its author.",
+      "reviewTeacher": "Under review since {date}. The course is read-only until the administrator replies.",
+      "reviewAdmin": "Author: {author}. Under review since {date}.",
+      "returnedTitle": "The course was returned for revision. Administrator comment:",
+      "deleteCourse": "Delete course",
+      "deleteCourseTitle": "Delete the course?",
+      "deleteCourseText": "The course «{title}» will be deleted together with its modules and lessons.",
+      "deleteForbidden": "This course has been published before, so only an administrator can delete it."
     },
     "lesson": {
       "notFound": "Lesson not found.",
@@ -910,7 +945,8 @@
       "loadError": "Could not load the lesson ({code}). Check that you are signed in as an administrator and the backend is running.",
       "needRuTitle": "The Russian lesson title is required.",
       "slugTaken": "Another lesson in this course already uses this slug.",
-      "saveFirst": "Save your changes first."
+      "saveFirst": "Save your changes first.",
+      "readOnlyReview": "The course is under review: this lesson is read-only."
     },
     "blocks": {
       "addBlock": "Add block",
@@ -924,7 +960,8 @@
         "formula": "Formula",
         "code": "Code",
         "figure": "Figure",
-        "circuit": "Circuit"
+        "circuit": "Circuit",
+        "table": "Table"
       },
       "up": "Up",
       "down": "Down",
@@ -958,6 +995,9 @@
       "alt": "Description for screen readers (alt)",
       "altHint": "Required: what the figure shows.",
       "caption": "Caption",
+      "tableRows": "Table rows: one row per line, cells separated by |",
+      "tableHint": "The first row holds the column headings. Separate cells with |; to type a literal | inside a cell, write \\|. {min} to {max} columns, the same number in every row. Regular inline markup works in cells.",
+      "tableCaption": "Caption (optional)",
       "circuit": "Circuit",
       "circuitPick": "Choose a circuit…",
       "circuitHint": "Circuits are created in the composer.",
@@ -965,7 +1005,12 @@
         "required": "Fill in the block.",
         "unknownTerm": "No term “{detail}” in the glossary.",
         "altRequired": "The figure needs a description (alt).",
-        "duplicateAnchor": "Anchor “{detail}” is already used in the lesson."
+        "duplicateAnchor": "Anchor “{detail}” is already used in the lesson.",
+        "tableShape": {
+          "rows": "The table needs a heading row and at least one data row.",
+          "cells": "Every row must have the same number of cells.",
+          "columns": "The table must have {min} to {max} columns, found {n}."
+        }
       }
     },
     "quiz": {
@@ -1034,41 +1079,59 @@
       "search": "Name or email",
       "name": "Name",
       "email": "Email",
-      "providers": "Sign-in",
       "registered": "Registered",
       "lab": "Lab",
       "status": "Status",
       "actions": "Actions",
-      "admin": "admin",
       "yes": "has access",
       "no": "no",
       "banned": "blocked",
       "active": "active",
       "empty": "Nobody found.",
-      "provider": {
-        "credential": "email",
-        "google": "Google",
-        "github": "GitHub",
-        "microsoft": "Microsoft",
-        "apple": "Apple"
-      },
       "action": {
         "grantLab": "Grant lab access",
         "revokeLab": "Revoke access",
         "ban": "Block",
-        "unban": "Unblock",
-        "makeAdmin": "Make administrator",
-        "removeAdmin": "Remove administrator role"
+        "unban": "Unblock"
       },
       "confirm": {
         "grantLab": "{name} will be able to book SpinQ devices and upload their results.",
         "revokeLab": "{name} will no longer be able to book devices; labs will use lab data.",
         "ban": "{name} will not be able to sign in; active sessions will end.",
-        "unban": "{name} will be able to sign in again.",
-        "makeAdmin": "{name} will get full administration access.",
-        "removeAdmin": "{name} will lose administration access."
+        "unban": "{name} will be able to sign in again."
       },
-      "localNote": "Until the administration API exists, changes are saved in this browser and written to the audit log."
+      "colRole": "Role",
+      "role": {
+        "student": "User",
+        "teacher": "Teacher",
+        "admin": "Administrator"
+      },
+      "roleFilter": "Role",
+      "allRoles": "All roles",
+      "settings": "Role and courses",
+      "settingsOpen": "Role and courses: {name}",
+      "roleLabel": "Role",
+      "canCreate": "Can create courses",
+      "canCreateHint": "Teachers only. Without permission a teacher cannot create courses.",
+      "limit": "Course limit",
+      "unlimited": "Unlimited",
+      "limited": "No more than",
+      "limitValue": "Number of courses",
+      "limitInvalid": "Enter a whole number from 1.",
+      "saveLimit": "Save limit",
+      "coursesCreated": "Courses created: {count}",
+      "roleChange": "Change role",
+      "confirmRole": "{name} will become «{role}».",
+      "confirmRoleStudent": " Permission to create courses will be reset; existing courses stay.",
+      "audit": {
+        "role": "Role: {role}",
+        "canCreate": "Can create courses: {value}",
+        "limit": "Course limit: {value}",
+        "on": "yes",
+        "off": "no"
+      },
+      "loading": "Loading…",
+      "loadError": "Could not load users ({code})."
     },
     "devices": {
       "label": "Administration",
@@ -1196,6 +1259,13 @@
         "stepEmpty": "Step {n}: no Russian content.",
         "stepNoQuestion": "Step {n}: no Russian question."
       }
+    },
+    "courseStatus": {
+      "draft": "Draft",
+      "review": "Under review",
+      "returned": "Returned",
+      "published": "Published",
+      "archived": "Archived"
     }
   }
 }

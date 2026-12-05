@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Bold, Code, Copy, GripVertical, Italic, Link2, Plus, Sigma, Tag, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import { BLOCK_TYPES, CALLOUT_KINDS, blockId, emptyBlock, fileIdOf, slugify, type Block, type BlockError, type BlockType } from "@/lib/admin/blocks";
+import { BLOCK_TYPES, CALLOUT_KINDS, TABLE_MAX_COLS, TABLE_MIN_COLS, blockId, emptyBlock, fileIdOf, slugify, type Block, type BlockError, type BlockType } from "@/lib/admin/blocks";
 import { uploadFile } from "@/lib/api";
 import { useApiErrorText } from "@/lib/use-api-error";
 import { Area, Field } from "./ui";
@@ -112,6 +112,7 @@ function MarkupArea({
   onChange,
   error,
   rows,
+  mono,
   terms,
   onSlash,
 }: {
@@ -120,6 +121,7 @@ function MarkupArea({
   onChange: (v: string) => void;
   error?: string;
   rows?: number;
+  mono?: boolean;
   terms: { slug: string; term: string }[];
   onSlash?: () => void;
 }) {
@@ -134,6 +136,7 @@ function MarkupArea({
           onChange={onChange}
           error={error}
           rows={rows}
+          mono={mono}
           textareaRef={ref}
           onKeyDown={(e) => {
             if (onSlash && e.key === "/" && value === "") {
@@ -185,7 +188,16 @@ export function BlockEditor({
   };
   const errorText = (id: string) => {
     const e = errors.filter((x) => x.id === id);
-    return e.length ? e.map((x) => t(`error.${x.code}`, { detail: x.detail ?? "" })).join(" ") : undefined;
+    return e.length ? e.map(errorMessage).join(" ") : undefined;
+  };
+
+  // Ошибка формы таблицы: сервер присылает "rows: …", "cells: …", "columns: … сейчас N"
+  const errorMessage = (x: BlockError) => {
+    if (x.code === "tableShape") {
+      const kind = /^(rows|cells|columns)/.exec(x.detail ?? "")?.[1] ?? "cells";
+      return t(`error.tableShape.${kind}`, { n: /(\d+)\D*$/.exec(x.detail ?? "")?.[1] ?? "", min: TABLE_MIN_COLS, max: TABLE_MAX_COLS });
+    }
+    return t(`error.${x.code}`, { detail: x.detail ?? "" });
   };
 
   const inserter = (at: number) => (
@@ -300,6 +312,15 @@ export function BlockEditor({
                   <FigureUpload src={b.src} onUploaded={(src) => set(b.id, { src })} replaceLabel={t("figureReplace")} uploadLabel={t("figureUpload")} />
                   <Field label={t("alt")} value={b.alt} onChange={(v) => set(b.id, { alt: v })} error={err} hint={t("altHint")} />
                   <Field label={t("caption")} value={b.caption} onChange={(v) => set(b.id, { caption: v })} />
+                </div>
+              )}
+              {b.type === "table" && (
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1">
+                    <MarkupArea label={t("tableRows")} value={b.text} onChange={(v) => set(b.id, { text: v })} error={err} rows={6} mono terms={terms} />
+                    <p className="text-code text-muted">{t("tableHint", { min: TABLE_MIN_COLS, max: TABLE_MAX_COLS })}</p>
+                  </div>
+                  <Field label={t("tableCaption")} value={b.caption} onChange={(v) => set(b.id, { caption: v })} />
                 </div>
               )}
               {b.type === "circuit" && (

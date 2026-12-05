@@ -18,6 +18,19 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   const t = await getTranslations("about");
   const [devices, course] = await Promise.all([getDevicesApi(), getSyllabus("qc101", locale)]);
   const authors = course?.authors ?? [];
+  // одинаковые устройства (SpinQ Gemini Mini №1…№7) — одной строкой с количеством
+  const models = [
+    ...devices
+      .reduce((acc, d) => {
+        const m = acc.get(d.model);
+        if (m) {
+          m.count += 1;
+          m.used_in = [...new Set([...m.used_in, ...d.used_in])].sort();
+        } else acc.set(d.model, { ...d, name: `SpinQ ${d.model}`, count: 1 });
+        return acc;
+      }, new Map<string, (typeof devices)[number] & { count: number }>())
+      .values(),
+  ];
   // технология и температура приходят ключами (nmr, room); неизвестное значение — как есть
   const label = (group: "technologyValue" | "temperatureValue", v: string | null | undefined) =>
     !v ? "—" : t.has(`${group}.${v}`) ? t(`${group}.${v}`) : v;
@@ -38,6 +51,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               <thead>
                 <tr className="border-b border-line text-label uppercase text-muted">
                   <th scope="col" className="py-2 pr-4 font-medium">{t("device")}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{t("units")}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t("qubits")}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t("technology")}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{t("temperature")}</th>
@@ -45,9 +59,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 </tr>
               </thead>
               <tbody>
-                {devices.map((d) => (
-                  <tr key={d.name} className="border-b border-line align-top">
+                {models.map((d) => (
+                  <tr key={d.model} className="border-b border-line align-top">
                     <th scope="row" className="py-4 pr-4 font-mono text-code font-medium text-ink">{d.name}</th>
+                    <td className="py-4 pr-4 font-mono">{d.count}</td>
                     <td className="py-4 pr-4">
                       {d.qubits} {d.specs.nuclei && <span className="font-mono text-code text-muted">({d.specs.nuclei})</span>}
                     </td>

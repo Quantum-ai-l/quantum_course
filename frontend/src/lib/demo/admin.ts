@@ -50,28 +50,11 @@ export const LESSON_BLOCKS: Record<number, Block[]> = {
   ],
 };
 
-export type DemoUser = {
-  id: string;
-  name: string;
-  email: string;
-  providers: string[];
-  createdAt: string;
-  labAccess: boolean;
-  role: "admin" | "student";
-  banned: boolean;
-};
-
-export const USERS: DemoUser[] = [
-  { id: "u-admin", name: "Администратор", email: "admin@digitalem.kz", providers: ["credential"], createdAt: "2026-11-13T10:00:00+05:00", labAccess: true, role: "admin", banned: false },
-  { id: "u-user", name: "Алия Касымова", email: "user@digitalem.kz", providers: ["credential"], createdAt: "2026-11-13T10:00:00+05:00", labAccess: true, role: "student", banned: false },
-  { id: "u-user2", name: "Данияр Омаров", email: "user2@digitalem.kz", providers: ["credential"], createdAt: "2026-11-13T10:00:00+05:00", labAccess: false, role: "student", banned: false },
-];
-
 export type AuditEvent = { id: string; at: string; actor: string; action: string; entity: string; data?: string };
 
 export const AUDIT: AuditEvent[] = [
   { id: "a1", at: "2026-11-14T12:05:00+05:00", actor: "Администратор", action: "publish_discipline", entity: "QC 101" },
   { id: "a2", at: "2026-11-14T11:40:00+05:00", actor: "Администратор", action: "edit_lesson", entity: "QC 101 · Занятие 2" },
   { id: "a3", at: "2026-11-13T16:20:00+05:00", actor: "Администратор", action: "grant_lab_access", entity: "Алия Касымова" },
-  { id: "a4", at: "2026-11-13T15:00:00+05:00", actor: "Администратор", action: "edit_device", entity: "SpinQ Gemini Mini", data: "status: available" },
+  { id: "a4", at: "2026-11-13T15:00:00+05:00", actor: "Администратор", action: "edit_device", entity: "SpinQ Gemini Mini №1", data: "status: available" },
 ];

@@ -7,7 +7,8 @@ import { Dropdown, menuItemClass } from "./Dropdown";
 
 export const NAV = [
   { href: "/disciplines", key: "disciplines" },
-  { href: "/labs", key: "labs" },
+  // «Лабораторные» (/labs) временно скрыты из шапки: лабораторных в курсе пока нет.
+  // Страница работает, в меню кабинета (AppNav) пункт остаётся.
   { href: "/composer", key: "composer" },
   { href: "/glossary", key: "glossary" },
   { href: "/library", key: "library" },

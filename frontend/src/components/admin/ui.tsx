@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 
 export type Lang = "kk" | "ru" | "en";
@@ -189,5 +189,70 @@ export function PublishDot({ status }: { status: "draft" | "published" }) {
       <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-current" />
       {t(status)}
     </span>
+  );
+}
+
+const COURSE_TONE = { draft: "text-muted", review: "text-ink", returned: "text-ink", published: "text-primary", archived: "text-muted" } as const;
+
+/** Статус курса (1.7): Черновик / На проверке / Возвращён / Опубликован / В архиве — точка и текст. */
+export function CourseStatusMark({ status }: { status: keyof typeof COURSE_TONE }) {
+  const t = useTranslations("admin.courseStatus");
+  // «На проверке» — точка-кольцо, «Возвращён» — точка со штрихом: форма, а не только цвет
+  const dot =
+    status === "review" ? "border-2 border-current" : status === "returned" ? "border-2 border-current bg-surface" : "bg-current";
+  return (
+    <span className={`inline-flex items-center gap-2 text-label uppercase ${COURSE_TONE[status]}`}>
+      <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${dot}`} />
+      {t(status)}
+    </span>
+  );
+}
+
+/** Диалог с обязательным комментарием (возврат курса на доработку). */
+export function CommentDialog({
+  title,
+  label,
+  confirm,
+  busy,
+  error,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  label: string;
+  confirm: string;
+  busy?: boolean;
+  error?: string | null;
+  onConfirm: (comment: string) => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("admin");
+  const [comment, setComment] = useState("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="comment-title" className="flex w-full max-w-120 flex-col gap-4 rounded border border-line bg-white p-6">
+        <h2 id="comment-title" className="text-h4">{title}</h2>
+        <Area label={label} value={comment} onChange={setComment} rows={5} />
+        {error && <p className="text-code text-danger">{error}</p>}
+        <div className="flex justify-end gap-4">
+          <Button variant="secondary" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+          <button
+            type="button"
+            disabled={busy || !comment.trim()}
+            onClick={() => onConfirm(comment.trim())}
+            className="inline-flex h-11 items-center rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-40"
+          >
+            {confirm}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

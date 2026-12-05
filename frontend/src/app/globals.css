@@ -47,6 +47,29 @@
   .lesson-prose :not(pre) > code {
     @apply rounded border border-line bg-surface px-1 font-mono text-code text-ink;
   }
+  /* Таблица занятия (ТЗ фронтенда, 5.7): только горизонтальные линии, без заливок */
+  .lesson-prose .table-wrap {
+    @apply my-6 overflow-x-auto;
+  }
+  .lesson-prose table {
+    @apply w-full border-collapse text-left font-sans text-base;
+    min-width: 100%;
+  }
+  .lesson-prose caption {
+    @apply pb-2 text-left text-code text-muted;
+    caption-side: top;
+  }
+  .lesson-prose th,
+  .lesson-prose td {
+    @apply border-b border-line px-4 py-2 text-left align-top;
+  }
+  .lesson-prose th {
+    @apply border-b border-ink font-sans font-medium text-ink;
+  }
+  .lesson-prose th:first-child,
+  .lesson-prose td:first-child {
+    min-width: 12ch;
+  }
   .callout-body > :first-child {
     @apply mt-0;
   }

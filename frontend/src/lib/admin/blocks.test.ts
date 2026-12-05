@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LESSON_BLOCKS } from "../demo/admin";
 import { LESSON_CONTENT } from "../demo/lessons";
-import { buildLesson, inlineMarkup, slugify, validate } from "./blocks";
+import { buildLesson, inlineMarkup, slugify, tableRows, validate, type Block } from "./blocks";
 
 /** Сравнение без учёта переводов строк между блоками */
 const flat = (s: string) => s.replace(/\n/g, "").trim();
@@ -39,5 +39,46 @@ describe("сборка HTML занятия из блоков", () => {
     );
     expect(errors.map((e) => `${e.id}:${e.code}`)).toEqual(["1:required", "2:unknownTerm", "3:altRequired", "6:required", "5:duplicateAnchor"]);
     expect(slugify("Схема цепи!")).toBe("схема-цепи");
+  });
+
+  describe("таблица", () => {
+    const table = (text: string, caption = ""): Block => ({ id: "t", type: "table", text, caption });
+
+    it("сборка с подписью и без", () => {
+      const text = "Гейт | Матрица\n**X** | $\\sigma_x$\n";
+      expect(buildLesson([table(text)]).html).toBe(
+        '<div class="table-wrap"><table><thead><tr><th scope="col">Гейт</th><th scope="col">Матрица</th></tr></thead>' +
+          '<tbody><tr><td><strong>X</strong></td><td><span class="math inline">\\sigma_x</span></td></tr></tbody></table></div>',
+      );
+      expect(buildLesson([table(text, "Таблица 1")]).html).toContain("<table><caption>Таблица 1</caption><thead>");
+    });
+
+    it("литерал | через \| и пустые строки", () => {
+      expect(tableRows("a | b\n\n  c \\| d | e  \n")).toEqual([["a", "b"], ["c | d", "e"]]);
+    });
+
+    it("термин в ячейке попадает в список терминов", () => {
+      const built = buildLesson([table("Термин | Смысл\n[[термин:qubit\\|кубит]] | единица информации")]);
+      expect(built.html).toContain('<span class="term" data-term="qubit">кубит</span>');
+      expect(built.terms).toEqual(["qubit"]);
+      expect(validate([table("Термин | Смысл\n[[термин:nope\\|нет]] | x")], new Set(["qubit"])).map((e) => e.code)).toEqual(["unknownTerm"]);
+    });
+
+    it("| внутри [[термин:…]] не делит ячейку, \\| — литерал", () => {
+      expect(tableRows("Термин | Смысл\n[[термин:qubit|кубит]] | a \\| b")).toEqual([["Термин", "Смысл"], ["[[термин:qubit|кубит]]", "a | b"]]);
+      const built = buildLesson([table("Термин | Смысл\n[[термин:qubit|кубит]] | x")]);
+      expect(built.html).toContain('<td><span class="term" data-term="qubit">кубит</span></td><td>x</td>');
+      expect(validate([table("Термин | Смысл\n[[термин:nope|нет]] | x")], new Set(["qubit"])).map((e) => e.code)).toEqual(["unknownTerm"]);
+    });
+
+    it("ошибки формы", () => {
+      const shape = (text: string) => validate([table(text)], new Set()).map((e) => `${e.code}:${e.detail ?? ""}`);
+      expect(shape("")).toEqual(["required:"]);
+      expect(shape("a | b")).toEqual(["tableShape:rows"]);
+      expect(shape("a | b\nc | d | e")).toEqual(["tableShape:cells"]);
+      expect(shape("a\nb")).toEqual(["tableShape:columns: 1"]);
+      expect(shape(Array(2).fill("1|2|3|4|5|6|7|8|9").join("\n"))).toEqual(["tableShape:columns: 9"]);
+      expect(shape("a | b\nc | d")).toEqual([]);
+    });
   });
 });

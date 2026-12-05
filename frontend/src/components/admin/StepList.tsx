@@ -19,6 +19,7 @@ export function StepList({
   onMove,
   onAdd,
   onRemove,
+  readOnly,
 }: {
   steps: StepDraft[];
   selected: string | null;
@@ -29,6 +30,8 @@ export function StepList({
   onMove: (from: number, to: number) => void;
   onAdd: (kind: StepKind) => void;
   onRemove: (key: string) => void;
+  /** Курс на проверке (1.7): шаги можно только смотреть */
+  readOnly?: boolean;
 }) {
   const t = useTranslations("admin.steps");
   const [dragged, setDragged] = useState<number | null>(null);
@@ -46,13 +49,13 @@ export function StepList({
           return (
             <li
               key={s.key}
-              draggable
+              draggable={!readOnly}
               onDragStart={() => setDragged(i)}
               onDragEnd={() => setDragged(null)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                if (dragged !== null && dragged !== i) onMove(dragged, i);
+                if (!readOnly && dragged !== null && dragged !== i) onMove(dragged, i);
                 setDragged(null);
               }}
               className={`border-b border-line ${dragged === i ? "opacity-60" : ""}`}
@@ -76,7 +79,7 @@ export function StepList({
           );
         })}
       </ol>
-      {index >= 0 && (
+      {index >= 0 && !readOnly && (
         <div className="flex gap-2">
           <button type="button" className={iconButton} aria-label={t("up")} title={t("up")} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
             <ArrowUp aria-hidden="true" size={16} />
@@ -89,13 +92,13 @@ export function StepList({
           </button>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      {!readOnly && <div className="flex flex-wrap gap-2">
         {(["theory", "question"] as const).map((k) => (
           <button key={k} type="button" onClick={() => onAdd(k)} className="inline-flex h-11 items-center gap-2 rounded border border-ink px-4 font-medium text-ink hover:bg-surface">
             <Plus aria-hidden="true" size={16} /> {t(k === "theory" ? "addTheory" : "addQuestion")}
           </button>
         ))}
-      </div>
+      </div>}
     </nav>
   );
 }

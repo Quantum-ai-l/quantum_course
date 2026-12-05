@@ -34,7 +34,7 @@ export const LAB_DETAILS: Record<string, LabDetails> = {
       ],
       layout: { columns: [[0], [1], [2]] },
     },
-    demoRun: { device: "SpinQ Gemini Mini", shots: 1024, ranAt: "2026-11-27T11:30:00+05:00", counts: { "00": 479, "01": 35, "10": 30, "11": 480 } },
+    demoRun: { device: "SpinQ Gemini Mini №1", shots: 1024, ranAt: "2026-11-27T11:30:00+05:00", counts: { "00": 479, "01": 35, "10": 30, "11": 480 } },
     quiz: [
       {
         prompt: "Почему на устройстве SpinQ появляются исходы 01 и 10, которых нет на симуляторе?",

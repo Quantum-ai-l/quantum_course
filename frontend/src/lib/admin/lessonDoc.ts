@@ -72,6 +72,7 @@ export function fromApi(b: ApiBlock): Block {
     case "code": return { id, type: "code", qiskit: b.qiskit ?? "", pennylane: b.pennylane ?? "" };
     case "figure": return { id, type: "figure", src: b.file_id ? `/api/v1/files/${b.file_id}` : "", alt: b.alt ?? "", caption: b.caption ?? "" };
     case "circuit": return { id, type: "circuit", circuitId: b.circuit_id ?? "" };
+    case "table": return { id, type: "table", text: b.text ?? "", caption: b.caption ?? "" };
   }
 }
 
@@ -85,6 +86,7 @@ export function toApi(b: Block): ApiBlock {
     case "code": return { type: b.type, qiskit: b.qiskit, pennylane: b.pennylane };
     case "figure": return { type: b.type, file_id: fileIdOf(b.src), alt: b.alt, caption: b.caption };
     case "circuit": return { type: b.type, circuit_id: b.circuitId };
+    case "table": return { type: b.type, text: b.text, caption: b.caption || null };
   }
 }
 

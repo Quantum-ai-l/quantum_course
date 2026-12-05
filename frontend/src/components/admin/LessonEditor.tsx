@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 import { api, ApiError } from "@/lib/api";
 import { buildLesson, validate, type Block, type BlockError } from "@/lib/admin/blocks";
 import { STORE } from "@/lib/admin/courses";
-import type { Status } from "@/lib/admin/courseApi";
+import { courseApi, type CourseStatus, type Status } from "@/lib/admin/courseApi";
 import {
   fromApi,
   LANG_LIST,
@@ -31,6 +31,7 @@ import {
 } from "@/lib/admin/lessonDoc";
 import { useStored } from "@/lib/admin/useStored";
 import { useApiErrorText } from "@/lib/use-api-error";
+import { useAdmin } from "./AdminContext";
 import { BlockEditor } from "./BlockEditor";
 import { LessonPreview } from "./LessonPreview";
 import { newQuestion, QuizEditor, quizInvalid, quizMissing, type QuizDraftQuestion } from "./QuizEditor";
@@ -99,6 +100,15 @@ export function LessonEditor({
   const [showErrors, setShowErrors] = useState(false);
   const [notice, setNotice] = useState<NoticeState>(null);
   const [confirm, setConfirm] = useState<{ step: string } | "quiz" | null>(null);
+  // Статус курса (1.7): у преподавателя курс «На проверке» открывается только для чтения
+  const { isTeacher } = useAdmin();
+  const [courseStatus, setCourseStatus] = useState<CourseStatus | null>(null);
+  const courseId = remote?.course.id;
+  useEffect(() => {
+    if (!courseId || !isTeacher) return;
+    courseApi.get(courseId).then((c) => setCourseStatus(c.list_status)).catch(() => undefined);
+  }, [courseId, isTeacher]);
+  const readOnly = isTeacher && courseStatus === "review";
 
   useEffect(() => {
     let cancelled = false;
@@ -350,7 +360,7 @@ export function LessonEditor({
       if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        void save();
+        if (!readOnly) void save();
       }
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (!typing && e.key.toLowerCase() === "z") {
@@ -416,15 +426,16 @@ export function LessonEditor({
       <AdminHeader title={meta.titles[lang] || meta.titles.ru || t("untitled")}>
         <PublishDot status={status} />
         {dirty && <span className="text-code text-muted">{t("unsaved")}</span>}
-        <button type="button" onClick={() => void togglePublish()} className="inline-flex h-11 items-center rounded border border-ink px-6 font-medium text-ink hover:bg-surface">
+        <button type="button" disabled={readOnly} onClick={() => void togglePublish()} className="inline-flex h-11 items-center rounded border border-ink px-6 font-medium text-ink hover:bg-surface disabled:opacity-40">
           {status === "published" ? t("unpublish") : t("publish")}
         </button>
-        <button type="button" onClick={() => void save()} disabled={saving || !dirty} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+        <button type="button" onClick={() => void save()} disabled={saving || !dirty || readOnly} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
           <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
         </button>
       </AdminHeader>
 
       <div className="flex flex-col gap-6 px-6 py-6 md:px-12">
+        {readOnly && <Notice kind="info">{t("readOnlyReview")}</Notice>}
         {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
 
         <div role="tablist" aria-label={t("sections")} className="flex gap-6 border-b border-line">
@@ -448,9 +459,10 @@ export function LessonEditor({
               onMove={moveStep}
               onAdd={addStep}
               onRemove={(key) => setConfirm({ step: key })}
+              readOnly={readOnly}
             />
             {step && (
-              <div className="grid min-w-0 items-start gap-12 2xl:grid-cols-2">
+              <fieldset disabled={readOnly} className="m-0 grid min-w-0 items-start gap-12 border-0 p-0 2xl:grid-cols-2">
                 <div className="flex min-w-0 flex-col gap-4">
                   <Field
                     label={ts("stepTitle")}
@@ -499,13 +511,13 @@ export function LessonEditor({
                     )}
                   </div>
                 </section>
-              </div>
+              </fieldset>
             )}
           </div>
         )}
 
         {tab === "quiz" && (
-          <div className="flex max-w-lesson flex-col gap-6">
+          <fieldset disabled={readOnly} className="m-0 flex max-w-lesson flex-col gap-6 border-0 p-0">
             <p className="text-code text-muted">{ts("quizHint")}</p>
             <QuizEditor questions={doc.quiz} lang={lang} showErrors={showErrors} onChange={(q) => edit((d) => ({ ...d, quiz: q }))} />
             {remote.quizId && (
@@ -513,11 +525,11 @@ export function LessonEditor({
                 <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} /> {ts("deleteQuiz")}
               </button>
             )}
-          </div>
+          </fieldset>
         )}
 
         {tab === "settings" && (
-          <div className="grid max-w-lesson gap-6 md:grid-cols-2">
+          <fieldset disabled={readOnly} className="m-0 grid max-w-lesson gap-6 border-0 p-0 md:grid-cols-2">
             <div className="md:col-span-2">
               <Field label={t("title")} value={meta.titles[lang]} onChange={(v) => setMeta({ titles: { ...meta.titles, [lang]: v } })} error={lang === "ru" && !meta.titles.ru.trim() ? t("needRuTitle") : undefined} />
             </div>
@@ -528,7 +540,7 @@ export function LessonEditor({
             <div className="md:col-span-2">
               <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ colab_url: v })} placeholder="https://colab.research.google.com/…" />
             </div>
-          </div>
+          </fieldset>
         )}
       </div>
 

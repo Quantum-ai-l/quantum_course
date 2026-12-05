@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { UsersAdmin } from "@/components/admin/UsersAdmin";
-import { getCurrentUser } from "@/lib/session";
+import { requireAdmin } from "@/lib/admin/guard";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -11,6 +11,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
-  const me = await getCurrentUser();
-  return <UsersAdmin me={me?.name ?? ""} />;
+  await requireAdmin();
+  return <UsersAdmin />;
 }

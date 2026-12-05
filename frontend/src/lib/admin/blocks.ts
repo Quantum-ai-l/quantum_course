@@ -14,13 +14,14 @@ export type Block =
   | { id: string; type: "formula"; tex: string }
   | { id: string; type: "code"; qiskit: string; pennylane: string }
   | { id: string; type: "figure"; src: string; alt: string; caption: string }
-  | { id: string; type: "circuit"; circuitId: string };
+  | { id: string; type: "circuit"; circuitId: string }
+  | { id: string; type: "table"; text: string; caption: string };
 
 export type BlockType = Block["type"];
 /** id файла по ссылке рисунка /api/v1/files/{id}; старые data:-ссылки из браузера — null. */
 export const fileIdOf = (src: string): string | null => /\/api\/v1\/files\/([0-9a-f-]{36})$/i.exec(src)?.[1] ?? null;
 
-export const BLOCK_TYPES: BlockType[] = ["heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit"];
+export const BLOCK_TYPES: BlockType[] = ["heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit", "table"];
 export const CALLOUT_KINDS: CalloutKind[] = ["goals", "analogy", "note", "try", "remember"];
 
 let seq = 0;
@@ -37,6 +38,7 @@ export function emptyBlock(type: BlockType): Block {
     case "code": return { id, type, qiskit: "", pennylane: "" };
     case "figure": return { id, type, src: "", alt: "", caption: "" };
     case "circuit": return { id, type, circuitId: "" };
+    case "table": return { id, type, text: "", caption: "" };
   }
 }
 
@@ -85,7 +87,53 @@ export function inlineMarkup(text: string): { html: string; terms: string[] } {
 
 const lines = (t: string) => t.split("\n").map((l) => l.trim()).filter(Boolean);
 
-export type BlockError = { id: string; code: "required" | "unknownTerm" | "altRequired" | "duplicateAnchor"; detail?: string };
+/** Таблица: строки через \n, ячейки через | (литерал — \|), как table_rows на сервере. */
+/** Делит строку по | без \ перед ним и вне [[…]]; \| остаётся в ячейке до снятия экранирования. */
+function splitCells(line: string): string[] {
+  const cells: string[] = [];
+  let cur = "";
+  let inTerm = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (ch === "\\" && line[i + 1] === "|") {
+      cur += "\\|";
+      i++;
+    } else if (line.startsWith("[[", i)) {
+      inTerm = true;
+      cur += "[[";
+      i++;
+    } else if (inTerm && line.startsWith("]]", i)) {
+      inTerm = false;
+      cur += "]]";
+      i++;
+    } else if (ch === "|" && !inTerm) {
+      cells.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur);
+  return cells;
+}
+export const TABLE_MIN_COLS = 2;
+export const TABLE_MAX_COLS = 8;
+export const tableRows = (text: string): string[][] =>
+  text
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => splitCells(l).map((c) => c.replace(/\\\|/g, "|").trim()));
+
+/** Ошибка формы таблицы: "rows" | "cells" | "columns: N" (сервер присылает то же с текстом после двоеточия). */
+export function tableShapeError(rows: string[][]): string | null {
+  if (rows.length < 2) return "rows";
+  const cols = new Set(rows.map((r) => r.length));
+  if (cols.size > 1) return "cells";
+  const n = rows[0]!.length;
+  return n < TABLE_MIN_COLS || n > TABLE_MAX_COLS ? `columns: ${n}` : null;
+}
+
+export type BlockError = { id: string; code: "required" | "unknownTerm" | "altRequired" | "duplicateAnchor" | "tableShape"; detail?: string };
 
 /** Проверка блоков, как на сервере: обязательные поля и известные термины (иначе 422 с номером блока). */
 export function validate(blocks: Block[], knownTerms: Set<string>): BlockError[] {
@@ -119,9 +167,22 @@ export function validate(blocks: Block[], knownTerms: Set<string>): BlockError[]
       case "circuit":
         required(b.circuitId);
         break;
+      case "table": {
+        required(b.text);
+        const shape = b.text.trim() ? tableShapeError(tableRows(b.text)) : null;
+        if (shape) errors.push({ id: b.id, code: "tableShape", detail: shape });
+        break;
+      }
     }
     if ("text" in b) {
-      for (const slug of inlineMarkup(b.text).terms) {
+      // В таблице разметка живёт в ячейках (там \| уже превращён в |), а не в сыром тексте
+      const src = b.type === "table" ? tableRows(b.text).flat() : [b.text];
+      for (const slug of src.flatMap((x) => inlineMarkup(x).terms)) {
+        if (!knownTerms.has(slug)) errors.push({ id: b.id, code: "unknownTerm", detail: slug });
+      }
+    }
+    if (b.type === "table") {
+      for (const slug of inlineMarkup(b.caption).terms) {
         if (!knownTerms.has(slug)) errors.push({ id: b.id, code: "unknownTerm", detail: slug });
       }
     }
@@ -171,6 +232,13 @@ export function buildLesson(blocks: Block[]) {
           return `<figure><img src="${attr(b.src)}" alt="${attr(b.alt)}"><figcaption>${md(b.caption)}</figcaption></figure>`;
         case "circuit":
           return `<div class="circuit" data-circuit-id="${attr(b.circuitId)}"></div>`;
+        case "table": {
+          const [head = [], ...body] = tableRows(b.text);
+          const cap = b.caption.trim() ? `<caption>${md(b.caption)}</caption>` : "";
+          const th = head.map((c) => `<th scope="col">${md(c)}</th>`).join("");
+          const trs = body.map((r) => `<tr>${r.map((c) => `<td>${md(c)}</td>`).join("")}</tr>`).join("");
+          return `<div class="table-wrap"><table>${cap}<thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`;
+        }
       }
     })
     .join("\n");

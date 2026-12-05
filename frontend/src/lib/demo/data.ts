@@ -133,7 +133,7 @@ export const DISCIPLINES: DemoDiscipline[] = [
         id: "bell",
         lessonNumber: 8,
         requiresDevice: true,
-        device: "SpinQ Gemini Mini",
+        device: "SpinQ Gemini Mini №1",
         minFidelity: 0.8,
         title: { ru: "Состояния Белла на двух кубитах" },
         goal: { ru: "Приготовить состояние Белла |Φ⁺⟩ на симуляторе и устройстве SpinQ и сравнить результаты." },
@@ -161,7 +161,12 @@ export const LIBRARY: DemoLibraryItem[] = [
   { kind: "appendix", title: "Версии библиотек", source: "qiskit 2.6.2 · qiskit-aer 0.18.2 · pennylane 0.45.1", discipline: "qc101" },
 ];
 
-export const DEVICES: DemoDevice[] = [
-  { name: "SpinQ Gemini Mini", qubits: 2, nuclei: "¹H, ³¹P", technology: { ru: "ЯМР", en: "NMR", kk: "ЯМР" }, temperature: { ru: "комнатная", en: "room temperature", kk: "бөлме температурасы" }, status: "available", usedIn: ["QC 101"] },
-  { name: "SpinQ Triangulum", qubits: 3, nuclei: "¹H, ¹³C, ³¹P", technology: { ru: "ЯМР", en: "NMR", kk: "ЯМР" }, temperature: { ru: "комнатная", en: "room temperature", kk: "бөлме температурасы" }, status: "available", usedIn: [] },
-];
+export const DEVICES: DemoDevice[] = Array.from({ length: 7 }, (_, i) => ({
+  name: `SpinQ Gemini Mini №${i + 1}`,
+  qubits: 2,
+  nuclei: "¹H, ³¹P",
+  technology: { ru: "ЯМР", en: "NMR", kk: "ЯМР" },
+  temperature: { ru: "комнатная", en: "room temperature", kk: "бөлме температурасы" },
+  status: "available",
+  usedIn: i === 0 ? ["QC 101"] : [],
+}));

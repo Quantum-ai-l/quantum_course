@@ -127,7 +127,6 @@ export const STORE = {
   lesson: (id: string) => `qq.admin.lesson.${id}`,
   lessonDraft: (id: string) => `qq.admin.lesson.${id}.draft`,
   lab: (id: string) => `qq.admin.lab.${id}`,
-  users: "qq.admin.users",
   devices: "qq.admin.devices",
   glossary: "qq.admin.glossary",
   library: "qq.admin.library",
