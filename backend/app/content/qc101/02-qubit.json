@@ -1,0 +1,772 @@
+{
+ "discipline": "QC 101",
+ "number": 2,
+ "duration_min": 30,
+ "title": {
+  "ru": "Что такое кубит",
+  "kk": "Кубит деген не",
+  "en": "What is a qubit"
+ },
+ "terms": {
+  "qubit": {
+   "ru": {
+    "term": "Кубит",
+    "definition": "Наименьшая единица квантовой информации: может находиться в суперпозиции состояний |0⟩ и |1⟩."
+   },
+   "kk": {
+    "term": "Кубит",
+    "definition": "Кванттық ақпараттың ең кіші бірлігі: |0⟩ және |1⟩ күйлерінің суперпозициясында бола алады."
+   },
+   "en": {
+    "term": "Qubit",
+    "definition": "The smallest unit of quantum information: it can be in a superposition of the states |0⟩ and |1⟩."
+   }
+  },
+  "superposition": {
+   "ru": {
+    "term": "Суперпозиция",
+    "definition": "Состояние кубита, которое является комбинацией базисных состояний с комплексными амплитудами."
+   },
+   "kk": {
+    "term": "Суперпозиция",
+    "definition": "Кубит күйі базистік күйлердің комплекс амплитудалары бар комбинациясы болатын жағдай."
+   },
+   "en": {
+    "term": "Superposition",
+    "definition": "A qubit state that is a combination of basis states with complex amplitudes."
+   }
+  },
+  "amplitude": {
+   "ru": {
+    "term": "Амплитуда",
+    "definition": "Комплексный коэффициент при базисном состоянии; квадрат её модуля равен вероятности исхода измерения."
+   },
+   "kk": {
+    "term": "Амплитуда",
+    "definition": "Базистік күйдің комплекс коэффициенті; оның модулінің квадраты өлшеу нәтижесінің ықтималдығына тең."
+   },
+   "en": {
+    "term": "Amplitude",
+    "definition": "The complex coefficient of a basis state; the squared magnitude of it equals the probability of a measurement outcome."
+   }
+  },
+  "bloch-sphere": {
+   "ru": {
+    "term": "Сфера Блоха",
+    "definition": "Геометрическое представление чистого состояния одного кубита точкой на единичной сфере."
+   },
+   "kk": {
+    "term": "Блох сферасы",
+    "definition": "Бір кубиттің таза күйін бірлік сферадағы нүкте ретінде геометриялық бейнелеу."
+   },
+   "en": {
+    "term": "Bloch sphere",
+    "definition": "A geometric picture of the pure state of a single qubit as a point on the unit sphere."
+   }
+  },
+  "measurement": {
+   "ru": {
+    "term": "Измерение",
+    "definition": "Операция, которая переводит кубит в одно из базисных состояний с вероятностью, равной квадрату амплитуды."
+   },
+   "kk": {
+    "term": "Өлшеу",
+    "definition": "Кубитті амплитуданың квадратына тең ықтималдықпен базистік күйлердің біріне ауыстыратын операция."
+   },
+   "en": {
+    "term": "Measurement",
+    "definition": "An operation that puts a qubit into one of the basis states with a probability equal to the squared amplitude."
+   }
+  },
+  "entanglement": {
+   "ru": {
+    "term": "Запутанность",
+    "definition": "Связь кубитов, при которой состояние системы нельзя описать состояниями отдельных кубитов."
+   },
+   "kk": {
+    "term": "Шатасу",
+    "definition": "Кубиттердің жүйе күйін жеке кубиттердің күйлерімен сипаттауға болмайтын байланысы."
+   },
+   "en": {
+    "term": "Entanglement",
+    "definition": "A link between qubits in which the state of the system cannot be described by the states of the individual qubits."
+   }
+  }
+ },
+ "circuits": {
+  "ry-06-08": {
+   "title": "RY(1.8546): 0.6|0⟩ + 0.8|1⟩",
+   "definition": {
+    "version": 1,
+    "num_qubits": 1,
+    "num_clbits": 1,
+    "ops": [
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       1.8546
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять, чем [[термин:qubit|кубит]] отличается от бита.\nПознакомиться с тремя ключевыми явлениями: [[термин:superposition|суперпозицией]], [[термин:measurement|измерением]] и [[термин:entanglement|запутанностью]].\nНаучиться считать вероятности результатов измерения по [[термин:amplitude|амплитудам]]."
+     },
+     {
+      "type": "paragraph",
+      "text": "Слово «квант» означает наименьшую неделимую порцию. Свет, например, переносит энергию порциями — фотонами. На уровне атомов и элементарных частиц многие величины меняются не плавно, а скачками, и поведение частиц подчиняется законам квантовой механики. Нам не нужна вся физика: достаточно трёх явлений, которые и делают квантовые вычисления возможными."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "[[термин:qubit|Кубиттің]] биттен айырмашылығын түсіну.\nҮш негізгі құбылыспен танысу: [[термин:superposition|суперпозиция]], [[термин:measurement|өлшеу]] және [[термин:entanglement|шатасу]].\nӨлшеу нәтижелерінің ықтималдықтарын [[термин:amplitude|амплитудалар]] арқылы есептеуді үйрену."
+     },
+     {
+      "type": "paragraph",
+      "text": "«Квант» сөзі ең кіші бөлінбейтін үлесті білдіреді. Мысалы, жарық энергияны үлестермен — фотондармен тасымалдайды. Атомдар мен элементар бөлшектер деңгейінде көптеген шамалар бірқалыпты емес, секірмелі түрде өзгереді, ал бөлшектердің мінез-құлқы кванттық механика заңдарына бағынады. Бізге бүкіл физика қажет емес: кванттық есептеулерді мүмкін ететін үш құбылысты білу жеткілікті."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand how a [[термин:qubit|qubit]] differs from a bit.\nMeet the three key phenomena: [[термин:superposition|superposition]], [[термин:measurement|measurement]] and [[термин:entanglement|entanglement]].\nLearn to compute the probabilities of measurement results from [[термин:amplitude|amplitudes]]."
+     },
+     {
+      "type": "paragraph",
+      "text": "The word \"quantum\" means the smallest indivisible portion. Light, for example, carries energy in portions called photons. At the level of atoms and elementary particles many quantities change not smoothly but in jumps, and particles behave according to the laws of quantum mechanics. We do not need all of the physics — three phenomena are enough, and they are what make quantum computing possible."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Кубит",
+    "kk": "Кубит",
+    "en": "The qubit"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Кубит (квантовый бит) — система, у которой есть два базовых состояния. Их обозначают $|0\\rangle$ и $|1\\rangle$ (читается «кет ноль» и «кет один»). Физически это может быть, например, спин ядра в молекуле, уровень энергии иона или ток в сверхпроводящем контуре."
+     },
+     {
+      "type": "paragraph",
+      "text": "Классический бит всегда находится либо в 0, либо в 1. Кубит может находиться в суперпозиции — комбинации обоих базовых состояний:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Числа $\\alpha$ и $\\beta$ называются амплитудами. Они определяют, с какой вероятностью при измерении мы увидим 0 или 1."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Кубит (кванттық бит) — екі базалық күйі бар жүйе. Олар $|0\\rangle$ және $|1\\rangle$ деп белгіленеді («кет нөл» және «кет бір» деп оқылады). Физикалық тұрғыдан бұл, мысалы, молекуладағы ядроның спині, ионның энергия деңгейі немесе асқын өткізгіш контурдағы ток болуы мүмкін."
+     },
+     {
+      "type": "paragraph",
+      "text": "Классикалық бит әрқашан не 0, не 1 күйінде болады. Кубит суперпозицияда — екі базалық күйдің комбинациясында бола алады:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "$\\alpha$ және $\\beta$ сандары амплитудалар деп аталады. Олар өлшеу кезінде 0 немесе 1 шығу ықтималдығын анықтайды."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "A qubit (quantum bit) is a system with two basis states. They are written $|0\\rangle$ and $|1\\rangle$ (read \"ket zero\" and \"ket one\"). Physically this could be, for example, the spin of a nucleus in a molecule, an energy level of an ion, or a current in a superconducting loop."
+     },
+     {
+      "type": "paragraph",
+      "text": "A classical bit is always either 0 or 1. A qubit can be in a superposition — a combination of both basis states:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\alpha|0\\rangle + \\beta|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "The numbers $\\alpha$ and $\\beta$ are called amplitudes. They determine how likely we are to see 0 or 1 when we measure."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Измерение",
+    "kk": "Өлшеу",
+    "en": "Measurement"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Когда мы измеряем кубит, суперпозиция исчезает: мы получаем ровно 0 или ровно 1, а кубит после этого остаётся в том состоянии, которое мы увидели. Вероятности результатов равны квадратам модулей амплитуд:"
+     },
+     {
+      "type": "formula",
+      "tex": "P(0) = |\\alpha|^2, \\quad P(1) = |\\beta|^2, \\quad |\\alpha|^2 + |\\beta|^2 = 1"
+     },
+     {
+      "type": "paragraph",
+      "text": "Последнее равенство — условие нормировки: вероятности всех исходов в сумме дают 100%."
+     },
+     {
+      "type": "paragraph",
+      "text": "Разберём пример из названия занятия. Пусть кубит находится в состоянии"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = 0{,}6|0\\rangle + 0{,}8|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Тогда $P(0) = 0{,}6^2 = 0{,}36$, $P(1) = 0{,}8^2 = 0{,}64$. Проверка: $0{,}36 + 0{,}64 = 1$. Если приготовить такой кубит 1000 раз и каждый раз измерить, примерно в 360 случаях выпадет 0 и примерно в 640 — единица."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Монета, которая крутится на столе, — ещё не «орёл» и не «решка». Когда мы накрываем её ладонью, она становится чем-то одним. Аналогия неполная: у кубита есть амплитуды, которые могут быть отрицательными и складываться или гаситься, — именно на этом построены квантовые алгоритмы."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Суперпозиция — не «незнание»: кубит не находится «на самом деле» в 0 или 1, пока мы не посмотрели. Амплитуды разных путей вычисления могут интерферировать — усиливать или гасить друг друга, как волны на воде. У подброшенной монеты такого эффекта нет."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Кубитті өлшегенде суперпозиция жоғалады: біз дәл 0 немесе дәл 1 аламыз, ал кубит бұдан кейін біз көрген күйде қалады. Нәтижелердің ықтималдықтары амплитудалар модульдерінің квадраттарына тең:"
+     },
+     {
+      "type": "formula",
+      "tex": "P(0) = |\\alpha|^2, \\quad P(1) = |\\beta|^2, \\quad |\\alpha|^2 + |\\beta|^2 = 1"
+     },
+     {
+      "type": "paragraph",
+      "text": "Соңғы теңдік — нормалау шарты: барлық нәтижелердің ықтималдықтарының қосындысы 100%-ға тең."
+     },
+     {
+      "type": "paragraph",
+      "text": "Сабақ атауындағы мысалды қарастырайық. Кубит мына күйде болсын:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = 0{,}6|0\\rangle + 0{,}8|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Онда $P(0) = 0{,}6^2 = 0{,}36$, $P(1) = 0{,}8^2 = 0{,}64$. Тексеру: $0{,}36 + 0{,}64 = 1$. Мұндай кубитті 1000 рет дайындап, әр жолы өлшесек, шамамен 360 жағдайда 0, ал шамамен 640 жағдайда 1 шығады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Үстел үстінде айналып тұрған тиын әлі «елтаңба» да, «сан» да емес. Оны алақанмен жапқанда, ол солардың біріне айналады. Ұқсастық толық емес: кубиттің теріс болуы, бір-бірімен қосылуы немесе бірін-бірі жоюы мүмкін амплитудалары бар — кванттық алгоритмдер дәл осыған негізделген."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Суперпозиция — «білмеу» емес: біз қарамайынша кубит «шын мәнінде» 0 немесе 1 күйінде болмайды. Есептеудің әртүрлі жолдарының амплитудалары судағы толқындар сияқты интерференцияланады — бірін-бірі күшейтеді немесе жояды. Лақтырылған тиында мұндай әсер жоқ."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "When we measure a qubit, the superposition disappears: we get exactly 0 or exactly 1, and afterwards the qubit stays in the state we observed. The probabilities of the results are the squared magnitudes of the amplitudes:"
+     },
+     {
+      "type": "formula",
+      "tex": "P(0) = |\\alpha|^2, \\quad P(1) = |\\beta|^2, \\quad |\\alpha|^2 + |\\beta|^2 = 1"
+     },
+     {
+      "type": "paragraph",
+      "text": "The last equation is the normalisation condition: the probabilities of all outcomes add up to 100%."
+     },
+     {
+      "type": "paragraph",
+      "text": "Let us work through the example from the lesson title. Suppose the qubit is in the state"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = 0.6|0\\rangle + 0.8|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Then $P(0) = 0.6^2 = 0.36$ and $P(1) = 0.8^2 = 0.64$. Check: $0.36 + 0.64 = 1$. If we prepare this qubit 1000 times and measure it each time, we will see 0 about 360 times and 1 about 640 times."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "A coin spinning on a table is neither heads nor tails yet. When we cover it with a hand, it becomes one of them. The analogy is incomplete: a qubit has amplitudes that can be negative and can add up or cancel out — quantum algorithms are built on exactly this."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Superposition is not \"not knowing\": the qubit is not \"really\" in 0 or 1 until we look. Amplitudes of different computational paths can interfere — reinforce or cancel each other, like waves on water. A tossed coin has no such effect."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Кубит в состоянии 0,6|0⟩ + 0,8|1⟩. С какой вероятностью при измерении выпадет 1?",
+    "kk": "Кубит 0,6|0⟩ + 0,8|1⟩ күйінде. Өлшегенде 1 шығу ықтималдығы қандай?",
+    "en": "A qubit is in the state 0.6|0⟩ + 0.8|1⟩. What is the probability of measuring 1?"
+   },
+   "explanation": {
+    "ru": "Вероятность связана с амплитудой нужного состояния не напрямую: вспомните правило измерения.",
+    "kk": "Ықтималдық қажетті күйдің амплитудасымен тікелей тең емес: өлшеу ережесін еске түсіріңіз.",
+    "en": "The probability is not simply the amplitude: recall the measurement rule."
+   },
+   "options": [
+    {
+     "ru": "0,8",
+     "kk": "0,8",
+     "en": "0.8"
+    },
+    {
+     "ru": "0,64",
+     "kk": "0,64",
+     "en": "0.64"
+    },
+    {
+     "ru": "0,36",
+     "kk": "0,36",
+     "en": "0.36"
+    },
+    {
+     "ru": "0,2",
+     "kk": "0,2",
+     "en": "0.2"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что происходит с кубитом в суперпозиции после измерения?",
+    "kk": "Суперпозициядағы кубитпен өлшеуден кейін не болады?",
+    "en": "What happens to a qubit in superposition after measurement?"
+   },
+   "explanation": {
+    "ru": "Подумайте, сохраняется ли суперпозиция после того, как результат получен.",
+    "kk": "Нәтиже алынғаннан кейін суперпозиция сақтала ма, ойланып көріңіз.",
+    "en": "Consider whether the superposition survives once a result has been obtained."
+   },
+   "options": [
+    {
+     "ru": "Остаётся в той же суперпозиции",
+     "kk": "Сол суперпозицияда қалады",
+     "en": "It stays in the same superposition"
+    },
+    {
+     "ru": "Переходит в то состояние, которое показало измерение",
+     "kk": "Өлшеу көрсеткен күйге өтеді",
+     "en": "It goes into the state shown by the measurement"
+    },
+    {
+     "ru": "Исчезает",
+     "kk": "Жоғалып кетеді",
+     "en": "It disappears"
+    },
+    {
+     "ru": "Переходит в |0⟩ независимо от результата",
+     "kk": "Нәтижеге қарамастан |0⟩ күйіне өтеді",
+     "en": "It goes into |0⟩ regardless of the result"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Может ли кубит находиться в состоянии 0,5|0⟩ + 0,5|1⟩?",
+    "kk": "Кубит 0,5|0⟩ + 0,5|1⟩ күйінде бола ала ма?",
+    "en": "Can a qubit be in the state 0.5|0⟩ + 0.5|1⟩?"
+   },
+   "explanation": {
+    "ru": "Проверьте условие нормировки для этих амплитуд.",
+    "kk": "Осы амплитудалар үшін нормалау шартын тексеріңіз.",
+    "en": "Check the normalisation condition for these amplitudes."
+   },
+   "options": [
+    {
+     "ru": "Да, это равная суперпозиция",
+     "kk": "Иә, бұл тең суперпозиция",
+     "en": "Yes, it is an equal superposition"
+    },
+    {
+     "ru": "Нет, сумма квадратов амплитуд равна 0,5, а не 1",
+     "kk": "Жоқ, амплитудалар квадраттарының қосындысы 1 емес, 0,5-ке тең",
+     "en": "No, the squared amplitudes add up to 0.5, not 1"
+    },
+    {
+     "ru": "Да, если амплитуды положительные",
+     "kk": "Иә, егер амплитудалар оң болса",
+     "en": "Yes, if the amplitudes are positive"
+    },
+    {
+     "ru": "Только на реальном устройстве",
+     "kk": "Тек нақты құрылғыда",
+     "en": "Only on a real device"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Сфера Блоха",
+    "kk": "Блох сферасы",
+    "en": "The Bloch sphere"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Состояние одного кубита удобно изображать точкой на поверхности шара — [[термин:bloch-sphere|сфере Блоха]]. Северный полюс — состояние $|0\\rangle$, южный — $|1\\rangle$. Точки на экваторе — равные суперпозиции, где 0 и 1 выпадают с вероятностью 50% каждая. Чем ближе точка к северному полюсу, тем вероятнее результат 0."
+     },
+     {
+      "type": "paragraph",
+      "text": "Положение точки по «широте» задаёт вероятности, а по «долготе» — фазу: относительный знак или угол между амплитудами. Фазу нельзя увидеть одним измерением, но она влияет на то, как кубит поведёт себя дальше в схеме. Вентили, которые мы изучим в модуле 2, — это повороты стрелки на этой сфере."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бір кубиттің күйін шар бетіндегі нүкте — [[термин:bloch-sphere|Блох сферасы]] ретінде бейнелеу ыңғайлы. Солтүстік полюс — $|0\\rangle$ күйі, оңтүстік полюс — $|1\\rangle$. Экватордағы нүктелер — 0 мен 1 әрқайсысы 50% ықтималдықпен шығатын тең суперпозициялар. Нүкте солтүстік полюске неғұрлым жақын болса, 0 нәтижесі соғұрлым ықтималырақ."
+     },
+     {
+      "type": "paragraph",
+      "text": "Нүктенің «ендігі» ықтималдықтарды, ал «бойлығы» фазаны — амплитудалар арасындағы салыстырмалы таңбаны немесе бұрышты анықтайды. Фазаны бір өлшеуде көру мүмкін емес, бірақ ол кубиттің сұлбада әрі қарай қалай әрекет ететініне әсер етеді. 2-модульде оқитын вентильдер — осы сферадағы бағыттаушының бұрылыстары."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The state of a single qubit is conveniently pictured as a point on the surface of a ball — [[термин:bloch-sphere|the Bloch sphere]]. The north pole is the state $|0\\rangle$, the south pole is $|1\\rangle$. Points on the equator are equal superpositions, where 0 and 1 each appear with probability 50%. The closer the point is to the north pole, the more likely the result 0."
+     },
+     {
+      "type": "paragraph",
+      "text": "The \"latitude\" of the point sets the probabilities, and the \"longitude\" sets the phase: the relative sign or angle between the amplitudes. Phase cannot be seen in a single measurement, but it affects how the qubit behaves later in the circuit. The gates we study in Module 2 are rotations of the arrow on this sphere."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Где на сфере Блоха находится состояние |1⟩?",
+    "kk": "Блох сферасында |1⟩ күйі қай жерде орналасқан?",
+    "en": "Where on the Bloch sphere is the state |1⟩?"
+   },
+   "explanation": {
+    "ru": "Вспомните, где на сфере расположены |0⟩, |1⟩ и равные суперпозиции.",
+    "kk": "Сферада |0⟩, |1⟩ және тең суперпозициялар қайда орналасатынын еске түсіріңіз.",
+    "en": "Recall where |0⟩, |1⟩ and the equal superpositions sit on the sphere."
+   },
+   "options": [
+    {
+     "ru": "На северном полюсе",
+     "kk": "Солтүстік полюсте",
+     "en": "At the north pole"
+    },
+    {
+     "ru": "На южном полюсе",
+     "kk": "Оңтүстік полюсте",
+     "en": "At the south pole"
+    },
+    {
+     "ru": "На экваторе",
+     "kk": "Экваторда",
+     "en": "On the equator"
+    },
+    {
+     "ru": "В центре шара",
+     "kk": "Шардың ортасында",
+     "en": "At the centre of the ball"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Запутанность",
+    "kk": "Шатасу",
+    "en": "Entanglement"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Несколько кубитов могут находиться в общем состоянии, которое нельзя описать по отдельности для каждого. Например, у двух кубитов в состоянии"
+     },
+     {
+      "type": "formula",
+      "tex": "\\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "каждый по отдельности при измерении даёт 0 или 1 с вероятностью 50%, но результаты всегда совпадают. Это запутанность. Она не позволяет передавать сообщения быстрее света, но служит ресурсом для алгоритмов, телепортации и квантовой криптографии. Подробно мы разберём её в занятии 8."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бірнеше кубит әрқайсысына жеке сипаттауға келмейтін ортақ күйде бола алады. Мысалы, мына күйдегі екі кубит:"
+     },
+     {
+      "type": "formula",
+      "tex": "\\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "өлшегенде әрқайсысы жеке алғанда 50% ықтималдықпен 0 немесе 1 береді, бірақ нәтижелері әрқашан сәйкес келеді. Бұл — кванттық шатасу. Ол хабарларды жарық жылдамдығынан жылдам жіберуге мүмкіндік бермейді, бірақ алгоритмдер, телепортация және кванттық криптография үшін ресурс болып табылады. Оны 8-сабақта толығырақ қарастырамыз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Several qubits can be in a joint state that cannot be described separately for each of them. For example, for two qubits in the state"
+     },
+     {
+      "type": "formula",
+      "tex": "\\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "each qubit on its own gives 0 or 1 with probability 50% when measured, but the results always agree. This is entanglement. It does not allow messages to be sent faster than light, but it is a resource for algorithms, teleportation and quantum cryptography. We will study it in detail in Lesson 8."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Два кубита в состоянии (|00⟩ + |11⟩)/√2. Первый кубит измерили и получили 1. Что покажет второй?",
+    "kk": "Екі кубит (|00⟩ + |11⟩)/√2 күйінде. Бірінші кубитті өлшегенде 1 шықты. Екіншісі не көрсетеді?",
+    "en": "Two qubits are in the state (|00⟩ + |11⟩)/√2. The first qubit was measured and gave 1. What will the second show?"
+   },
+   "explanation": {
+    "ru": "Посмотрите, какие пары битов вообще присутствуют в записи этого состояния.",
+    "kk": "Осы күйдің жазылуында қандай бит жұптары бар екеніне қараңыз.",
+    "en": "Look at which bit pairs actually appear in this state."
+   },
+   "options": [
+    {
+     "ru": "0 или 1 с вероятностью 50%",
+     "kk": "50% ықтималдықпен 0 немесе 1",
+     "en": "0 or 1 with probability 50%"
+    },
+    {
+     "ru": "Обязательно 1",
+     "kk": "Міндетті түрде 1",
+     "en": "Definitely 1"
+    },
+    {
+     "ru": "Обязательно 0",
+     "kk": "Міндетті түрде 0",
+     "en": "Definitely 0"
+    },
+    {
+     "ru": "Измерение невозможно",
+     "kk": "Өлшеу мүмкін емес",
+     "en": "It cannot be measured"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Сколько информации в кубитах",
+    "kk": "Кубиттерде қанша ақпарат бар",
+    "en": "How much information is in qubits"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Для описания n кубитов нужно $2^n$ амплитуд: для 10 кубитов — 1024 числа, для 50 — около $10^{15}$. Поэтому даже большие суперкомпьютеры не могут напрямую моделировать произвольные системы из сотен кубитов. Но при измерении n кубитов мы получаем только n битов. Искусство квантового алгоритма — устроить интерференцию так, чтобы нужный ответ выпадал с высокой вероятностью."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "n кубитті сипаттау үшін $2^n$ амплитуда қажет: 10 кубит үшін — 1024 сан, 50 кубит үшін — шамамен $10^{15}$. Сондықтан тіпті үлкен суперкомпьютерлер жүздеген кубиттен тұратын кез келген жүйені тікелей модельдей алмайды. Бірақ n кубитті өлшегенде біз тек n бит аламыз. Кванттық алгоритмнің шеберлігі — қажетті жауап жоғары ықтималдықпен шығатындай интерференцияны ұйымдастыруда."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Describing n qubits takes $2^n$ amplitudes: 1024 numbers for 10 qubits, about $10^{15}$ for 50. That is why even large supercomputers cannot directly simulate arbitrary systems of hundreds of qubits. Yet measuring n qubits gives only n bits. The art of a quantum algorithm is to arrange interference so that the desired answer appears with high probability."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько амплитуд нужно, чтобы описать состояние 10 кубитов?",
+    "kk": "10 кубиттің күйін сипаттау үшін қанша амплитуда қажет?",
+    "en": "How many amplitudes are needed to describe the state of 10 qubits?"
+   },
+   "explanation": {
+    "ru": "Вспомните, как число амплитуд зависит от числа кубитов.",
+    "kk": "Амплитудалар саны кубиттер санына қалай тәуелді екенін еске түсіріңіз.",
+    "en": "Recall how the number of amplitudes depends on the number of qubits."
+   },
+   "options": [
+    {
+     "ru": "10",
+     "kk": "10",
+     "en": "10"
+    },
+    {
+     "ru": "20",
+     "kk": "20",
+     "en": "20"
+    },
+    {
+     "ru": "100",
+     "kk": "100",
+     "en": "100"
+    },
+    {
+     "ru": "1024",
+     "kk": "1024",
+     "en": "1024"
+    }
+   ],
+   "correct": 3
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: кубит 0,6|0⟩ + 0,8|1⟩",
+    "kk": "Код: 0,6|0⟩ + 0,8|1⟩ кубиті",
+    "en": "Code: the qubit 0.6|0⟩ + 0.8|1⟩"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Приготовим состояние из примера поворотом RY на угол $\\theta$, для которого $\\cos(\\theta/2) = 0{,}6$. Сам вентиль RY мы разберём в занятии 5, сейчас важен результат."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ry-06-08"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ntheta = 2 * np.arccos(0.6)       # угол, при котором амплитуды равны 0.6 и 0.8\nqc = QuantumCircuit(1)\nqc.ry(theta, 0)\nstate = Statevector(qc)\nprint(state)                       # амплитуды [0.6, 0.8]\nprint(state.probabilities())       # [0.36 0.64]",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef circuit():\n    qml.RY(2 * np.arccos(0.6), wires=0)\n    return qml.probs(wires=0)\nprint(circuit())   # [0.36 0.64]"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Замените 0.6 на $1/\\sqrt{2} \\approx 0.7071$. Какие вероятности получатся? Где на сфере Блоха находится это состояние?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубит — система с двумя базовыми состояниями $|0\\rangle$ и $|1\\rangle$, которая может быть в их суперпозиции $\\alpha|0\\rangle + \\beta|1\\rangle$.\nПри измерении получаем 0 с вероятностью $|\\alpha|^2$ и 1 с вероятностью $|\\beta|^2$; сумма вероятностей равна 1.\nИзмерение разрушает суперпозицию: после него кубит в том состоянии, которое мы увидели.\nСфера Блоха: полюса — $|0\\rangle$ и $|1\\rangle$, экватор — равные суперпозиции; вентили — повороты на сфере.\nЗапутанные кубиты дают согласованные результаты, их состояние нельзя описать по отдельности."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Мысалдағы күйді $\\cos(\\theta/2) = 0{,}6$ болатын $\\theta$ бұрышына RY бұрылысы арқылы дайындаймыз. RY вентилін 5-сабақта талдаймыз, қазір нәтиже маңызды."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ry-06-08"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ntheta = 2 * np.arccos(0.6)       # амплитудалар 0.6 және 0.8 болатын бұрыш\nqc = QuantumCircuit(1)\nqc.ry(theta, 0)\nstate = Statevector(qc)\nprint(state)                       # амплитудалар [0.6, 0.8]\nprint(state.probabilities())       # [0.36 0.64]",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef circuit():\n    qml.RY(2 * np.arccos(0.6), wires=0)\n    return qml.probs(wires=0)\nprint(circuit())   # [0.36 0.64]"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "0.6 мәнін $1/\\sqrt{2} \\approx 0.7071$ мәніне ауыстырыңыз. Қандай ықтималдықтар шығады? Бұл күй Блох сферасының қай жерінде орналасқан?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубит — $|0\\rangle$ және $|1\\rangle$ екі базалық күйі бар, олардың $\\alpha|0\\rangle + \\beta|1\\rangle$ суперпозициясында бола алатын жүйе.\nӨлшегенде $|\\alpha|^2$ ықтималдықпен 0, $|\\beta|^2$ ықтималдықпен 1 шығады; ықтималдықтардың қосындысы 1-ге тең.\nӨлшеу суперпозицияны бұзады: одан кейін кубит біз көрген күйде болады.\nБлох сферасы: полюстер — $|0\\rangle$ және $|1\\rangle$, экватор — тең суперпозициялар; вентильдер — сферадағы бұрылыстар.\nШатасқан кубиттер үйлесімді нәтижелер береді, олардың күйін жеке-жеке сипаттауға болмайды."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "We prepare the state from the example with an RY rotation by an angle $\\theta$ such that $\\cos(\\theta/2) = 0.6$. We will study the RY gate in Lesson 5; for now, the result is what matters."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ry-06-08"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ntheta = 2 * np.arccos(0.6)       # the angle that gives amplitudes 0.6 and 0.8\nqc = QuantumCircuit(1)\nqc.ry(theta, 0)\nstate = Statevector(qc)\nprint(state)                       # amplitudes [0.6, 0.8]\nprint(state.probabilities())       # [0.36 0.64]",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef circuit():\n    qml.RY(2 * np.arccos(0.6), wires=0)\n    return qml.probs(wires=0)\nprint(circuit())   # [0.36 0.64]"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Replace 0.6 with $1/\\sqrt{2} \\approx 0.7071$. What probabilities do you get? Where on the Bloch sphere is this state?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "A qubit is a system with two basis states $|0\\rangle$ and $|1\\rangle$ that can be in a superposition $\\alpha|0\\rangle + \\beta|1\\rangle$.\nMeasurement gives 0 with probability $|\\alpha|^2$ and 1 with probability $|\\beta|^2$; the probabilities add up to 1.\nMeasurement destroys the superposition: afterwards the qubit is in the state we observed.\nBloch sphere: the poles are $|0\\rangle$ and $|1\\rangle$, the equator holds equal superpositions; gates are rotations on the sphere.\nEntangled qubits give correlated results; their state cannot be described separately."
+     }
+    ]
+   }
+  }
+ ]
+}
