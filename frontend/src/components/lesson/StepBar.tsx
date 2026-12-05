@@ -7,10 +7,11 @@ import { Link } from "@/i18n/routing";
 import type { LessonStepItem, StepState } from "@/lib/content";
 
 /**
- * Полоска шагов занятия (ТЗ фронтенда, 5.1): плашка 32 px на шаг, состояние — значком
- * и цветом; текущий шаг — обводка 2 px и указатель под плашкой. Стрелки ← → двигают фокус,
+ * Полоска шагов занятия (ТЗ фронтенда, 5.1): тонкая линия, на ней по отметке на шаг —
+ * галочка (открыт или решён), «?» (вопрос) или номер; под отметкой номер шага, текущий
+ * подчёркнут чертой 2 px. Состояние — значком и цветом. Стрелки ← → двигают фокус,
  * Enter открывает шаг. Переход — без перезагрузки, адрес `?step=N`.
- * Гостю и незаписанному state приходит null — плашки без состояний.
+ * Гостю и незаписанному state приходит null — отметки без состояний.
  */
 export function StepBar({
   steps,
@@ -48,29 +49,30 @@ export function StepBar({
 
   return (
     <nav aria-label={t("label")} className="flex flex-col gap-2 print:hidden">
-      <ol ref={listRef} onKeyDown={onKey} className="flex gap-1 overflow-x-auto px-1 pb-2">
-        {steps.map((s) => {
+      <ol ref={listRef} onKeyDown={onKey} className="flex overflow-x-auto pb-1">
+        {steps.map((s, i) => {
           const isCurrent = s.number === current;
           const label = `${s.number}. ${s.title || t(`kind.${s.kind}`)} — ${stateText(s)}`;
           return (
-            <li key={s.number} className="relative flex shrink-0 flex-col items-center pt-1">
+            <li key={s.number} className="relative min-w-12 max-w-24 flex-1">
+              {/* отрезок линии до следующего шага */}
+              {i < steps.length - 1 && <span aria-hidden="true" className="absolute left-1/2 top-4 h-px w-full bg-line" />}
               <Link
                 href={{ pathname: href, query: { step: s.number } }}
                 scroll={false}
                 aria-current={isCurrent ? "step" : undefined}
                 aria-label={label}
                 title={label}
-                className={`flex h-8 w-8 items-center justify-center rounded ${tileLook(s.kind, s.state)} ${
-                  isCurrent ? "outline outline-2 outline-offset-2 outline-ink" : "hover:border-primary"
-                } [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11`}
+                className="group relative flex flex-col items-center gap-1 rounded pt-1"
               >
-                <TileIcon kind={s.kind} state={s.state} />
+                <span className={`flex h-6 w-8 items-center justify-center bg-white font-mono text-code font-medium ${markLook(s.kind, s.state, isCurrent)}`}>
+                  <Mark kind={s.kind} state={s.state} number={s.number} />
+                </span>
+                <span className={`font-mono text-label ${isCurrent ? "font-medium text-ink" : "text-muted group-hover:text-primary"}`}>
+                  {String(s.number).padStart(2, "0")}
+                </span>
+                <span aria-hidden="true" className={`h-0.5 w-6 ${isCurrent ? "bg-primary" : "bg-transparent group-hover:bg-line"}`} />
               </Link>
-              {/* указатель под текущим шагом */}
-              <span
-                aria-hidden="true"
-                className={`mt-1 h-0 w-0 border-x-4 border-b-4 border-x-transparent ${isCurrent ? "border-b-ink" : "border-b-transparent"}`}
-              />
             </li>
           );
         })}
@@ -92,17 +94,18 @@ export function StepBar({
   );
 }
 
-function tileLook(kind: LessonStepItem["kind"], state: StepState | null): string {
+function markLook(kind: LessonStepItem["kind"], state: StepState | null, isCurrent: boolean): string {
   if (kind === "question") {
-    if (state === "solved") return "bg-success text-white";
-    if (state === "tried") return "border border-danger bg-white text-danger";
-    return "border border-line bg-white text-muted";
+    if (state === "solved") return "text-success";
+    if (state === "tried") return "text-danger";
+  } else if (state === "viewed") {
+    return "text-primary";
   }
-  return state === "viewed" ? "bg-primary text-white" : "border border-line bg-white";
+  return isCurrent ? "text-ink" : "text-muted";
 }
 
-function TileIcon({ kind, state }: { kind: LessonStepItem["kind"]; state: StepState | null }) {
-  if (kind === "question" && state === "solved") return <Check aria-hidden="true" size={16} strokeWidth={2} />;
-  if (kind === "question") return <span aria-hidden="true" className="font-mono text-code font-medium">?</span>;
-  return null;
+function Mark({ kind, state, number }: { kind: LessonStepItem["kind"]; state: StepState | null; number: number }) {
+  const done = kind === "question" ? state === "solved" : state === "viewed";
+  if (done) return <Check aria-hidden="true" size={16} strokeWidth={2} />;
+  return <span aria-hidden="true">{kind === "question" ? "?" : number}</span>;
 }
