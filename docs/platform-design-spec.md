@@ -2,7 +2,9 @@
 
 Версия 1 от 13.11.2026. Рабочее название платформы в макетах: **QazQuantum** (заменить, когда выберете имя).
 
-> **Обновление 14.11.2026 (ТЗ 1.1).** Первая версия платформы открыта для всех и работает без роли преподавателя: в интерфейсе только гость, пользователь и администратор, вход — почта, ссылка на почту, Google, GitHub, Microsoft, Apple (без выбора роли и группы). Экраны преподавателя 15–17 — v2. Карта экранов и промпты ниже — исходные; при расхождении действует ТЗ (`03-ТЗ-фронтенд.md`). **Раздел 5 «Блок стиля» остаётся обязательным.**
+> **Обновление 14.11.2026 (ТЗ 1.1).** Первая версия платформы открыта для всех и работает без роли преподавателя: в интерфейсе только гость, пользователь и администратор, вход — почта, ссылка на почту, Google, GitHub, Microsoft, Apple (без выбора роли и группы). Экраны преподавателя 15–17 удалены (решение от 05.12.2026, см. ниже). Карта экранов и промпты ниже — исходные; при расхождении действует ТЗ (`03-ТЗ-фронтенд.md`). **Раздел 5 «Блок стиля» остаётся обязательным.**
+
+> **Обновление 05.12.2026 (ТЗ 00 версии 1.4).** Групп, назначений лабораторных со сроками, журнала группы, ручной проверки и оценки преподавателем в платформе не будет. Экраны 15 «Панель преподавателя», 16 «Журнал группы» и 17 «Проверка отчёта» удалены (номера остальных экранов не меняются). Роль «Преподаватель» остаётся как автор своих курсов: в админке ему доступен только редактор его курсов (экран 18).
 
 > **Обновление 04.12.2026 (ТЗ 00 версии 1.3).** Занятие (экран 7) идёт по шагам, как на Stepik: под заголовком полоска шагов, ниже один шаг теории или один вопрос, кнопки «Назад» / «Далее»; правой колонки с оглавлением нет. Экран 8 «Самопроверка» заменён шагами-вопросами внутри занятия, по адресу экрана 8 теперь контрольный тест занятия. Промпты экранов 7 и 8 ниже — исходные; поведение и вид полоски — `03-ТЗ-фронтенд.md`, раздел 5.1.
 
@@ -13,7 +15,7 @@
 Отсюда три требования, которых не было в первых пяти макетах:
 
 1. **Несколько дисциплин, а не один курс.** Курс «Основы квантовых вычислений» — первая дисциплина в каталоге, а не вся система.
-2. **Роли.** Гость, студент, преподаватель, администратор. У преподавателя свои экраны: группы, журнал, проверка отчётов.
+2. **Роли.** Гость, студент, преподаватель, администратор. Преподаватель — автор своих курсов (редактор курса, экран 18).
 3. **Практика на SpinQ.** Это отличие от IBM Quantum Learning, PennyLane Codebook и других курсов: лабораторные работы на настоящем устройстве факультета, сравнение «симулятор — устройство», отчёт. Этот блок должен быть виден на главной и в навигации.
 
 ## 2. Карта экранов
@@ -27,18 +29,18 @@
 | 1 | Главная | Объяснить за 10 секунд, что это и для кого | Название, тезис, 2 кнопки; три опоры (теория, симулятор, SpinQ); дисциплины; как устроено обучение; лаборатория; футер | MVP |
 | 2 | Каталог дисциплин | Точка входа для новых курсов факультета | Список дисциплин с кодом, семестром, кредитами, статусом; фильтры | MVP |
 | 3 | Страница дисциплины | Силлабус: студент и комиссия видят программу | Аннотация, результаты обучения, модули и занятия, лабораторные, авторы, литература, кнопки «Начать» и «Скачать PDF» | MVP |
-| 4 | Вход и регистрация | Доступ к прогрессу и лабораторным | Вход по университетской почте, выбор роли при регистрации (студент указывает группу) | MVP |
+| 4 | Вход и регистрация | Доступ к прогрессу и лабораторным | Вход по почте и через соцсети, роли при регистрации не выбираются | MVP |
 | 5 | О проекте и лаборатории | Доверие: кто сделал, на каком оборудовании | Лаборатория, устройства SpinQ с характеристиками, авторы, правообладатель, контакты | MVP |
 
 ### B. Обучение (студент)
 
 | № | Экран | Зачем | Что на экране | Этап |
 |---|---|---|---|---|
-| 6 | Кабинет студента | «Что мне делать сегодня» | Продолжить занятие, прогресс по дисциплинам, ближайшие дедлайны лабораторных, последние результаты тестов | MVP |
+| 6 | Кабинет студента | «Что мне делать сегодня» | Продолжить занятие, прогресс по дисциплинам, лабораторные в работе, последние результаты тестов | MVP |
 | 7 | Занятие | Главный экран, 90% времени | Навигация по курсу, текст, формулы, схема, код Qiskit/PennyLane, блоки «Аналогия», «Запомнить», термины с подсказкой, переход к тесту | MVP |
 | 8 | Самопроверка | Закрепление | Один вопрос на экран, варианты, объяснение после ответа, прогресс, итог с разбором ошибок | MVP |
 | 9 | Конструктор схем (песочница) | Эксперименты без кода | Палитра вентилей, линии кубитов, гистограмма результата, сфера Блоха, экспорт в Qiskit, «Отправить на SpinQ» | MVP (упрощённо) |
-| 10 | Список лабораторных | Обзор практики | Работы по дисциплине: статус, срок, устройство, оценка | MVP |
+| 10 | Список лабораторных | Обзор практики | Работы по дисциплине: статус, устройство | MVP |
 | 11 | Лабораторная работа на SpinQ | Ключевое отличие платформы | Цель, шаги, схема, запуск на симуляторе, результаты с устройства, сравнение двух гистограмм, вопросы, сдача отчёта | MVP |
 | 12 | Глоссарий | Простые объяснения терминов | Алфавит, поиск, термин (рус/англ), определение, в каких занятиях встречается | MVP |
 | 13 | Библиотека | Литература и приложения | Учебники, статьи, инструкции по установке, версии библиотек, PDF пособия | MVP |
@@ -48,11 +50,11 @@
 
 | № | Экран | Зачем | Что на экране | Этап |
 |---|---|---|---|---|
-| 15 | Панель преподавателя | Обзор по дисциплинам и группам | Группы, средний прогресс, отчёты на проверке, трудные вопросы тестов | MVP |
-| 16 | Журнал группы | Успеваемость | Таблица «студент × занятие/лабораторная», фильтры, экспорт в Excel | MVP |
-| 17 | Проверка отчёта | Оценивание лабораторных | Отчёт студента, его результаты с устройства, критерии, оценка, комментарий | v2 |
+| 15 | — | — | Экран удалён | — |
+| 16 | — | — | Экран удалён | — |
+| 17 | — | — | Экран удалён | — |
 | 18 | Редактор дисциплины | Добавление новых курсов без программиста | Структура модулей и занятий, статус публикации, загрузка материалов | v2 |
-| 19 | Администрирование | Пользователи и доступы | Пользователи, роли, группы, расписание устройств SpinQ | v2 |
+| 19 | Администрирование | Пользователи и доступы | Пользователи, роли, расписание устройств SpinQ | v2 |
 
 ### D. Служебное
 
@@ -192,7 +194,7 @@ Do not show the main navigation header on this screen.
 ```
 Screen: about page. Outer margins 120px.
 Title in serif 36px "О платформе и лаборатории". Lead paragraph 720px wide.
-Section "Оборудование": a table with hairline rows: device name ("SpinQ Gemini Mini", "SpinQ Triangulum"), number of qubits (2, 3), technology ("ЯМР"), operating temperature ("комнатная"), use in courses. Next to it (480px) a thin-line drawing of a desktop NMR quantum computer.
+Section "Оборудование": a table with hairline rows: one row per device model ("SpinQ Gemini Mini"), number of units (7), number of qubits (2), technology ("ЯМР"), operating temperature ("комнатная"), use in courses. Next to it (480px) a thin-line drawing of a desktop NMR quantum computer.
 Section "Как проходит лабораторная работа": 4 numbered steps in a row of 4 columns.
 Section "Авторы": list of names "Дарибаев, Шинасылов, Муханбет, Азатбекулы, Сарсенбай" with roles as plain text, no avatars.
 Section "Правообладатель и контакты": "ТОО DigitAlem", address, e-mail. Footer in ink.
@@ -203,7 +205,7 @@ Section "Правообладатель и контакты": "ТОО DigitAlem"
 ```
 Screen: student dashboard, signed-in state (header shows user name instead of "Войти"). Layout: left navigation 240px on #F5F7FA with items "Обзор", "Мои дисциплины", "Лабораторные", "Результаты", "Профиль"; main area 1200px with 60px padding.
 Main area: greeting in serif 28px "Продолжим, Ернар"; a wide hairline block "Продолжить": lesson "Занятие 5. Однокубитные вентили", thin progress line 40%, primary button "Продолжить".
-Below, two columns (720px and 360px). Left: "Мои дисциплины" as rows with title, "5 из 14 занятий", 2px progress line, last activity date. Right: "Ближайшие сроки" as a list of lab works with dates in mono, and "Последние тесты" as rows with score like "6 / 7".
+Below, two columns (720px and 360px). Left: "Мои дисциплины" as rows with title, "5 из 14 занятий", 2px progress line, last activity date. Right: "Лабораторные в работе" as a list of lab works, and "Последние тесты" as rows with score like "6 / 7".
 At the bottom a row of four plain metrics in mono numerals with labels: "Занятий пройдено", "Тестов сдано", "Лабораторных сдано", "Часов на платформе". No charts, no colored cards.
 ```
 
@@ -249,7 +251,7 @@ Right panel 480px "Результаты": tabs "Гистограмма", "Век
 ```
 Screen: lab works list for the course "Основы квантовых вычислений". Left navigation 240px as in the student dashboard; main area 1200px.
 Title serif 36px "Лабораторные работы", muted description that works are done on SpinQ devices in the faculty lab.
-A table with hairline rows and uppercase 12px header: "№", "Работа", "Занятие", "Устройство", "Срок", "Статус", "Оценка". 8 rows, for example "Состояния Белла на двух кубитах", "Алгоритм Дойча", "Алгоритм Гровера на 2 кубитах", "Квантовая телепортация". Statuses as plain colored text with a small dot: "Не начата" muted, "В работе" blue, "На проверке" ink, "Зачтена" green. Dates and grades in mono.
+A table with hairline rows and uppercase 12px header: "№", "Работа", "Занятие", "Устройство", "Статус". 8 rows, for example "Состояния Белла на двух кубитах", "Алгоритм Дойча", "Алгоритм Гровера на 2 кубитах", "Квантовая телепортация". Statuses as plain colored text with a small dot: "Не начата" muted, "В работе" blue, "Зачтена" green. Dates in mono.
 Above the table a hairline block "Запись в лабораторию": next free slot date and a secondary button "Выбрать время".
 ```
 
@@ -260,7 +262,7 @@ Screen: lab work page "Лабораторная работа 3. Состояни
 Main area for step 5 "Анализ": two histograms side by side, 480px each, in hairline frames: left "Идеальный симулятор" with bars only at 00 and 11; right "Устройство SpinQ Gemini" with bars at 00 and 11 plus small bars at 01 and 10. Thin blue bars, mono axis labels. Under them a comparison table: state, simulator probability, device probability, difference. Then a metric line in mono "Точность (fidelity): 0.93".
 Below: "Вопросы для анализа" with two questions and text areas with visible labels.
 Bottom: secondary "Назад", primary "Перейти к отчёту".
-Right info panel: "Устройство: SpinQ Gemini, 2 кубита", "Дата запуска", "Shots: 1024", "Срок сдачи", "Преподаватель", and a link "Методические указания (PDF)".
+Right info panel: "Устройство: SpinQ Gemini, 2 кубита", "Дата запуска", "Shots: 1024", and a link "Методические указания (PDF)".
 ```
 
 ### 12. Глоссарий
@@ -285,35 +287,10 @@ A hairline block at the bottom: "Электронное учебное посо�
 
 ```
 Screen: student profile. Left navigation 240px as in the student dashboard; main area.
-Top block: name in serif 28px, muted lines "Группа", "Факультет информационных технологий", e-mail; secondary button "Редактировать". No avatar photo, use initials in a 60px outlined square.
-Section "Дисциплины": table with course, progress, average test score, labs passed, final grade in mono.
+Top block: name in serif 28px, muted lines "Факультет информационных технологий", e-mail; secondary button "Редактировать". No avatar photo, use initials in a 60px outlined square.
+Section "Дисциплины": table with course, progress, average test score, labs passed in mono.
 Section "Сертификаты": one row with a small thin-line preview of a certificate, title "Основы квантовых вычислений", date, number in mono and a secondary button "Скачать PDF".
 Section "Настройки": language, notification toggles, password change link.
-```
-
-### 15. Панель преподавателя
-
-```
-Screen: lecturer dashboard. Left navigation 240px on #F5F7FA: "Обзор", "Группы", "Проверка отчётов", "Дисциплины", "Расписание лаборатории". Main area 1200px.
-Title serif 28px "Обзор". Row of four plain metrics in mono numerals with hairline separators: "Студентов: 86", "Групп: 4", "Отчётов на проверке: 12", "Средний балл тестов: 78%".
-Two columns (720px and 360px). Left: table "Группы" with group name, course, students, average progress as a 2px line with percent, link "Журнал →". Under it "Трудные вопросы": list of quiz questions with the lowest share of correct answers, percent in mono.
-Right: "На проверке" list of submitted lab reports with student name, lab title, date, link "Проверить"; and "Лаборатория сегодня": time slots with group names.
-```
-
-### 16. Журнал группы
-
-```
-Screen: gradebook for a group. Left navigation 240px as in the lecturer dashboard. Main area.
-Title serif 28px "Журнал · группа ИС-22-1 · Основы квантовых вычислений". Toolbar: search by name, dropdown "Модуль", toggle "Тесты / Лабораторные", secondary button "Экспорт в Excel".
-A dense table: first sticky column with numbered student names (12 rows), then narrow columns for lessons 1–14 with quiz scores in mono (for example "6/7"), then columns Л1–Л8 for labs with grades, then "Итог". Empty cells show a muted dash. Low scores in red text, no colored cell backgrounds. Hairline row dividers, no vertical lines. A summary row "Среднее" at the bottom.
-```
-
-### 17. Проверка отчёта
-
-```
-Screen: lab report review. Two columns: left 720px the student's report, right 480px grading panel; 240px lecturer navigation hidden, show a back link "← К списку отчётов".
-Left: header with student name, group, lab title and submission date; the report content: circuit drawing, two histograms (simulator and SpinQ device), comparison table, the student's written answers.
-Right panel (hairline border): "Критерии" as a list of 4 criteria each with a score input out of a maximum in mono; total "17 / 20"; field with visible label "Комментарий преподавателя"; secondary button "Вернуть на доработку" and primary button "Зачесть".
 ```
 
 ### 18. Редактор дисциплины
@@ -325,8 +302,8 @@ Screen: course editor for lecturers. Left 360px: course structure tree with modu
 ### 19. Администрирование
 
 ```
-Screen: admin area. Left navigation 240px: "Пользователи", "Группы", "Дисциплины", "Устройства", "Журнал действий". Shown: "Пользователи".
-Toolbar: search, role filter, primary button "Добавить пользователя". Table: name, e-mail, role ("Студент", "Преподаватель", "Администратор"), group, last sign-in in mono, status, actions menu.
+Screen: admin area. Left navigation 240px: "Пользователи", "Дисциплины", "Устройства", "Журнал действий". Shown: "Пользователи".
+Toolbar: search, role filter, primary button "Добавить пользователя". Table: name, e-mail, role ("Пользователь", "Преподаватель", "Администратор"), last sign-in in mono, status, actions menu.
 Below, block "Устройства SpinQ": two rows with device name, qubits, state ("Свободно", "Занято до 14:30", "Калибровка"), today's load, link "Расписание".
 ```
 
@@ -337,7 +314,7 @@ Mobile 390px version of the lesson reader. Header 56px with a menu icon, wordmar
 ```
 
 ```
-Mobile 390px version of the student dashboard: "Продолжить" block first, then disciplines as stacked rows, then deadlines. Bottom navigation with 4 items: "Обзор", "Дисциплины", "Лабораторные", "Профиль" with line icons and labels.
+Mobile 390px version of the student dashboard: "Продолжить" block first, then disciplines as stacked rows. Bottom navigation with 4 items: "Обзор", "Дисциплины", "Лабораторные", "Профиль" with line icons and labels.
 ```
 
 ```
