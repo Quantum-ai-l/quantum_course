@@ -1,94 +1,77 @@
 "use client";
 
-import { Redo2, Save, Undo2 } from "lucide-react";
+import { Redo2, Save, Trash2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Notice } from "@/components/ui/Notice";
 import { api, ApiError } from "@/lib/api";
-import { blockId, buildLesson, fileIdOf, validate, type Block, type BlockError } from "@/lib/admin/blocks";
-import { initialLessonDoc, STORE, type LessonDoc } from "@/lib/admin/courses";
-import type { CircuitDef } from "@/lib/demo";
+import { buildLesson, validate, type Block, type BlockError } from "@/lib/admin/blocks";
+import { STORE } from "@/lib/admin/courses";
+import type { Status } from "@/lib/admin/courseApi";
+import {
+  fromApi,
+  LANG_LIST,
+  newStep,
+  questionBody,
+  sameBlocks,
+  sameDoc,
+  stepFilled,
+  toApi,
+  type ApiBlock,
+  type ApiCircuit,
+  type ApiStep,
+  type CourseInfo,
+  type LessonDoc,
+  type Meta,
+  type QuizResponse,
+  type StepDraft,
+  type StepKind,
+  type StepsResponse,
+} from "@/lib/admin/lessonDoc";
 import { useStored } from "@/lib/admin/useStored";
-import type { Texts } from "@/lib/admin/courseApi";
+import { useApiErrorText } from "@/lib/use-api-error";
 import { BlockEditor } from "./BlockEditor";
 import { LessonPreview } from "./LessonPreview";
-import { QuizEditor, quizInvalid, quizMissing, type QuizDraftQuestion } from "./QuizEditor";
-import { AdminHeader, Field, LangTabs, PublishDot, Toggle, type Lang } from "./ui";
+import { newQuestion, QuizEditor, quizInvalid, quizMissing, type QuizDraftQuestion } from "./QuizEditor";
+import { StepList } from "./StepList";
+import { AdminHeader, ConfirmDialog, Field, LangTabs, PublishDot, type Lang } from "./ui";
 
-type Tab = "content" | "quiz" | "settings";
+type Tab = "steps" | "quiz" | "settings";
 type TermInfo = { slug: string; term: string; definition: string };
-type ApiBlock = {
-  type: Block["type"];
-  text?: string | null;
-  level?: 2 | 3 | null;
-  anchor?: string | null;
-  ordered?: boolean | null;
-  kind?: "goals" | "analogy" | "note" | "try" | "remember" | null;
-  tex?: string | null;
-  qiskit?: string | null;
-  pennylane?: string | null;
-  alt?: string | null;
-  caption?: string | null;
-  circuit_id?: string | null;
-  file_id?: string | null;
-};
-type ApiCircuit = { id: string; title: string; definition: CircuitDef };
-/** Название и настройки занятия; is_control — отметка теста «контрольный» (сохраняется с тестом). */
-type Meta = { titles: Record<Lang, string>; slug: string; duration_min: number; colab_url: string; is_control: boolean };
-type CourseInfo = { id: string; code: string; slug: string; modules: { id: string; number: number; title: string }[] };
-type BlocksResponse = {
-  lesson: {
-    id: string;
-    number: number;
-    slug: string;
-    titles: Partial<Record<Lang, string>>;
-    duration_min: number | null;
-    colab_url: string | null;
-    status: "draft" | "published" | "archived";
-    module_id: string;
-  };
-  discipline: CourseInfo;
-  blocks: ApiBlock[];
+type Remote = {
+  uuid: string;
+  doc: LessonDoc;
+  quizId: string | null;
+  passRatio: number;
   circuits: ApiCircuit[];
+  course: CourseInfo;
+  number: number;
+  status: Status;
+  moduleId: string;
 };
-const LANG_LIST: Lang[] = ["kk", "ru", "en"];
-type QuizResponse = { id: string | null; pass_ratio: number; is_control: boolean; questions: (Omit<QuizDraftQuestion, "options"> & { options: { id: string; texts: Texts }[] })[] };
-const quizFromApi = (r: QuizResponse): QuizDraftQuestion[] => r.questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) }));
+type NoticeState = { kind: "success" | "error"; text: string } | null;
+type Errors = Record<string, BlockError[]>;
 
-/** Блок API → блок редактора (и обратно): поля те же, имена как в lesson_blocks. */
-function fromApi(b: ApiBlock): Block {
-  const id = blockId();
-  switch (b.type) {
-    case "heading": return { id, type: "heading", level: b.level ?? 2, text: b.text ?? "", anchor: b.anchor ?? "" };
-    case "paragraph": return { id, type: "paragraph", text: b.text ?? "" };
-    case "list": return { id, type: "list", ordered: Boolean(b.ordered), text: b.text ?? "" };
-    case "callout": return { id, type: "callout", kind: b.kind ?? "note", text: b.text ?? "" };
-    case "formula": return { id, type: "formula", tex: b.tex ?? "" };
-    case "code": return { id, type: "code", qiskit: b.qiskit ?? "", pennylane: b.pennylane ?? "" };
-    case "figure": return { id, type: "figure", src: b.file_id ? `/api/v1/files/${b.file_id}` : "", alt: b.alt ?? "", caption: b.caption ?? "" };
-    case "circuit": return { id, type: "circuit", circuitId: b.circuit_id ?? "" };
+const errorKey = (stepKey: string, l: Lang) => `${stepKey}.${l}`;
+
+/** Шаг с сервера: блоки по языкам или вопрос. */
+async function loadStep(s: ApiStep): Promise<StepDraft> {
+  const step: StepDraft = { ...newStep(s.kind), key: s.id, id: s.id, titles: s.titles };
+  if (s.kind === "theory") {
+    const res = await Promise.all(LANG_LIST.map((l) => api<{ blocks: ApiBlock[] }>(`/admin/steps/${s.id}/blocks?locale=${l}`)));
+    LANG_LIST.forEach((l, i) => (step.blocks[l] = res[i]!.blocks.map(fromApi)));
+  } else {
+    step.question = (await api<{ question: QuizDraftQuestion | null }>(`/admin/steps/${s.id}/question`)).question;
   }
+  return step;
 }
-function toApi(b: Block): ApiBlock {
-  switch (b.type) {
-    case "heading": return { type: b.type, level: b.level, text: b.text, anchor: b.anchor || null };
-    case "paragraph": return { type: b.type, text: b.text };
-    case "list": return { type: b.type, ordered: b.ordered, text: b.text };
-    case "callout": return { type: b.type, kind: b.kind, text: b.text };
-    case "formula": return { type: b.type, tex: b.tex };
-    case "code": return { type: b.type, qiskit: b.qiskit, pennylane: b.pennylane };
-    case "figure": return { type: b.type, file_id: fileIdOf(b.src), alt: b.alt, caption: b.caption };
-    case "circuit": return { type: b.type, circuit_id: b.circuitId };
-  }
-}
-/** Сравнение наборов блоков без учёта id (id выдаются при загрузке заново). */
-const same = (a: Block[], b: Block[]) => JSON.stringify(a.map(toApi)) === JSON.stringify(b.map(toApi));
 
 /**
- * Редактор занятия (ТЗ фронтенда, 5.7): вкладки «Содержимое» (блоки + предпросмотр),
- * «Тест», «Настройки»; языки ҚАЗ / РУС / ENG. «Сохранить» и Ctrl+S проверяют блоки;
- * несохранённые правки лежат черновиком в localStorage.
+ * Редактор занятия (ТЗ фронтенда, 5.7): вкладки «Шаги» (список шагов, блоки или вопрос
+ * выбранного шага и предпросмотр), «Контрольный тест», «Настройки»; языки ҚАЗ / РУС / ENG.
+ * «Сохранить» и Ctrl+S отправляют всё изменённое; несохранённые правки лежат черновиком
+ * в localStorage.
  */
 export function LessonEditor({
   id,
@@ -100,33 +83,23 @@ export function LessonEditor({
   calloutLabels: Record<Lang, Record<string, string>>;
 }) {
   const t = useTranslations("admin.lesson");
-  const fallback = useMemo(() => initialLessonDoc(id), [id]);
-  const [draft, setDraft, draftState] = useStored<LessonDoc | null>(STORE.lessonDraft(id), null);
-  const [remote, setRemote] = useState<{
-    uuid: string;
-    blocks: Record<Lang, Block[]>;
-    quiz: QuizDraftQuestion[];
-    passRatio: number;
-    circuits: ApiCircuit[];
-    meta: Meta;
-    course: CourseInfo;
-    number: number;
-    status: "draft" | "published" | "archived";
-    moduleId: string;
-  } | null>(null);
-  // Название и настройки занятия: правка до «Сохранить», затем PATCH /admin/lessons/{id}
-  const [meta, setMeta] = useState<Meta | null>(null);
+  const ts = useTranslations("admin.steps");
+  const errorText = useApiErrorText();
+  // ключ с «.steps»: черновики редактора без шагов имеют другой вид и не подхватываются
+  const [draft, setDraft, draftState] = useStored<LessonDoc | null>(`${STORE.lessonDraft(id)}.steps`, null);
+  const [remote, setRemote] = useState<Remote | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [serverErrors, setServerErrors] = useState<Record<Lang, BlockError[]>>({ kk: [], ru: [], en: [] });
+  const [serverErrors, setServerErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<Tab>("content");
+  const [tab, setTab] = useState<Tab>("steps");
   const [lang, setLang] = useState<Lang>("ru");
+  const [selected, setSelected] = useState<string | null>(null);
   const [past, setPast] = useState<Block[][]>([]);
   const [future, setFuture] = useState<Block[][]>([]);
   const [showErrors, setShowErrors] = useState(false);
-  const [notice, setNotice] = useState<"saved" | "invalid" | "failed" | "needRuTitle" | "slugTaken" | null>(null);
+  const [notice, setNotice] = useState<NoticeState>(null);
+  const [confirm, setConfirm] = useState<{ step: string } | "quiz" | null>(null);
 
-  // Блоки всех языков — из API (GET /admin/lessons/{id}/blocks)
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -136,32 +109,30 @@ export function LessonEditor({
           const [discipline, slug] = id.split("--");
           uuid = (await api<{ id: string }>(`/admin/lessons/lookup?discipline=${encodeURIComponent(discipline!)}&slug=${encodeURIComponent(slug!)}`)).id;
         }
-        const [res, quizRes] = await Promise.all([
-          Promise.all(LANG_LIST.map((l) => api<BlocksResponse>(`/admin/lessons/${uuid}/blocks?locale=${l}`))),
+        const [res, quiz] = await Promise.all([
+          api<StepsResponse>(`/admin/lessons/${uuid}/steps`),
           api<QuizResponse>(`/admin/lessons/${uuid}/quiz`),
         ]);
+        const steps = await Promise.all(res.steps.map(loadStep));
         if (cancelled) return;
-        const l = res[0]!.lesson;
-        const serverMeta: Meta = {
+        const l = res.lesson;
+        const meta: Meta = {
           titles: { kk: l.titles.kk ?? "", ru: l.titles.ru ?? "", en: l.titles.en ?? "" },
           slug: l.slug,
           duration_min: l.duration_min ?? 30,
           colab_url: l.colab_url ?? "",
-          is_control: quizRes.is_control,
         };
         setRemote({
           uuid,
-          blocks: { kk: res[0]!.blocks.map(fromApi), ru: res[1]!.blocks.map(fromApi), en: res[2]!.blocks.map(fromApi) },
-          quiz: quizFromApi(quizRes),
-          passRatio: quizRes.pass_ratio,
-          circuits: res[0]!.circuits,
-          meta: serverMeta,
-          course: res[0]!.discipline,
+          doc: { meta, steps, quiz: quiz.questions },
+          quizId: quiz.id,
+          passRatio: quiz.pass_ratio,
+          circuits: res.circuits,
+          course: res.discipline,
           number: l.number,
           status: l.status,
           moduleId: l.module_id,
         });
-        setMeta(serverMeta);
       } catch (e) {
         if (!cancelled) setLoadError(e instanceof ApiError ? e.code : "NETWORK_ERROR");
       }
@@ -171,172 +142,212 @@ export function LessonEditor({
     };
   }, [id]);
 
-  // Правки, сделанные до подключения API, лежат в браузере под адресом «курс--slug»:
-  // черновик, «сохранённые» блоки и названия в структуре курса. Переносим их в черновик
-  // этого занятия (как бы ни был открыт редактор — по slug или по id), один раз.
-  const migrated = useRef(false);
-  useEffect(() => {
-    if (!remote || !draftState.ready || migrated.current) return;
-    migrated.current = true;
-    const legacyKey = `${remote.course.slug}--${remote.meta.slug}`;
-    try {
-      let next: LessonDoc | null = draft;
-      const oldDraftRaw = legacyKey !== id ? localStorage.getItem(STORE.lessonDraft(legacyKey)) : null;
-      if (oldDraftRaw && !next) next = JSON.parse(oldDraftRaw) as LessonDoc;
-      const oldSavedRaw = localStorage.getItem(STORE.lesson(legacyKey));
-      const oldSaved = oldSavedRaw ? (JSON.parse(oldSavedRaw) as Partial<LessonDoc>) : null;
-      if (oldSaved?.blocks && !next) {
-        const merged = { ...remote.blocks };
-        let changed = false;
-        for (const l of LANG_LIST) {
-          const old = oldSaved.blocks[l];
-          if (old && old.length && !same(old, remote.blocks[l])) {
-            merged[l] = old;
-            changed = true;
-          }
-        }
-        if (changed) next = { blocks: merged, quiz: remote.quiz };
-      }
-      if (next && next !== draft) setDraft(next);
-      if (oldDraftRaw) localStorage.removeItem(STORE.lessonDraft(legacyKey));
-      if (oldSaved?.blocks) localStorage.removeItem(STORE.lesson(legacyKey));
+  // черновик, ссылающийся на уже удалённые на сервере шаги, сохранить нельзя — отбрасываем
+  const stale = useMemo(() => {
+    if (!remote || !draft) return false;
+    const ids = new Set(remote.doc.steps.map((s) => s.id));
+    return !Array.isArray(draft.steps) || draft.steps.some((s) => s.id !== null && !ids.has(s.id));
+  }, [remote, draft]);
 
-      const coursesRaw = localStorage.getItem(STORE.courses);
-      const courses = coursesRaw ? (JSON.parse(coursesRaw) as { lessons: { id: string; title: Record<Lang, string> }[] }[]) : [];
-      const legacyLesson = courses.flatMap((c) => c.lessons).find((l) => l.id === legacyKey);
-      if (legacyLesson) {
-        setMeta((m) => {
-          if (!m) return m;
-          const titles = { ...m.titles };
-          for (const l of LANG_LIST) if (!titles[l].trim() && legacyLesson.title[l]?.trim()) titles[l] = legacyLesson.title[l];
-          return { ...m, titles };
-        });
-      }
-    } catch {
-      // нечего переносить
-    }
-  }, [remote, draftState.ready, draft, id, setDraft]);
-
-  const saved: LessonDoc = useMemo(() => ({ blocks: remote?.blocks ?? fallback.blocks, quiz: remote?.quiz ?? [] }), [remote, fallback]);
-  // в черновике из браузера мог остаться тест старого вида (вопросы по языкам) — тогда берём с сервера
-  const doc: LessonDoc = draft ? { ...draft, quiz: Array.isArray(draft.quiz) ? draft.quiz : saved.quiz } : saved;
-  const quizDirty = JSON.stringify(doc.quiz) !== JSON.stringify(saved.quiz);
-  const metaDirty = Boolean(meta && remote && JSON.stringify(meta) !== JSON.stringify(remote.meta));
-  const dirty = metaDirty || (draft !== null && (LANG_LIST.some((l) => !same(draft.blocks[l], saved.blocks[l])) || quizDirty));
-  const blocks = doc.blocks[lang];
+  const doc: LessonDoc | null = remote ? (draft && !stale ? draft : remote.doc) : null;
+  const dirty = Boolean(remote && doc && !sameDoc(doc, remote.doc));
+  const step = doc?.steps.find((s) => s.key === selected) ?? doc?.steps[0] ?? null;
+  const blocks = useMemo(() => step?.blocks[lang] ?? [], [step, lang]);
   const known = useMemo(() => new Set(terms.ru.map((x) => x.slug)), [terms]);
-  const errors = useMemo(() => [...validate(blocks, known), ...serverErrors[lang]], [blocks, known, serverErrors, lang]);
+  const errors = useMemo(
+    () => [...validate(blocks, known), ...(step ? (serverErrors[errorKey(step.key, lang)] ?? []) : [])],
+    [blocks, known, serverErrors, step, lang],
+  );
   const built = useMemo(() => buildLesson(blocks), [blocks]);
   const termMap = useMemo(() => Object.fromEntries(terms[lang].map((x) => [x.slug, x])), [terms, lang]);
   const circuitMap = useMemo(() => Object.fromEntries((remote?.circuits ?? []).map((c) => [c.id, c])), [remote]);
 
-  const editDoc = useCallback(
-    (fn: (d: LessonDoc) => LessonDoc) => setDraft((d) => fn(d ? { ...d, quiz: Array.isArray(d.quiz) ? d.quiz : saved.quiz } : saved)),
-    [setDraft, saved],
+  const stepInvalid = useCallback(
+    (s: StepDraft) =>
+      s.kind === "theory"
+        ? !s.titles.ru.trim() || LANG_LIST.some((l) => validate(s.blocks[l], known).length > 0 || (serverErrors[errorKey(s.key, l)]?.length ?? 0) > 0)
+        : Boolean(s.question && quizInvalid([s.question])),
+    [known, serverErrors],
   );
+
+  // история отмены — только для блоков открытого шага на открытом языке
+  const stepKey = step?.key ?? null;
+  useEffect(() => {
+    setPast([]);
+    setFuture([]);
+  }, [stepKey, lang]);
+
+  const edit = useCallback(
+    (fn: (d: LessonDoc) => LessonDoc) => {
+      if (!remote) return;
+      setDraft((d) => fn(d && !stale ? d : remote.doc));
+      setNotice(null);
+    },
+    [remote, stale, setDraft],
+  );
+  const editStep = (key: string, patch: (s: StepDraft) => StepDraft) =>
+    edit((d) => ({ ...d, steps: d.steps.map((s) => (s.key === key ? patch(s) : s)) }));
+  const putBlocks = (next: Block[]) => {
+    if (!step) return;
+    editStep(step.key, (s) => ({ ...s, blocks: { ...s.blocks, [lang]: next } }));
+    setServerErrors((e) => ({ ...e, [errorKey(step.key, lang)]: [] }));
+  };
   const setBlocks = (next: Block[]) => {
     setPast((p) => [...p.slice(-99), blocks]);
     setFuture([]);
-    editDoc((d) => ({ ...d, blocks: { ...d.blocks, [lang]: next } }));
-    setServerErrors((e) => ({ ...e, [lang]: [] }));
-    setNotice(null);
+    putBlocks(next);
   };
   const undo = () => {
     const prev = past[past.length - 1];
     if (!prev) return;
     setPast((p) => p.slice(0, -1));
     setFuture((f) => [blocks, ...f]);
-    editDoc((d) => ({ ...d, blocks: { ...d.blocks, [lang]: prev } }));
+    putBlocks(prev);
   };
   const redo = () => {
     const next = future[0];
     if (!next) return;
     setFuture((f) => f.slice(1));
     setPast((p) => [...p, blocks]);
-    editDoc((d) => ({ ...d, blocks: { ...d.blocks, [lang]: next } }));
+    putBlocks(next);
   };
 
-  /** «Сохранить»: изменённые языки уходят PUT /admin/lessons/{id}/blocks; сервер пересобирает занятие. */
+  const addStep = (kind: StepKind) => {
+    const created = newStep(kind);
+    if (kind === "question") created.question = newQuestion();
+    edit((d) => {
+      const at = d.steps.findIndex((s) => s.key === step?.key);
+      const steps = [...d.steps];
+      steps.splice(at < 0 ? steps.length : at + 1, 0, created);
+      return { ...d, steps };
+    });
+    setSelected(created.key);
+  };
+  const moveStep = (from: number, to: number) =>
+    edit((d) => {
+      const steps = [...d.steps];
+      const [moved] = steps.splice(from, 1);
+      steps.splice(to, 0, moved!);
+      return { ...d, steps };
+    });
+  const removeStep = (key: string) => {
+    edit((d) => ({ ...d, steps: d.steps.filter((s) => s.key !== key) }));
+    setSelected(null);
+    setConfirm(null);
+  };
+
+  /** «Сохранить»: настройки, структура шагов, затем изменённые блоки, вопросы и тест. */
   const save = async () => {
-    if (!remote || saving) return;
+    if (!remote || !doc || saving || !dirty) return;
     setShowErrors(true);
-    const invalid = LANG_LIST.some((l) => validate(doc.blocks[l], known).length > 0) || quizInvalid(doc.quiz);
-    if (invalid) {
-      setNotice("invalid");
+    setNotice(null);
+    if (!doc.meta.titles.ru.trim()) {
+      setNotice({ kind: "error", text: t("needRuTitle") });
       return;
     }
-    if (meta && !meta.titles.ru.trim()) {
-      setNotice("needRuTitle");
+    const bad = doc.steps.find(stepInvalid);
+    if (bad || quizInvalid(doc.quiz)) {
+      if (bad) setSelected(bad.key);
+      setTab(bad ? "steps" : "quiz");
+      setNotice({ kind: "error", text: t("invalidNote") });
       return;
     }
     setSaving(true);
-    let nextMeta = remote.meta;
-    const controlDirty = Boolean(meta && meta.is_control !== remote.meta.is_control);
-    if (meta && metaDirty) {
-      try {
-        // is_control уходит с тестом (PUT /quiz), а не с настройками занятия
-        const lessonMeta: Partial<Meta> = { ...meta };
-        delete lessonMeta.is_control;
-        await api(`/admin/lessons/${remote.uuid}`, { method: "PATCH", body: lessonMeta });
-        nextMeta = { ...meta, is_control: remote.meta.is_control };
-      } catch (e) {
-        setSaving(false);
-        setNotice(e instanceof ApiError && e.code === "SLUG_TAKEN" ? "slugTaken" : "failed");
-        return;
+    // то, что уже принял сервер; текущее состояние черновика
+    const saved: LessonDoc = { ...remote.doc };
+    let current = doc;
+    let quizId = remote.quizId;
+    const nextErrors: Errors = {};
+    let failure: unknown = null;
+    try {
+      if (JSON.stringify(current.meta) !== JSON.stringify(saved.meta)) {
+        await api(`/admin/lessons/${remote.uuid}`, { method: "PATCH", body: current.meta });
+        saved.meta = current.meta;
       }
-    }
-    const nextBlocks = { ...remote.blocks };
-    const nextErrors: Record<Lang, BlockError[]> = { kk: [], ru: [], en: [] };
-    let failed = false;
-    for (const l of LANG_LIST) {
-      if (same(doc.blocks[l], remote.blocks[l])) continue;
-      try {
-        await api(`/admin/lessons/${remote.uuid}/blocks?locale=${l}`, { method: "PUT", body: { blocks: doc.blocks[l].map(toApi) } });
-        nextBlocks[l] = doc.blocks[l];
-      } catch (e) {
-        failed = true;
-        // 422: ошибки с номером блока → к блоку редактора
-        if (e instanceof ApiError && e.status === 422) {
-          nextErrors[l] = e.errors.flatMap((err) => {
-            const index = Number(err.field.split(".")[1]);
-            const block = doc.blocks[l][index];
-            return block ? [{ id: block.id, code: err.code as BlockError["code"], detail: err.message }] : [];
-          });
+      const structure = (steps: StepDraft[]) => JSON.stringify(steps.map((s) => [s.id, s.kind, s.titles]));
+      if (structure(current.steps) !== structure(saved.steps)) {
+        const r = await api<{ steps: ApiStep[] }>(`/admin/lessons/${remote.uuid}/steps`, {
+          method: "PUT",
+          body: { steps: current.steps.map((s) => ({ id: s.id, kind: s.kind, titles: s.titles })) },
+        });
+        // новые шаги получили id — запоминаем сразу, чтобы повтор не создал их ещё раз
+        current = { ...current, steps: current.steps.map((s, i) => ({ ...s, id: r.steps[i]!.id })) };
+        setDraft(current);
+        const old = new Map(saved.steps.map((s) => [s.id, s]));
+        saved.steps = current.steps.map((s) => {
+          const before = old.get(s.id);
+          return { ...s, blocks: before?.blocks ?? { kk: [], ru: [], en: [] }, question: before?.question ?? null };
+        });
+      }
+      for (const [i, s] of current.steps.entries()) {
+        const before = saved.steps[i]!;
+        if (s.kind === "theory") {
+          for (const l of LANG_LIST) {
+            if (sameBlocks(s.blocks[l], before.blocks[l])) continue;
+            try {
+              await api(`/admin/steps/${s.id}/blocks?locale=${l}`, { method: "PUT", body: { blocks: s.blocks[l].map(toApi) } });
+              saved.steps[i] = { ...saved.steps[i]!, blocks: { ...saved.steps[i]!.blocks, [l]: s.blocks[l] } };
+            } catch (e) {
+              failure = e;
+              // 422: ошибки с номером блока → к блоку редактора
+              if (e instanceof ApiError && e.status === 422) {
+                nextErrors[errorKey(s.key, l)] = e.errors.flatMap((err) => {
+                  const block = s.blocks[l][Number(err.field.split(".")[1])];
+                  return block ? [{ id: block.id, code: err.code as BlockError["code"], detail: err.message }] : [];
+                });
+              }
+            }
+          }
+        } else if (s.question && JSON.stringify(questionBody(s.question)) !== JSON.stringify(before.question && questionBody(before.question))) {
+          const r = await api<{ question: QuizDraftQuestion }>(`/admin/steps/${s.id}/question`, { method: "PUT", body: questionBody(s.question) });
+          // вопрос и варианты получили id с сервера
+          saved.steps[i] = { ...saved.steps[i]!, question: r.question };
+          current = { ...current, steps: current.steps.map((x) => (x.key === s.key ? { ...x, question: r.question } : x)) };
+          setDraft(current);
         }
       }
-    }
-    let nextQuiz = remote.quiz;
-    if (quizDirty || controlDirty) {
-      try {
-        const isControl = meta?.is_control ?? remote.meta.is_control;
+      if (JSON.stringify(current.quiz) !== JSON.stringify(saved.quiz)) {
         const r = await api<QuizResponse>(`/admin/lessons/${remote.uuid}/quiz`, {
           method: "PUT",
-          body: { pass_ratio: remote.passRatio, is_control: isControl, questions: doc.quiz },
+          body: { pass_ratio: remote.passRatio, questions: current.quiz },
         });
-        nextQuiz = quizFromApi(r);
-        // теста ещё нет (нет вопросов) — отметка применится, когда появятся вопросы
-        nextMeta = { ...nextMeta, is_control: r.id === null ? isControl : r.is_control };
-      } catch {
-        failed = true;
+        saved.quiz = r.questions;
+        quizId = r.id;
+        current = { ...current, quiz: r.questions };
+        setDraft(current);
       }
+    } catch (e) {
+      failure = e;
     }
-    setRemote({ ...remote, blocks: nextBlocks, quiz: nextQuiz, meta: nextMeta });
+    setRemote({ ...remote, doc: saved, quizId });
     setServerErrors(nextErrors);
     setSaving(false);
-    if (failed) {
-      setNotice(Object.values(nextErrors).some((e) => e.length) ? "invalid" : "failed");
+    if (failure) {
+      const code = failure instanceof ApiError ? failure.code : null;
+      const text = code === "SLUG_TAKEN" ? t("slugTaken") : Object.keys(nextErrors).length ? t("invalidNote") : errorText(failure);
+      setNotice({ kind: "error", text });
       return;
     }
-    // вопросы получили id с сервера — черновик сбрасываем, редактор показывает сохранённое
     setDraft(null);
-    setNotice("saved");
+    setNotice({ kind: "success", text: t("savedNote") });
+  };
+
+  const deleteQuiz = async () => {
+    setConfirm(null);
+    if (!remote) return;
+    try {
+      if (remote.quizId) await api(`/admin/lessons/${remote.uuid}/quiz`, { method: "DELETE" });
+      setRemote({ ...remote, quizId: null, doc: { ...remote.doc, quiz: [] } });
+      setDraft((d) => (d ? { ...d, quiz: [] } : d));
+    } catch (e) {
+      setNotice({ kind: "error", text: errorText(e) });
+    }
   };
 
   // Ctrl+S — сохранить; Ctrl+Z / Ctrl+Shift+Z — отмена по блокам (вне текстовых полей)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      if (!mod) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
         void save();
@@ -361,21 +372,34 @@ export function LessonEditor({
   }, [dirty]);
 
   if (loadError) return <p className="p-12 text-danger">{t("loadError", { code: loadError })}</p>;
-  if (!draftState.ready || !remote || !meta) return <p className="p-12 text-muted">{t("loading")}</p>;
+  if (!draftState.ready || !remote || !doc) return <p className="p-12 text-muted">{t("loading")}</p>;
 
+  const { meta } = doc;
   const status = remote.status === "published" ? "published" : "draft";
   const togglePublish = async () => {
     const next = status === "published" ? "draft" : "published";
+    if (next === "published" && dirty) {
+      setNotice({ kind: "error", text: t("saveFirst") });
+      return;
+    }
     try {
       await api(`/admin/lessons/${remote.uuid}/status`, { method: "PUT", body: { status: next } });
       setRemote({ ...remote, status: next });
-    } catch {
-      setNotice("failed");
+      setNotice(null);
+    } catch (e) {
+      // сервер называет, какие шаги не готовы: field «steps.N»
+      const problems =
+        e instanceof ApiError && e.code === "LESSON_NOT_READY"
+          ? e.errors.map((p) => (p.code === "noSteps" ? ts("problem.noSteps") : ts(`problem.${p.code}`, { n: p.field.split(".")[1] ?? "" })))
+          : [];
+      setNotice({ kind: "error", text: problems.length ? problems.join(" ") : errorText(e) });
     }
   };
   const currentModule = remote.course.modules.find((m) => m.id === remote.moduleId);
-  const missing = LANG_LIST.filter((l) => !meta.titles[l].trim() || doc.blocks[l].length === 0);
-  const setTitle = (v: string) => setMeta((m) => (m ? { ...m, titles: { ...m.titles, [lang]: v } } : m));
+  const setMeta = (patch: Partial<Meta>) => edit((d) => ({ ...d, meta: { ...d.meta, ...patch } }));
+  const missing = LANG_LIST.filter((l) => !meta.titles[l].trim() || doc.steps.some((s) => !stepFilled(s, l)));
+  const invalid = new Set(showErrors ? doc.steps.filter(stepInvalid).map((s) => s.key) : []);
+  const question = step?.question;
 
   return (
     <>
@@ -392,87 +416,132 @@ export function LessonEditor({
       <AdminHeader title={meta.titles[lang] || meta.titles.ru || t("untitled")}>
         <PublishDot status={status} />
         {dirty && <span className="text-code text-muted">{t("unsaved")}</span>}
-        <button
-          type="button"
-          onClick={() => void togglePublish()}
-          disabled={status === "draft" && saved.blocks.ru.length === 0}
-          title={status === "draft" && saved.blocks.ru.length === 0 ? t("publishNeedsRu") : undefined}
-          className="inline-flex h-11 items-center rounded border border-ink px-6 font-medium text-ink hover:bg-surface disabled:opacity-40"
-        >
+        <button type="button" onClick={() => void togglePublish()} className="inline-flex h-11 items-center rounded border border-ink px-6 font-medium text-ink hover:bg-surface">
           {status === "published" ? t("unpublish") : t("publish")}
         </button>
-        <button type="button" onClick={() => void save()} disabled={saving} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+        <button type="button" onClick={() => void save()} disabled={saving || !dirty} aria-busy={saving || undefined} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
           <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
         </button>
       </AdminHeader>
 
       <div className="flex flex-col gap-6 px-6 py-6 md:px-12">
-        {notice === "saved" && <Notice kind="success">{t("savedNote")}</Notice>}
-        {notice === "invalid" && <Notice kind="error">{t("invalidNote")}</Notice>}
-        {notice === "failed" && <Notice kind="error">{t("failedNote")}</Notice>}
-        {notice === "needRuTitle" && <Notice kind="error">{t("needRuTitle")}</Notice>}
-        {notice === "slugTaken" && <Notice kind="error">{t("slugTaken")}</Notice>}
+        {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
 
         <div role="tablist" aria-label={t("sections")} className="flex gap-6 border-b border-line">
-          {(["content", "quiz", "settings"] as const).map((k) => (
+          {(["steps", "quiz", "settings"] as const).map((k) => (
             <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px h-11 border-b-2 ${tab === k ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"}`}>
               {t(`tab.${k}`)}
             </button>
           ))}
         </div>
 
-        {tab !== "settings" && <LangTabs value={lang} onChange={setLang} missing={tab === "quiz" ? quizMissing(doc.quiz) : missing} />}
+        <LangTabs value={lang} onChange={setLang} missing={tab === "quiz" ? quizMissing(doc.quiz) : missing} />
 
-        {tab === "content" && (
-          <div className="grid gap-12 2xl:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-4">
-              <div className="flex items-center gap-2">
-                <button type="button" aria-label={t("undo")} title={t("undo")} onClick={undo} disabled={!past.length} className="flex h-11 w-11 items-center justify-center rounded hover:bg-surface disabled:opacity-30"><Undo2 aria-hidden="true" size={16} /></button>
-                <button type="button" aria-label={t("redo")} title={t("redo")} onClick={redo} disabled={!future.length} className="flex h-11 w-11 items-center justify-center rounded hover:bg-surface disabled:opacity-30"><Redo2 aria-hidden="true" size={16} /></button>
-                <span className="text-code text-muted">{t("editorHint")}</span>
+        {tab === "steps" && (
+          <div className="grid gap-12 lg:grid-cols-index">
+            <StepList
+              steps={doc.steps}
+              selected={step?.key ?? null}
+              lang={lang}
+              invalid={invalid}
+              onSelect={setSelected}
+              onMove={moveStep}
+              onAdd={addStep}
+              onRemove={(key) => setConfirm({ step: key })}
+            />
+            {step && (
+              <div className="grid min-w-0 items-start gap-12 2xl:grid-cols-2">
+                <div className="flex min-w-0 flex-col gap-4">
+                  <Field
+                    label={ts("stepTitle")}
+                    value={step.titles[lang]}
+                    onChange={(v) => editStep(step.key, (s) => ({ ...s, titles: { ...s.titles, [lang]: v } }))}
+                    error={step.kind === "theory" && lang === "ru" && !step.titles.ru.trim() ? ts("needRuStepTitle") : undefined}
+                    hint={step.kind === "question" ? ts("titleOptional") : undefined}
+                  />
+                  {step.kind === "theory" ? (
+                    <>
+                      <div className="flex items-center gap-2">
+                        <button type="button" aria-label={t("undo")} title={t("undo")} onClick={undo} disabled={!past.length} className="flex h-11 w-11 items-center justify-center rounded hover:bg-surface disabled:opacity-30"><Undo2 aria-hidden="true" size={16} /></button>
+                        <button type="button" aria-label={t("redo")} title={t("redo")} onClick={redo} disabled={!future.length} className="flex h-11 w-11 items-center justify-center rounded hover:bg-surface disabled:opacity-30"><Redo2 aria-hidden="true" size={16} /></button>
+                        <span className="text-code text-muted">{t("editorHint")}</span>
+                      </div>
+                      {blocks.length === 0 && <p className="text-muted">{t("emptyBlocks")}</p>}
+                      <BlockEditor key={`${step.key}.${lang}`} blocks={blocks} onChange={setBlocks} errors={showErrors ? errors : []} terms={terms[lang].map(({ slug, term }) => ({ slug, term }))} circuits={remote.circuits} />
+                    </>
+                  ) : (
+                    <QuizEditor
+                      single
+                      questions={[question ?? newQuestion()]}
+                      lang={lang}
+                      showErrors={showErrors}
+                      onChange={(q) => editStep(step.key, (s) => ({ ...s, question: q[0] ?? null }))}
+                    />
+                  )}
+                </div>
+                <section aria-label={t("preview")} className="min-w-0">
+                  <div className="sticky top-24 flex max-h-screen flex-col gap-4 overflow-y-auto rounded border border-line p-6">
+                    <p className="text-label uppercase text-muted">
+                      {t("preview")} · {ts("position", { current: doc.steps.indexOf(step) + 1, total: doc.steps.length })}
+                    </p>
+                    <h2 className="text-h3">{step.titles[lang] || step.titles.ru}</h2>
+                    {step.kind === "theory" ? (
+                      built.html ? <LessonPreview html={built.html} terms={termMap} calloutLabels={calloutLabels[lang]} circuits={circuitMap} /> : <p className="text-muted">{t("previewEmpty")}</p>
+                    ) : (
+                      <>
+                        <p className="text-h4 text-ink">{question?.prompts[lang] || question?.prompts.ru}</p>
+                        <ul className="flex flex-col gap-2">
+                          {(question?.options ?? []).map((o, i) => (
+                            <li key={i} className="flex min-h-11 items-center rounded border border-line px-4 py-2">{o.texts[lang] || o.texts.ru}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                </section>
               </div>
-              <Field label={t("title")} value={meta.titles[lang]} onChange={setTitle} error={lang === "ru" && !meta.titles.ru.trim() ? t("needRuTitle") : undefined} />
-              {blocks.length === 0 && <p className="text-muted">{t("emptyBlocks")}</p>}
-              <BlockEditor blocks={blocks} onChange={setBlocks} errors={showErrors ? errors : []} terms={terms[lang].map(({ slug, term }) => ({ slug, term }))} circuits={remote.circuits} />
-            </div>
-            <section aria-label={t("preview")} className="min-w-0">
-              <div className="sticky top-24 flex max-h-screen flex-col gap-4 overflow-y-auto rounded border border-line p-6">
-                <p className="text-label uppercase text-muted">{t("preview")}</p>
-                <h2 className="text-h2">{meta.titles[lang] || meta.titles.ru}</h2>
-                {built.html ? <LessonPreview html={built.html} terms={termMap} calloutLabels={calloutLabels[lang]} circuits={circuitMap} /> : <p className="text-muted">{t("previewEmpty")}</p>}
-              </div>
-            </section>
+            )}
           </div>
         )}
 
         {tab === "quiz" && (
-          <div className="max-w-lesson">
-            <div className="mb-6 flex flex-col gap-1">
-              <Toggle label={t("isControl")} checked={meta.is_control} onChange={(v) => setMeta({ ...meta, is_control: v })} />
-              <p className="text-code text-muted">{t("isControlHint")}</p>
-            </div>
-            <QuizEditor questions={doc.quiz} lang={lang} showErrors={showErrors} onChange={(q) => editDoc((d) => ({ ...d, quiz: q }))} />
+          <div className="flex max-w-lesson flex-col gap-6">
+            <p className="text-code text-muted">{ts("quizHint")}</p>
+            <QuizEditor questions={doc.quiz} lang={lang} showErrors={showErrors} onChange={(q) => edit((d) => ({ ...d, quiz: q }))} />
+            {remote.quizId && (
+              <button type="button" onClick={() => setConfirm("quiz")} className="inline-flex h-11 items-center gap-2 self-start rounded border border-line px-4 text-danger hover:border-danger">
+                <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} /> {ts("deleteQuiz")}
+              </button>
+            )}
           </div>
         )}
 
         {tab === "settings" && (
           <div className="grid max-w-lesson gap-6 md:grid-cols-2">
-            <Field label={t("number")} value={String(remote.number)} onChange={() => undefined} readOnly hint={t("numberHint")} mono />
-            <Field label={t("slug")} value={meta.slug} onChange={(v) => setMeta({ ...meta, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono />
-            <Field label={t("duration")} type="number" min={5} max={240} value={String(meta.duration_min)} onChange={(v) => setMeta({ ...meta, duration_min: Number(v) || 0 })} />
-            <Field
-              label={t("module")}
-              value={currentModule ? `${currentModule.number}. ${currentModule.title}` : ""}
-              onChange={() => undefined}
-              readOnly
-              hint={t("numberHint")}
-            />
             <div className="md:col-span-2">
-              <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ ...meta, colab_url: v })} placeholder="https://colab.research.google.com/…" />
+              <Field label={t("title")} value={meta.titles[lang]} onChange={(v) => setMeta({ titles: { ...meta.titles, [lang]: v } })} error={lang === "ru" && !meta.titles.ru.trim() ? t("needRuTitle") : undefined} />
+            </div>
+            <Field label={t("number")} value={String(remote.number)} onChange={() => undefined} readOnly hint={t("numberHint")} mono />
+            <Field label={t("slug")} value={meta.slug} onChange={(v) => setMeta({ slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono />
+            <Field label={t("duration")} type="number" min={5} max={240} value={String(meta.duration_min)} onChange={(v) => setMeta({ duration_min: Number(v) || 0 })} />
+            <Field label={t("module")} value={currentModule ? `${currentModule.number}. ${currentModule.title}` : ""} onChange={() => undefined} readOnly hint={t("numberHint")} />
+            <div className="md:col-span-2">
+              <Field label={t("colab")} type="url" value={meta.colab_url} onChange={(v) => setMeta({ colab_url: v })} placeholder="https://colab.research.google.com/…" />
             </div>
           </div>
         )}
       </div>
+
+      {confirm && (
+        <ConfirmDialog
+          title={ts(confirm === "quiz" ? "deleteQuiz" : "remove")}
+          text={ts(confirm === "quiz" ? "deleteQuizText" : "removeText")}
+          confirm={ts("delete")}
+          danger
+          onConfirm={() => (confirm === "quiz" ? void deleteQuiz() : removeStep(confirm.step))}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
     </>
   );
 }

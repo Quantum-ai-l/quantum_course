@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 
 const PERIOD_MS = 30_000;
@@ -12,17 +13,26 @@ const IDLE_MS = 60_000;
  * активное время. Время идёт, только когда вкладка видна и пользователь что-то делал
  * последние 60 секунд. Плашка в полоске уже показана открытой — ответа не ждём.
  */
-export function LessonProgress({ lessonId, stepId }: { lessonId: string; stepId: string | null }) {
+export function LessonProgress({ lessonId, stepId, done }: { lessonId: string; stepId: string | null; done: boolean }) {
+  const router = useRouter();
+  // свежее значение без повторной отметки шага после обновления страницы
+  const wasDone = useRef(done);
+  wasDone.current = done;
   const sendTime = useRef<(keepalive?: boolean) => void>(() => {});
 
   // показан шаг
   useEffect(() => {
     if (!stepId) return;
     sendTime.current();
-    api(`/lessons/${lessonId}/progress`, { method: "PUT", body: { step_id: stepId, time_spent_delta: 0 } }).catch(() => {
-      // прогресс не критичен: следующий показ шага отметит его снова
-    });
-  }, [lessonId, stepId]);
+    api<{ status: string }>(`/lessons/${lessonId}/progress`, { method: "PUT", body: { step_id: stepId, time_spent_delta: 0 } })
+      .then((r) => {
+        // занятие стало пройденным — обновить полоску и навигацию курса
+        if (r.status === "completed" && !wasDone.current) router.refresh();
+      })
+      .catch(() => {
+        // прогресс не критичен: следующий показ шага отметит его снова
+      });
+  }, [lessonId, stepId, router]);
 
   // активное время
   useEffect(() => {

@@ -61,11 +61,14 @@ export function QuizEditor({
   lang,
   onChange,
   showErrors = false,
+  single = false,
 }: {
   questions: QuizDraftQuestion[];
   lang: Lang;
   onChange: (q: QuizDraftQuestion[]) => void;
   showErrors?: boolean;
+  /** Один вопрос шага: без номера, перестановки, удаления и добавления */
+  single?: boolean;
 }) {
   const t = useTranslations("admin.quiz");
   const set = (i: number, patch: Partial<QuizDraftQuestion>) => onChange(questions.map((q, k) => (k === i ? { ...q, ...patch } : q)));
@@ -84,7 +87,7 @@ export function QuizEditor({
       {lang !== "ru" && questions.length > 0 && <p className="text-code text-muted">{t("translationHint")}</p>}
       {questions.map((q, i) => (
         <fieldset key={q.id ?? `new-${i}`} className="flex flex-col gap-4 rounded border border-line p-6">
-          <legend className="px-2 font-mono text-label uppercase text-muted">{t("question", { n: i + 1 })}</legend>
+          <legend className="px-2 font-mono text-label uppercase text-muted">{single ? t("prompt") : t("question", { n: i + 1 })}</legend>
           <label className="flex flex-col gap-2 self-start">
             <span className="text-label uppercase text-muted">{t("kind")}</span>
             <select
@@ -160,6 +163,7 @@ export function QuizEditor({
             placeholder={lang !== "ru" ? q.explanations.ru : undefined}
             error={required(q.explanations.ru)}
           />
+          {!single && (
           <div className="flex gap-2 border-t border-line pt-4">
             <button type="button" aria-label={t("up", { n: i + 1 })} onClick={() => move(i, -1)} className="flex h-11 w-11 items-center justify-center rounded border border-line hover:border-ink"><ArrowUp aria-hidden="true" size={16} /></button>
             <button type="button" aria-label={t("down", { n: i + 1 })} onClick={() => move(i, 1)} className="flex h-11 w-11 items-center justify-center rounded border border-line hover:border-ink"><ArrowDown aria-hidden="true" size={16} /></button>
@@ -167,8 +171,10 @@ export function QuizEditor({
               <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} /> {t("remove")}
             </button>
           </div>
+          )}
         </fieldset>
       ))}
+      {!single && (
       <button
         type="button"
         onClick={() => onChange([...questions, newQuestion()])}
@@ -176,6 +182,7 @@ export function QuizEditor({
       >
         <Plus aria-hidden="true" size={16} /> {t("add")}
       </button>
+      )}
     </div>
   );
 }

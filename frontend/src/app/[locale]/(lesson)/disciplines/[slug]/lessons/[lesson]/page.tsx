@@ -137,7 +137,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
             <QuestionStep step={step} locale={locale} />
           )}
           {/* прогресс пишется только записанному: чтение само на курс не записывает */}
-          {data.enrolled && <LessonProgress lessonId={data.id} stepId={step.id} />}
+          {data.enrolled && <LessonProgress lessonId={data.id} stepId={step.id} done={data.status === "completed"} />}
           {!data.enrolled && isLast && (
             <p className="border-l-2 border-primary pl-4 text-muted">{user ? t("previewEnrollHint") : t("previewGuestHint")}</p>
           )}

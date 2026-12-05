@@ -1,7 +1,5 @@
-import type { Block } from "./blocks";
 import { fromDemoQuiz, type QuizDraftQuestion } from "@/components/admin/QuizEditor";
 import { DISCIPLINES } from "@/lib/demo/data";
-import { LESSON_BLOCKS } from "@/lib/demo/admin";
 import { LAB_DETAILS } from "@/lib/demo/labs";
 
 /** Перевод в админке: пустая строка = перевода нет. */
@@ -42,7 +40,6 @@ export type AdminCourse = {
 };
 
 /** Содержимое занятия: блоки по языкам (lesson_blocks) и тест (quizzes, тексты по языкам) */
-export type LessonDoc = { blocks: Record<"kk" | "ru" | "en", Block[]>; quiz: QuizDraftQuestion[] };
 
 export type AdminLab = {
   id: string;
@@ -83,16 +80,6 @@ export function initialCourses(): AdminCourse[] {
     })),
     labs: d.labs.map((l) => ({ id: l.id, number: l.number, title: l10n(l.title) })),
   }));
-}
-
-/** Начальное содержимое по id занятия: ищется по slug, а не по номеру — номер меняется при перестановке. */
-export function initialLessonDoc(id: string): LessonDoc {
-  const [course, slug] = id.split("--");
-  const number = course === "qc101" ? DISCIPLINES.find((d) => d.slug === course)?.lessons.find((l) => l.slug === slug)?.number : undefined;
-  return {
-    blocks: { ru: number ? (LESSON_BLOCKS[number] ?? []) : [], kk: [], en: [] },
-    quiz: [],
-  };
 }
 
 export function initialLab(id: string): AdminLab | null {

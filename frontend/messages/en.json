@@ -146,7 +146,8 @@
     "FILE_EMPTY": "The file is empty.",
     "ENROLLMENT_REQUIRED": "Enroll in the course first.",
     "MODULE_LOCKED": "The module is still locked: pass the graded tasks of the previous module.",
-    "TASK_HAS_ATTEMPTS": "The task already has attempts — it cannot be deleted."
+    "TASK_HAS_ATTEMPTS": "The task already has attempts — it cannot be deleted.",
+    "QUIZ_HAS_ATTEMPTS": "The test already has attempts and cannot be deleted."
   },
   "languages": {
     "kk": "Қазақша",
@@ -883,14 +884,13 @@
       "unsaved": "Unsaved changes",
       "publish": "Publish",
       "unpublish": "Unpublish",
-      "publishNeedsRu": "Save the Russian content first",
       "save": "Save",
-      "savedNote": "Saved. The lesson HTML has been rebuilt.",
-      "invalidNote": "Not saved: fix the errors in the marked blocks (all languages are checked).",
+      "savedNote": "Saved.",
+      "invalidNote": "Not saved: fix the errors in the marked steps and questions (all languages are checked).",
       "sections": "Lesson sections",
       "tab": {
-        "content": "Content",
-        "quiz": "Quiz",
+        "steps": "Steps",
+        "quiz": "Control test",
         "settings": "Settings"
       },
       "undo": "Undo (Ctrl+Z)",
@@ -908,11 +908,9 @@
       "colab": "Colab link",
       "loading": "Loading the lesson…",
       "loadError": "Could not load the lesson ({code}). Check that you are signed in as an administrator and the backend is running.",
-      "failedNote": "Could not save: the server did not respond. Your edits are kept as a draft — try again.",
       "needRuTitle": "The Russian lesson title is required.",
       "slugTaken": "Another lesson in this course already uses this slug.",
-      "isControl": "Graded quiz",
-      "isControlHint": "The next module depends on it; correct answers are shown only after passing."
+      "saveFirst": "Save your changes first."
     },
     "blocks": {
       "addBlock": "Add block",
@@ -1172,6 +1170,32 @@
       "loadError": "Could not load the task ({code}).",
       "label": "Graded task · module {n}",
       "needRuTitle": "A Russian title is required."
+    },
+    "steps": {
+      "title": "Lesson steps",
+      "empty": "No steps yet — add the first one.",
+      "theory": "Theory",
+      "question": "Question",
+      "addTheory": "Theory",
+      "addQuestion": "Question",
+      "up": "Move step up",
+      "down": "Move step down",
+      "remove": "Delete step",
+      "removeText": "The step content and user answers will be deleted after you save.",
+      "delete": "Delete",
+      "noTranslation": "no translation",
+      "stepTitle": "Step title",
+      "needRuStepTitle": "A Russian step title is required.",
+      "titleOptional": "Optional.",
+      "position": "Step {current} of {total}",
+      "quizHint": "The lesson test is always a control test: it gates the next module. Self-check is done with question steps.",
+      "deleteQuiz": "Delete test",
+      "deleteQuizText": "The lesson test is deleted immediately. A test with user attempts cannot be deleted.",
+      "problem": {
+        "noSteps": "The lesson has no steps.",
+        "stepEmpty": "Step {n}: no Russian content.",
+        "stepNoQuestion": "Step {n}: no Russian question."
+      }
     }
   }
 }
