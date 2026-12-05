@@ -1,0 +1,625 @@
+{
+ "discipline": "QC 101",
+ "number": 4,
+ "slug": "04-cloud-tools",
+ "module": 1,
+ "duration_min": 35,
+ "title": {
+  "ru": "Облачные квантовые вычисления и инструменты",
+  "kk": "Бұлттық кванттық есептеулер және құралдар",
+  "en": "Cloud quantum computing and tools"
+ },
+ "module_title": {
+  "ru": "Введение: от классических вычислений к квантовым",
+  "kk": "Кіріспе: классикалық есептеулерден кванттық есептеулерге",
+  "en": "Introduction: from classical to quantum computing"
+ },
+ "terms": {
+  "hadamard-gate": {
+   "ru": {
+    "term": "Вентиль Адамара",
+    "definition": "Однокубитный вентиль H, переводящий |0⟩ в равную суперпозицию (|0⟩ + |1⟩)/√2."
+   },
+   "kk": {
+    "term": "Адамар вентилі",
+    "definition": "|0⟩ күйін (|0⟩ + |1⟩)/√2 тең суперпозициясына ауыстыратын бір кубиттік H вентилі."
+   },
+   "en": {
+    "term": "Hadamard gate",
+    "definition": "The single-qubit H gate that turns |0⟩ into the equal superposition (|0⟩ + |1⟩)/√2."
+   }
+  }
+ },
+ "circuits": {
+  "hello-h-measure": {
+   "title": "Hello, quantum: H и измерение",
+   "definition": {
+    "version": 1,
+    "num_qubits": 1,
+    "num_clbits": 1,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "measure",
+      "targets": [
+       0
+      ],
+      "clbits": [
+       0
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять, почему квантовые компьютеры почти всегда доступны через облако.\nПознакомиться с основными облачными платформами и библиотеками.\nЗапустить первую квантовую схему в Google Colab на Qiskit и PennyLane."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Кванттық компьютерлерге неге іс жүзінде әрқашан бұлт арқылы қол жеткізілетінін түсіну.\nНегізгі бұлттық платформалармен және кітапханалармен танысу.\nGoogle Colab ортасында Qiskit пен PennyLane арқылы алғашқы кванттық сұлбаны іске қосу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand why quantum computers are almost always accessed through the cloud.\nGet to know the main cloud platforms and libraries.\nRun your first quantum circuit in Google Colab with Qiskit and PennyLane."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Что такое облачные вычисления",
+    "kk": "Бұлттық есептеулер деген не",
+    "en": "What is cloud computing"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Облачные вычисления — это использование чужих серверов через интернет: вы не покупаете оборудование, а арендуете вычислительное время. Так работают почта, хранилища файлов, большинство сайтов."
+     },
+     {
+      "type": "paragraph",
+      "text": "Для квантовых компьютеров облако — почти единственный путь. Сверхпроводниковый процессор живёт в криостате размером с холодильник при температуре в сотые доли градуса выше абсолютного нуля, его обслуживает команда инженеров. Поэтому производители ставят машины у себя, а пользователи отправляют задания через интернет: пишут схему у себя на компьютере, отправляют её в очередь и получают результаты [[термин:measurement|измерений]]."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Это похоже на телескоп в обсерватории. Астроном не держит телескоп дома — он отправляет заявку на наблюдение, а потом получает данные. Время на телескопе распределяется по очереди."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бұлттық есептеулер — басқа біреудің серверлерін интернет арқылы пайдалану: сіз жабдықты сатып алмайсыз, есептеу уақытын жалға аласыз. Пошта, файл қоймалары, сайттардың көбі осылай жұмыс істейді."
+     },
+     {
+      "type": "paragraph",
+      "text": "Кванттық компьютерлер үшін бұлт — іс жүзінде жалғыз жол. Асқын өткізгіш процессор тоңазытқыштай криостатта абсолют нөлден жүзден бір градус жоғары температурада тұрады, оған инженерлер тобы қызмет көрсетеді. Сондықтан өндірушілер машиналарды өз орындарында ұстайды, ал пайдаланушылар тапсырмаларды интернет арқылы жібереді: сұлбаны өз компьютерінде жазып, кезекке жібереді және [[термин:measurement|өлшеу]] нәтижелерін алады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Бұл обсерваториядағы телескопқа ұқсайды. Астроном телескопты үйінде ұстамайды — ол бақылауға өтінім жібереді, кейін деректерді алады. Телескоп уақыты кезекпен бөлінеді."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Cloud computing means using someone else's servers over the internet: instead of buying hardware, you rent computing time. Email, file storage and most websites work this way."
+     },
+     {
+      "type": "paragraph",
+      "text": "For quantum computers the cloud is almost the only option. A superconducting processor lives in a fridge-sized cryostat at a few hundredths of a degree above absolute zero and is maintained by a team of engineers. So manufacturers keep their machines in-house, and users send jobs over the internet: they write a circuit on their own computer, submit it to a queue and receive the [[термин:measurement|measurement]] results."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "It is like a telescope at an observatory. An astronomer does not keep a telescope at home — they submit an observation request and later receive the data. Telescope time is allocated in turn."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему к квантовым компьютерам обычно обращаются через облако?",
+    "kk": "Кванттық компьютерлерге әдетте неге бұлт арқылы жүгінеді?",
+    "en": "Why are quantum computers usually accessed through the cloud?"
+   },
+   "explanation": {
+    "ru": "Подумайте, какое оборудование нужно вокруг квантового процессора и кто может его обслуживать.",
+    "kk": "Кванттық процессордың айналасында қандай жабдық қажет және оны кім күтіп ұстай алатынын ойлаңыз.",
+    "en": "Think about the equipment around a quantum processor and who can maintain it."
+   },
+   "options": [
+    {
+     "ru": "Так дешевле писать код",
+     "kk": "Код жазу арзанырақ болады",
+     "en": "It makes code cheaper to write"
+    },
+    {
+     "ru": "Устройства требуют сложного оборудования и обслуживания, их держит производитель",
+     "kk": "Құрылғыларға күрделі жабдық пен қызмет көрсету қажет, оларды өндіруші ұстайды",
+     "en": "The devices need complex equipment and maintenance, so the manufacturer keeps them"
+    },
+    {
+     "ru": "Квантовые схемы нельзя хранить на компьютере",
+     "kk": "Кванттық сұлбаларды компьютерде сақтауға болмайды",
+     "en": "Quantum circuits cannot be stored on a computer"
+    },
+    {
+     "ru": "Облако быстрее самого квантового компьютера",
+     "kk": "Бұлт кванттық компьютердің өзінен жылдам",
+     "en": "The cloud is faster than the quantum computer itself"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Облачные платформы",
+    "kk": "Бұлттық платформалар",
+    "en": "Cloud platforms"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum — доступ к сверхпроводниковым процессорам IBM. Есть бесплатный план с ограниченным временем в месяц. Работает с Qiskit.\nAmazon Braket — единый доступ к устройствам разных производителей (ионные, сверхпроводниковые, на нейтральных атомах) и к симуляторам. Оплата за задания и измерения.\nAzure Quantum — платформа Microsoft с доступом к устройствам партнёров и инструментам для оценки ресурсов.\nSpinQ Cloud — облачный доступ к устройствам SpinQ, в том числе к ЯМР-компьютерам, похожим на учебные устройства нашей лаборатории."
+     }
+    ],
+    "kk": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum — IBM-нің асқын өткізгіш процессорларына қол жеткізу. Айына шектеулі уақыт беретін тегін жоспар бар. Qiskit-пен жұмыс істейді.\nAmazon Braket — әртүрлі өндірушілердің құрылғыларына (иондық, асқын өткізгіш, бейтарап атомдар) және симуляторларға бірыңғай қол жеткізу. Тапсырмалар мен өлшеулер үшін төлем алынады.\nAzure Quantum — серіктестердің құрылғыларына және ресурстарды бағалау құралдарына қол жеткізетін Microsoft платформасы.\nSpinQ Cloud — SpinQ құрылғыларына, соның ішінде біздің зертханадағы оқу құрылғыларына ұқсас ЯМР-компьютерлерге бұлттық қол жеткізу."
+     }
+    ],
+    "en": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum — access to IBM's superconducting processors. There is a free plan with limited time per month. Works with Qiskit.\nAmazon Braket — a single entry point to devices from different manufacturers (trapped ions, superconducting, neutral atoms) and to simulators. You pay per task and per shot.\nAzure Quantum — Microsoft's platform with access to partner devices and resource-estimation tools.\nSpinQ Cloud — cloud access to SpinQ devices, including NMR computers similar to the teaching devices in our lab."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Библиотеки для квантового программирования",
+    "kk": "Кванттық бағдарламалау кітапханалары",
+    "en": "Quantum programming libraries"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "table",
+      "text": "Библиотека | Разработчик | Для чего\n**Qiskit** | IBM | Самая большая экосистема, доступ к реальным процессорам IBM, богатые инструменты для схем\n**PennyLane** | Xanadu | Лидер в квантовом машинном обучении, автоматическое дифференцирование, работает с устройствами разных производителей\n**Cirq** | Google | Схемы для процессоров Google, исследования\n**Q#** | Microsoft | Отдельный язык программирования, оценка ресурсов\n**Braket SDK** | Amazon | Запуск на устройствах в Amazon Braket"
+     },
+     {
+      "type": "paragraph",
+      "text": "В курсе используются Qiskit и PennyLane. Qiskit — самая распространённая библиотека с огромным количеством учебных материалов и выходом на реальное оборудование IBM. PennyLane удобнее всего для квантового машинного обучения (модуль 4) и подключается к разным бэкендам, включая Qiskit. Мы показываем каждый пример на обеих библиотеках, чтобы вы видели: идея одна, меняется только запись."
+     }
+    ],
+    "kk": [
+     {
+      "type": "table",
+      "text": "Кітапхана | Әзірлеуші | Не үшін\n**Qiskit** | IBM | Ең үлкен экожүйе, IBM-нің нақты процессорларына қол жеткізу, сұлбалармен жұмыс істеудің бай құралдары\n**PennyLane** | Xanadu | Кванттық машиналық оқытудағы көшбасшы, автоматты дифференциалдау, әртүрлі өндірушілердің құрылғыларымен жұмыс істейді\n**Cirq** | Google | Google процессорларына арналған сұлбалар, зерттеулер\n**Q#** | Microsoft | Жеке бағдарламалау тілі, ресурстарды бағалау\n**Braket SDK** | Amazon | Amazon Braket құрылғыларында іске қосу"
+     },
+     {
+      "type": "paragraph",
+      "text": "Курста Qiskit және PennyLane қолданылады. Qiskit — оқу материалдары өте көп және IBM-нің нақты жабдығына шығатын ең кең таралған кітапхана. PennyLane кванттық машиналық оқыту үшін (4-модуль) ең ыңғайлы және әртүрлі бэкендтерге, соның ішінде Qiskit-ке қосылады. Әр мысалды екі кітапханада да көрсетеміз, сонда идея біреу, тек жазылуы өзгеретінін көресіз."
+     }
+    ],
+    "en": [
+     {
+      "type": "table",
+      "text": "Library | Developer | Used for\n**Qiskit** | IBM | The largest ecosystem, access to real IBM processors, rich circuit tooling\n**PennyLane** | Xanadu | The leader in quantum machine learning, automatic differentiation, works with devices from many vendors\n**Cirq** | Google | Circuits for Google processors, research\n**Q#** | Microsoft | A separate programming language, resource estimation\n**Braket SDK** | Amazon | Running on devices in Amazon Braket"
+     },
+     {
+      "type": "paragraph",
+      "text": "This course uses Qiskit and PennyLane. Qiskit is the most widely used library, with a huge amount of learning material and access to real IBM hardware. PennyLane is the most convenient for quantum machine learning (Module 4) and connects to many backends, including Qiskit. We show every example in both libraries so you can see that the idea is the same — only the notation changes."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какая библиотека — лидер в квантовом машинном обучении?",
+    "kk": "Кванттық машиналық оқытудағы көшбасшы кітапхана қайсы?",
+    "en": "Which library leads in quantum machine learning?"
+   },
+   "explanation": {
+    "ru": "Вспомните, какая библиотека построена вокруг обучения параметризованных схем.",
+    "kk": "Қай кітапхана параметрленген схемаларды оқытуға негізделіп құрылғанын еске түсіріңіз.",
+    "en": "Recall which library is built around training parameterised circuits."
+   },
+   "options": [
+    {
+     "ru": "Cirq",
+     "kk": "Cirq",
+     "en": "Cirq"
+    },
+    {
+     "ru": "PennyLane",
+     "kk": "PennyLane",
+     "en": "PennyLane"
+    },
+    {
+     "ru": "Q#",
+     "kk": "Q#",
+     "en": "Q#"
+    },
+    {
+     "ru": "Braket SDK",
+     "kk": "Braket SDK",
+     "en": "Braket SDK"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Практика: Google Colab",
+    "kk": "Тәжірибе: Google Colab",
+    "en": "Practice: Google Colab"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Google Colab — бесплатные блокноты Python в браузере, ничего устанавливать не нужно. Откройте [colab.research.google.com](https://colab.research.google.com), создайте новый блокнот и в первой ячейке установите библиотеки:"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "!pip install qiskit pennylane"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Google Colab — браузердегі тегін Python блокноттары, ештеңе орнатудың қажеті жоқ. [colab.research.google.com](https://colab.research.google.com) сайтын ашып, жаңа блокнот жасаңыз және бірінші ұяшықта кітапханаларды орнатыңыз:"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "!pip install qiskit pennylane"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Google Colab offers free Python notebooks in the browser, with nothing to install. Open [colab.research.google.com](https://colab.research.google.com), create a new notebook and install the libraries in the first cell:"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "!pip install qiskit pennylane"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Первая схема: «Hello, quantum»",
+    "kk": "Алғашқы сұлба: «Hello, quantum»",
+    "en": "First circuit: \"Hello, quantum\""
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Возьмём один [[термин:qubit|кубит]], применим к нему [[термин:hadamard-gate|вентиль H (Адамара)]] — он создаёт равную [[термин:superposition|суперпозицию]] — и измерим. Ожидаем 0 и 1 примерно поровну."
+     },
+     {
+      "type": "circuit",
+      "circuit": "hello-h-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nqc = QuantumCircuit(1)\nqc.h(0)          # равная суперпозиция\nqc.measure_all() # измерить все кубиты\nprint(qc.draw())\nsampler = StatevectorSampler()\nresult = sampler.run([qc], shots=1000).result()\ncounts = result[0].data.meas.get_counts()\nprint(counts)    # например {'0': 507, '1': 493}",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef hello():\n    qml.Hadamard(wires=0)\n    return qml.probs(wires=0)\nprint(qml.draw(hello)())\nprint(hello())   # [0.5 0.5]"
+     },
+     {
+      "type": "paragraph",
+      "text": "Qiskit здесь моделирует 1000 измерений, поэтому числа немного отличаются от 500 и 500 при каждом запуске. PennyLane по умолчанию возвращает точные вероятности — 0,5 и 0,5. Оба ответа описывают одно и то же."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Порядок кубитов. В Qiskit в строке результата кубит 0 стоит справа: `'01'` означает, что кубит 0 равен 1, а кубит 1 равен 0. В PennyLane — наоборот, кубит 0 слева. Об этом важно помнить, когда сравниваете результаты двух библиотек."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бір [[термин:qubit|кубит]] алып, оған [[термин:hadamard-gate|H (Адамар) вентилін]] қолданамыз — ол тең [[термин:superposition|суперпозиция]] жасайды — және өлшейміз. 0 мен 1 шамамен тең жиілікпен шығады деп күтеміз."
+     },
+     {
+      "type": "circuit",
+      "circuit": "hello-h-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nqc = QuantumCircuit(1)\nqc.h(0)          # тең суперпозиция\nqc.measure_all() # барлық кубитті өлшеу\nprint(qc.draw())\nsampler = StatevectorSampler()\nresult = sampler.run([qc], shots=1000).result()\ncounts = result[0].data.meas.get_counts()\nprint(counts)    # мысалы {'0': 507, '1': 493}",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef hello():\n    qml.Hadamard(wires=0)\n    return qml.probs(wires=0)\nprint(qml.draw(hello)())\nprint(hello())   # [0.5 0.5]"
+     },
+     {
+      "type": "paragraph",
+      "text": "Мұнда Qiskit 1000 өлшеуді модельдейді, сондықтан әр іске қосқан сайын сандар 500 және 500-ден сәл өзгеше болады. PennyLane әдепкі бойынша дәл ықтималдықтарды қайтарады — 0,5 және 0,5. Екі жауап та бір нәрсені сипаттайды."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Кубиттер реті. Qiskit-те нәтиже жолында 0-кубит оң жақта тұрады: `'01'` деген 0-кубит 1-ге, ал 1-кубит 0-ге тең дегенді білдіреді. PennyLane-да керісінше — 0-кубит сол жақта. Екі кітапхананың нәтижелерін салыстырғанда мұны есте сақтау маңызды."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Take one [[термин:qubit|qubit]], apply the [[термин:hadamard-gate|H (Hadamard) gate]] — it creates an equal [[термин:superposition|superposition]] — and measure. We expect 0 and 1 roughly equally often."
+     },
+     {
+      "type": "circuit",
+      "circuit": "hello-h-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nqc = QuantumCircuit(1)\nqc.h(0)          # equal superposition\nqc.measure_all() # measure all qubits\nprint(qc.draw())\nsampler = StatevectorSampler()\nresult = sampler.run([qc], shots=1000).result()\ncounts = result[0].data.meas.get_counts()\nprint(counts)    # e.g. {'0': 507, '1': 493}",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef hello():\n    qml.Hadamard(wires=0)\n    return qml.probs(wires=0)\nprint(qml.draw(hello)())\nprint(hello())   # [0.5 0.5]"
+     },
+     {
+      "type": "paragraph",
+      "text": "Here Qiskit simulates 1000 measurements, so the numbers differ slightly from 500 and 500 on every run. PennyLane returns exact probabilities by default — 0.5 and 0.5. Both answers describe the same thing."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Qubit order. In Qiskit, qubit 0 is on the right of the result string: `'01'` means qubit 0 is 1 and qubit 1 is 0. In PennyLane it is the other way round — qubit 0 is on the left. Keep this in mind when comparing results from the two libraries."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает вентиль H с кубитом в состоянии |0⟩?",
+    "kk": "H вентилі |0⟩ күйіндегі кубитпен не істейді?",
+    "en": "What does the H gate do to a qubit in state |0⟩?"
+   },
+   "explanation": {
+    "ru": "Выпишите действие H на |0⟩ и найдите вероятности обоих исходов.",
+    "kk": "H вентилінің |0⟩ күйіне әсерін жазып, екі нәтиженің ықтималдықтарын табыңыз.",
+    "en": "Write down what H does to |0⟩ and find both outcome probabilities."
+   },
+   "options": [
+    {
+     "ru": "Переводит в |1⟩",
+     "kk": "|1⟩ күйіне өткізеді",
+     "en": "Turns it into |1⟩"
+    },
+    {
+     "ru": "Создаёт равную суперпозицию: 0 и 1 выпадают с вероятностью 50%",
+     "kk": "Тең суперпозиция жасайды: 0 мен 1 әрқайсысы 50% ықтималдықпен шығады",
+     "en": "Creates an equal superposition: 0 and 1 each with probability 50%"
+    },
+    {
+     "ru": "Измеряет кубит",
+     "kk": "Кубитті өлшейді",
+     "en": "Measures the qubit"
+    },
+    {
+     "ru": "Ничего не делает",
+     "kk": "Ештеңе істемейді",
+     "en": "Nothing"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Qiskit вернул результат '01' для двух кубитов. Чему равен кубит 0?",
+    "kk": "Qiskit екі кубит үшін '01' нәтижесін қайтарды. 0-кубит неге тең?",
+    "en": "Qiskit returned '01' for two qubits. What is the value of qubit 0?"
+   },
+   "explanation": {
+    "ru": "Вспомните порядок кубитов в строке результата Qiskit: он читается не так, как привычный текст.",
+    "kk": "Qiskit нәтиже жолындағы кубиттер ретін еске түсіріңіз: ол әдеттегі мәтіндей оқылмайды.",
+    "en": "Recall how Qiskit orders qubits in a result string: it is not the usual reading order."
+   },
+   "options": [
+    {
+     "ru": "0",
+     "kk": "0",
+     "en": "0"
+    },
+    {
+     "ru": "1",
+     "kk": "1",
+     "en": "1"
+    },
+    {
+     "ru": "Нельзя сказать",
+     "kk": "Анықтау мүмкін емес",
+     "en": "It cannot be determined"
+    },
+    {
+     "ru": "01",
+     "kk": "01",
+     "en": "01"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему при 1000 измерениях схема «Hello, quantum» не даёт ровно 500 нулей и 500 единиц?",
+    "kk": "1000 өлшеуде «Hello, quantum» сұлбасы неге дәл 500 нөл мен 500 бір бермейді?",
+    "en": "Why does \"Hello, quantum\" not give exactly 500 zeros and 500 ones in 1000 measurements?"
+   },
+   "explanation": {
+    "ru": "Сравните это с тысячей бросков монеты.",
+    "kk": "Мұны тиынды мың рет лақтырумен салыстырыңыз.",
+    "en": "Compare this with tossing a coin a thousand times."
+   },
+   "options": [
+    {
+     "ru": "Симулятор работает с ошибкой",
+     "kk": "Симулятор қатемен жұмыс істейді",
+     "en": "The simulator has a bug"
+    },
+    {
+     "ru": "Каждое измерение случайно, поэтому частоты лишь приближаются к вероятностям",
+     "kk": "Әр өлшеу кездейсоқ, сондықтан жиіліктер ықтималдықтарға тек жақындайды",
+     "en": "Each measurement is random, so frequencies only approach the probabilities"
+    },
+    {
+     "ru": "Вентиль H неточный",
+     "kk": "H вентилі дәл емес",
+     "en": "The H gate is inaccurate"
+    },
+    {
+     "ru": "Нужно больше кубитов",
+     "kk": "Көбірек кубит қажет",
+     "en": "More qubits are needed"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Как запустить на настоящем устройстве",
+    "kk": "Нақты құрылғыда қалай іске қосуға болады",
+    "en": "How to run on a real device"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Чтобы отправить ту же схему на процессор IBM, нужна учётная запись IBM Quantum и библиотека `qiskit-ibm-runtime`. Схема сначала транспилируется — переписывается в вентили, которые умеет выполнять конкретный процессор, — а затем отправляется в очередь. Этот путь мы пройдём в занятии 7."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Добавьте перед H вентиль X (`qc.x(0)` или `qml.PauliX(wires=0)`). Изменились ли вероятности? Подумайте почему, а в занятии 5 проверим ответ."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Квантовые компьютеры требуют сложного обслуживания, поэтому доступ к ним дают через облако.\nОсновные платформы: IBM Quantum, Amazon Braket, Azure Quantum, SpinQ Cloud.\nВ курсе используются Qiskit (экосистема и железо IBM) и PennyLane (квантовое ML, разные бэкенды).\nColab позволяет запускать код без установки: `!pip install qiskit pennylane`.\nВ Qiskit кубит 0 — правый символ в строке результата, в PennyLane — левый."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Сол сұлбаны IBM процессорына жіберу үшін IBM Quantum есептік жазбасы және `qiskit-ibm-runtime` кітапханасы қажет. Сұлба алдымен транспиляцияланады — нақты процессор орындай алатын вентильдерге қайта жазылады, — содан кейін кезекке жіберіледі. Бұл жолды 7-сабақта өтеміз."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "H алдына X вентилін қосыңыз (`qc.x(0)` немесе `qml.PauliX(wires=0)`). Ықтималдықтар өзгерді ме? Неге екенін ойлаңыз, ал 5-сабақта жауабын тексереміз."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кванттық компьютерлерге күрделі қызмет көрсету қажет, сондықтан оларға бұлт арқылы қол жеткізіледі.\nНегізгі платформалар: IBM Quantum, Amazon Braket, Azure Quantum, SpinQ Cloud.\nКурста Qiskit (экожүйе және IBM жабдығы) және PennyLane (кванттық ML, әртүрлі бэкендтер) қолданылады.\nColab кодты ештеңе орнатпай іске қосуға мүмкіндік береді: `!pip install qiskit pennylane`.\nQiskit-те 0-кубит нәтиже жолының оң жақ таңбасы, PennyLane-да — сол жақ таңбасы."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "To send the same circuit to an IBM processor, you need an IBM Quantum account and the `qiskit-ibm-runtime` library. The circuit is first transpiled — rewritten in the gates that a particular processor can execute — and then submitted to the queue. We will go through this in Lesson 7."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Add an X gate before H (`qc.x(0)` or `qml.PauliX(wires=0)`). Did the probabilities change? Think about why — we will check the answer in Lesson 5."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Quantum computers need complex maintenance, so they are offered through the cloud.\nMain platforms: IBM Quantum, Amazon Braket, Azure Quantum, SpinQ Cloud.\nThis course uses Qiskit (ecosystem and IBM hardware) and PennyLane (quantum ML, many backends).\nColab lets you run code without installing anything: `!pip install qiskit pennylane`.\nIn Qiskit qubit 0 is the rightmost character of a result string; in PennyLane it is the leftmost."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое транспиляция?",
+    "kk": "Транспиляция деген не?",
+    "en": "What is transpilation?"
+   },
+   "explanation": {
+    "ru": "Подумайте, что нужно сделать со схемой, если устройство умеет не все вентили и связи.",
+    "kk": "Құрылғы барлық вентильдер мен байланыстарды орындай алмаса, схемамен не істеу керегін ойлаңыз.",
+    "en": "Think about what must happen to a circuit when a device lacks some gates and connections."
+   },
+   "options": [
+    {
+     "ru": "Перевод кода с Python на C++",
+     "kk": "Кодты Python-нан C++ тіліне аудару",
+     "en": "Translating code from Python to C++"
+    },
+    {
+     "ru": "Переписывание схемы в вентили и связи, доступные конкретному устройству",
+     "kk": "Сұлбаны нақты құрылғыда қолжетімді вентильдер мен байланыстарға қайта жазу",
+     "en": "Rewriting a circuit in the gates and connections available on a particular device"
+    },
+    {
+     "ru": "Сжатие результатов",
+     "kk": "Нәтижелерді сығу",
+     "en": "Compressing results"
+    },
+    {
+     "ru": "Шифрование схемы перед отправкой",
+     "kk": "Жібермес бұрын сұлбаны шифрлау",
+     "en": "Encrypting a circuit before sending it"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

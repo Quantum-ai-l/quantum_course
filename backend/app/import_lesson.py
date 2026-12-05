@@ -7,7 +7,8 @@
 состояние. Запись идёт через те же сервисы, что и редактор в админке.
 
 Формат файла — см. app/content/qc101/02-qubit.json: discipline (код), number, duration_min,
-title{ru,kk,en}, terms{slug: {locale: {term, definition}}}, circuits{ключ: {title, definition}},
+title{ru,kk,en}, необязательно slug, module (номер) и module_title{ru,kk,en},
+terms{slug: {locale: {term, definition}}}, circuits{ключ: {title, definition}},
 steps[]: theory (title, blocks по языкам; у circuit-блока "circuit": "<ключ>")
 или question (prompt, explanation, options[{ru,kk,en}], correct — номер верного с 0).
 """
@@ -30,6 +31,8 @@ from app.models import (
     Discipline,
     Lesson,
     LessonTranslation,
+    Module,
+    ModuleTranslation,
     Term,
     TermTranslation,
     User,
@@ -119,6 +122,25 @@ async def run(session: AsyncSession, data: dict[str, Any]) -> dict[str, int]:
         sa.select(User.id).where(User.role == UserRole.admin).order_by(User.created_at).limit(1)
     )
     assert admin_id is not None
+
+    # необязательно: перенести занятие в модуль курса и задать адрес
+    if "module" in data:
+        module = await session.scalar(
+            sa.select(Module).where(
+                Module.discipline_id == discipline.id, Module.number == data["module"]
+            )
+        )
+        if module is None:
+            raise SystemExit(f"Модуль {data['module']} не найден")
+        lesson.module_id = module.id
+        for loc, title in data.get("module_title", {}).items():
+            mtr = await session.get(ModuleTranslation, (module.id, loc))
+            if mtr is None:
+                session.add(ModuleTranslation(module_id=module.id, locale=loc, title=title))
+            else:
+                mtr.title = title
+    if "slug" in data:
+        lesson.slug = data["slug"]
 
     lesson.duration_min = data["duration_min"]
     for loc in LOCALES:

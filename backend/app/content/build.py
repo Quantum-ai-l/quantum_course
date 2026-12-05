@@ -15,7 +15,7 @@ import nh3
 
 CalloutKind = Literal["goals", "analogy", "note", "try", "remember"]
 BlockKind = Literal[
-    "heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit"
+    "heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit", "table"
 ]
 
 ALLOWED_TAGS = {
@@ -35,6 +35,13 @@ ALLOWED_TAGS = {
     "figure",
     "img",
     "figcaption",
+    "table",
+    "caption",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
 }
 ALLOWED_ATTRS = {
     "h2": {"id"},
@@ -44,6 +51,7 @@ ALLOWED_ATTRS = {
     "div": {"class", "data-kind", "data-circuit-id"},
     "pre": {"data-lib"},
     "img": {"src", "alt"},
+    "th": {"scope"},
 }
 
 
@@ -128,6 +136,41 @@ def _lines(text: str | None) -> list[str]:
     return [ln.strip() for ln in (text or "").split("\n") if ln.strip()]
 
 
+# | делит ячейки, если перед ним нет \ и он не внутри [[термин:slug|текст]]
+TABLE_MIN_COLS, TABLE_MAX_COLS = 2, 8
+
+
+def _split_cells(line: str) -> list[str]:
+    """Делит строку по |, кроме \\| и | внутри [[…]]. Тот же проход — splitCells
+    во фронтенде (src/lib/admin/blocks.ts), предпросмотр должен совпадать."""
+    cells, cur, in_term, i = [], "", False, 0
+    while i < len(line):
+        two = line[i : i + 2]
+        if two == "\\|" or two == "[[" or (two == "]]" and in_term):
+            if two != "\\|":
+                in_term = two == "[["
+            cur += two
+            i += 2
+        elif line[i] == "|" and not in_term:
+            cells.append(cur)
+            cur, i = "", i + 1
+        else:
+            cur += line[i]
+            i += 1
+    cells.append(cur)
+    return cells
+
+
+def table_rows(text: str | None) -> list[list[str]]:
+    """Текст блока-таблицы → строки и ячейки. Пустые строки пропускаются,
+    ячейки режутся по | (литерал — \\|) и обрезаются по пробелам."""
+    return [
+        [c.replace("\\|", "|").strip() for c in _split_cells(ln)]
+        for ln in (text or "").split("\n")
+        if ln.strip()
+    ]
+
+
 def build_lesson(blocks: list[BlockIn]) -> Built:
     out: list[str] = []
     toc: list[dict[str, Any]] = []
@@ -175,6 +218,16 @@ def build_lesson(blocks: list[BlockIn]) -> Built:
                 f'<figure><img src="{_attr(b.image_url or "")}" alt="{_attr(b.alt or "")}">'
                 f"<figcaption>{cap}</figcaption></figure>"
             )
+        elif b.type == "table":
+            grid = table_rows(b.text)
+            head, data = grid[0] if grid else [], grid[1:]
+            cap = f"<caption>{md(b.caption or '')}</caption>" if (b.caption or "").strip() else ""
+            th = "".join(f'<th scope="col">{md(c)}</th>' for c in head)
+            trs = "".join(f"<tr>{''.join(f'<td>{md(c)}</td>' for c in r)}</tr>" for r in data)
+            out.append(
+                f'<div class="table-wrap"><table>{cap}<thead><tr>{th}</tr></thead>'
+                f"<tbody>{trs}</tbody></table></div>"
+            )
         elif b.type == "circuit":
             out.append(f'<div class="circuit" data-circuit-id="{_attr(b.circuit_id or "")}"></div>')
 
@@ -195,8 +248,21 @@ def build_lesson(blocks: list[BlockIn]) -> Built:
 @dataclass
 class BlockError:
     index: int
-    code: Literal["required", "unknownTerm", "altRequired", "duplicateAnchor"]
+    code: Literal["required", "unknownTerm", "altRequired", "duplicateAnchor", "tableShape"]
     detail: str | None = None
+
+
+def _table_shape_error(rows: list[list[str]]) -> str | None:
+    """Сообщение об ошибке формы таблицы или None."""
+    if len(rows) < 2:
+        return "rows: нужна строка заголовков и хотя бы одна строка данных"
+    cols = {len(r) for r in rows}
+    if len(cols) > 1:
+        return "cells: в каждой строке должно быть одинаковое число ячеек"
+    n = cols.pop()
+    if n < TABLE_MIN_COLS or n > TABLE_MAX_COLS:
+        return f"columns: от {TABLE_MIN_COLS} до {TABLE_MAX_COLS} столбцов, сейчас {n}"
+    return None
 
 
 def validate_blocks(blocks: list[BlockIn], known_terms: set[str]) -> list[BlockError]:
@@ -227,7 +293,14 @@ def validate_blocks(blocks: list[BlockIn], known_terms: set[str]) -> list[BlockE
                 errors.append(BlockError(i, "altRequired"))
         elif b.type == "circuit":
             need(b.circuit_id)
-        for text in (b.text, b.caption):
+        elif b.type == "table":
+            need(b.text)
+            shape = _table_shape_error(table_rows(b.text))
+            if (b.text or "").strip() and shape:
+                errors.append(BlockError(i, "tableShape", shape))
+        # в таблице термины ищем по ячейкам, а не по сырому тексту
+        texts = [c for r in table_rows(b.text) for c in r] if b.type == "table" else [b.text]
+        for text in (*texts, b.caption):
             for slug in inline_markup(text or "")[1]:
                 if slug not in known_terms:
                     errors.append(BlockError(i, "unknownTerm", slug))

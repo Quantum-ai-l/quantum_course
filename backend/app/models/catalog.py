@@ -32,7 +32,13 @@ def _locale_pk() -> Mapped[str]:
 
 class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
     __tablename__ = "disciplines"
-    __table_args__ = (sa.CheckConstraint("credits > 0", name="credits_positive"),)
+    __table_args__ = (
+        sa.CheckConstraint("credits > 0", name="credits_positive"),
+        # «на проверке» бывает только у черновика
+        sa.CheckConstraint(
+            "review_requested_at IS NULL OR status = 'draft'", name="review_only_draft"
+        ),
+    )
 
     code: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
     slug: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
@@ -54,6 +60,9 @@ class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
     # «модули по порядку»: следующий модуль открывается после контрольных заданий текущего
     sequential: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="true")
     published_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    # проверка курса преподавателя: когда отправлен и комментарий администратора при возврате
+    review_requested_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    review_comment: Mapped[str | None] = mapped_column(sa.Text)
 
 
 class DisciplineTranslation(Base):
@@ -281,6 +290,7 @@ class LessonBlock(UUIDPk, Timestamps, Base):
             name="figure_fields",
         ),
         sa.CheckConstraint("type <> 'circuit' OR circuit_id IS NOT NULL", name="circuit_fields"),
+        sa.CheckConstraint("type <> 'table' OR text IS NOT NULL", name="table_fields"),
     )
 
     lesson_id: Mapped[uuid.UUID] = mapped_column(

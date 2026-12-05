@@ -1,6 +1,7 @@
 """Тест занятия, задания модуля, глоссарий и библиотека в админке (ТЗ бэкенда, 8).
 
-Только администратор. Все изменения пишутся в журнал действий.
+Тесты и задания — администратор и преподаватель (свои курсы); глоссарий на чтение — оба,
+остальное — только администратор. Все изменения пишутся в журнал действий.
 """
 
 import uuid
@@ -10,7 +11,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import AdminUser, client_ip
+from app.api.deps import AdminUser, StaffUser, client_ip
 from app.core.errors import AppError
 from app.db.ids import uuid7
 from app.db.session import SessionDep
@@ -26,9 +27,11 @@ from app.models import (
     QuizTranslation,
     Term,
     TermTranslation,
+    User,
 )
 from app.models.common import LibraryKind
 from app.services import audit
+from app.services import permissions as perm
 from app.services import quizzes as qs
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -89,16 +92,29 @@ def _questions_in(body: QuizPayload) -> list[qs.QuestionIn]:
     ]
 
 
-async def _lesson(session: SessionDep, lesson_id: uuid.UUID) -> Lesson:
+async def _lesson(
+    session: SessionDep, lesson_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> Lesson:
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.deleted_at is not None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
+    await perm.authorize_course(session, user, action, lesson.discipline_id)
     return lesson
 
 
+async def _module(
+    session: SessionDep, module_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> Module:
+    module = await session.get(Module, module_id)
+    if module is None:
+        raise AppError(404, "NOT_FOUND", "Module not found")
+    await perm.authorize_course(session, user, action, module.discipline_id)
+    return module
+
+
 @router.get("/lessons/{lesson_id}/quiz")
-async def get_quiz(lesson_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict[str, Any]:
-    lesson = await _lesson(session, lesson_id)
+async def get_quiz(lesson_id: uuid.UUID, session: SessionDep, user: StaffUser) -> dict[str, Any]:
+    lesson = await _lesson(session, lesson_id, user, "course.read")
     quiz = await session.scalar(sa.select(Quiz).where(Quiz.lesson_id == lesson.id))
     questions = await qs.load_questions(session, quiz.id) if quiz else []
     return qs.editor_out(quiz, questions)
@@ -110,11 +126,11 @@ async def put_quiz(
     body: QuizPayload,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, Any]:
     """Контрольный тест занятия (БД 1.5: тест занятия бывает только контрольным, самопроверка —
     шаги-вопросы). Пустой список — вопросов нет (история попыток остаётся)."""
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, admin)
     quiz = await session.scalar(sa.select(Quiz).where(Quiz.lesson_id == lesson.id))
     if quiz is None:
         if not body.questions:
@@ -139,10 +155,10 @@ async def put_quiz(
 
 @router.delete("/lessons/{lesson_id}/quiz", status_code=204)
 async def delete_quiz(
-    lesson_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+    lesson_id: uuid.UUID, request: Request, session: SessionDep, admin: StaffUser
 ) -> Response:
     """Удалить контрольный тест занятия; с попытками пользователей — 409."""
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, admin)
     quiz = await session.scalar(sa.select(Quiz).where(Quiz.lesson_id == lesson.id))
     if quiz is None:
         raise AppError(404, "NOT_FOUND", "Lesson has no test")
@@ -198,20 +214,22 @@ async def _task_out(session: SessionDep, quiz: Quiz) -> dict[str, Any]:
     return out
 
 
-async def _module_task(session: SessionDep, quiz_id: uuid.UUID) -> Quiz:
+async def _module_task(
+    session: SessionDep, quiz_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> Quiz:
     quiz = await session.get(Quiz, quiz_id)
     if quiz is None or quiz.module_id is None:
         raise AppError(404, "NOT_FOUND", "Task not found")
+    await _module(session, quiz.module_id, user, action)
     return quiz
 
 
 @router.get("/modules/{module_id}/tasks")
 async def list_tasks(
-    module_id: uuid.UUID, session: SessionDep, _: AdminUser
+    module_id: uuid.UUID, session: SessionDep, user: StaffUser
 ) -> list[dict[str, Any]]:
     """Контрольные задания модуля: название и число вопросов."""
-    if await session.get(Module, module_id) is None:
-        raise AppError(404, "NOT_FOUND", "Module not found")
+    await _module(session, module_id, user, "course.read")
     out = []
     for quiz in await session.scalars(
         sa.select(Quiz).where(Quiz.module_id == module_id).order_by(Quiz.position)
@@ -234,10 +252,9 @@ class TaskCreate(BaseModel):
 
 @router.post("/modules/{module_id}/tasks", status_code=201)
 async def create_task(
-    module_id: uuid.UUID, body: TaskCreate, request: Request, session: SessionDep, admin: AdminUser
+    module_id: uuid.UUID, body: TaskCreate, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, Any]:
-    if await session.get(Module, module_id) is None:
-        raise AppError(404, "NOT_FOUND", "Module not found")
+    await _module(session, module_id, admin)
     if not body.titles.get("ru", "").strip():
         raise AppError(
             422,
@@ -265,8 +282,8 @@ async def create_task(
 
 
 @router.get("/quizzes/{quiz_id}")
-async def get_task(quiz_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict[str, Any]:
-    quiz = await _module_task(session, quiz_id)
+async def get_task(quiz_id: uuid.UUID, session: SessionDep, user: StaffUser) -> dict[str, Any]:
+    quiz = await _module_task(session, quiz_id, user, "course.read")
     return await _task_out(session, quiz)
 
 
@@ -277,10 +294,10 @@ class TaskPayload(QuizPayload):
 
 @router.put("/quizzes/{quiz_id}")
 async def put_task(
-    quiz_id: uuid.UUID, body: TaskPayload, request: Request, session: SessionDep, admin: AdminUser
+    quiz_id: uuid.UUID, body: TaskPayload, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, Any]:
     """Задание модуля: название на языках, порог и вопросы (задание модуля всегда контрольное)."""
-    quiz = await _module_task(session, quiz_id)
+    quiz = await _module_task(session, quiz_id, admin)
     if not body.titles.get("ru", "").strip():
         raise AppError(
             422,
@@ -305,10 +322,10 @@ async def put_task(
 
 @router.delete("/quizzes/{quiz_id}", status_code=204)
 async def delete_task(
-    quiz_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+    quiz_id: uuid.UUID, request: Request, session: SessionDep, admin: StaffUser
 ) -> None:
     """Удалить задание без попыток; с попытками — 409 (история пользователей сохраняется)."""
-    quiz = await _module_task(session, quiz_id)
+    quiz = await _module_task(session, quiz_id, admin)
     if await session.scalar(
         sa.select(QuizAttempt.id).where(QuizAttempt.quiz_id == quiz.id).limit(1)
     ):
@@ -389,7 +406,8 @@ async def _slug_free(session: SessionDep, slug: str, own: uuid.UUID | None = Non
 
 
 @router.get("/terms")
-async def list_terms(session: SessionDep, _: AdminUser) -> list[dict[str, Any]]:
+async def list_terms(session: SessionDep, _: StaffUser) -> list[dict[str, Any]]:
+    """Чтение глоссария доступно и преподавателю (панель «Термин» в редакторе блоков)."""
     terms = list(await session.scalars(sa.select(Term)))
     out = [await _term_out(session, t) for t in terms]
     return sorted(out, key=lambda x: (x["terms"]["ru"] or x["slug"]).lower())

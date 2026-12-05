@@ -1,5 +1,5 @@
 """Редактор занятия (ТЗ бэкенда, 7.1 и 8; БД 1.5): шаги, блоки шага по языкам, вопрос шага,
-пересборка, предпросмотр. Только для администратора.
+пересборка, предпросмотр. Администратор и преподаватель (свои курсы, не на проверке).
 """
 
 import uuid
@@ -9,16 +9,25 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
-from app.api.deps import AdminUser, client_ip
+from app.api.deps import StaffUser, client_ip
 from app.api.v1.catalog import Locale
 from app.content.build import BlockIn, build_lesson
 from app.core.errors import AppError
 from app.db.session import SessionDep
-from app.models import Discipline, Lesson, LessonStep, LessonTranslation, Module, ModuleTranslation
+from app.models import (
+    Discipline,
+    Lesson,
+    LessonStep,
+    LessonTranslation,
+    Module,
+    ModuleTranslation,
+    User,
+)
 from app.models.circuits import Circuit
 from app.models.common import StepKind
 from app.services import audit
 from app.services import lessons as ls
+from app.services import permissions as perm
 from app.services import quizzes as qs
 from app.services.lessons import load_blocks, replace_blocks, row_to_block
 
@@ -28,7 +37,9 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 class BlockPayload(BaseModel):
     """Блок в API — те же поля, что у редактора на фронте."""
 
-    type: Literal["heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit"]
+    type: Literal[
+        "heading", "paragraph", "list", "callout", "formula", "code", "figure", "circuit", "table"
+    ]
     text: str | None = Field(default=None, max_length=20_000)
     level: Literal[2, 3] | None = None
     anchor: str | None = Field(default=None, max_length=80)
@@ -83,11 +94,22 @@ def block_out(b: BlockIn) -> dict[str, Any]:
     }
 
 
-async def _lesson(session: SessionDep, lesson_id: uuid.UUID) -> Lesson:
+async def _lesson(
+    session: SessionDep, lesson_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> Lesson:
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.deleted_at is not None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
+    await perm.authorize_course(session, user, action, lesson.discipline_id)
     return lesson
+
+
+async def _step(
+    session: SessionDep, step_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> LessonStep:
+    step = await ls.get_step(session, step_id)
+    await _lesson(session, step.lesson_id, user, action)
+    return step
 
 
 async def _course_info(session: SessionDep, lesson: Lesson) -> dict[str, Any]:
@@ -111,16 +133,19 @@ async def _course_info(session: SessionDep, lesson: Lesson) -> dict[str, Any]:
 
 
 @router.get("/lessons/lookup")
-async def lookup(discipline: str, slug: str, session: SessionDep, _: AdminUser) -> dict[str, str]:
+async def lookup(
+    discipline: str, slug: str, session: SessionDep, user: StaffUser
+) -> dict[str, str]:
     """id занятия по slug курса и занятия — для адресов редактора вида qc101--02-qubit."""
-    lesson_id = await session.scalar(
-        sa.select(Lesson.id)
+    lesson = await session.scalar(
+        sa.select(Lesson)
         .join(Discipline, Discipline.id == Lesson.discipline_id)
         .where(Discipline.slug == discipline, Lesson.slug == slug)
     )
-    if lesson_id is None:
+    if lesson is None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
-    return {"id": str(lesson_id)}
+    await perm.authorize_course(session, user, "course.read", lesson.discipline_id)
+    return {"id": str(lesson.id)}
 
 
 Lang = Literal["kk", "ru", "en"]
@@ -154,9 +179,9 @@ async def _steps_out(session: SessionDep, lesson_id: uuid.UUID) -> list[dict[str
 
 
 @router.get("/lessons/{lesson_id}/steps")
-async def get_steps(lesson_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict[str, Any]:
+async def get_steps(lesson_id: uuid.UUID, session: SessionDep, user: StaffUser) -> dict[str, Any]:
     """Занятие для редактора: настройки, шаги, схемы-шаблоны для блока «Схема»."""
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, user, "course.read")
     titles = {
         t.locale: t.title
         for t in await session.scalars(
@@ -197,11 +222,11 @@ class StepsIn(BaseModel):
 
 @router.put("/lessons/{lesson_id}/steps")
 async def put_steps(
-    lesson_id: uuid.UUID, body: StepsIn, request: Request, session: SessionDep, admin: AdminUser
+    lesson_id: uuid.UUID, body: StepsIn, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, Any]:
     """Структура шагов целиком: порядок, вид, названия. Удалённые шаги уходят вместе с блоками,
     вопросом и ответами пользователей; вид существующего шага не меняется (422)."""
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, admin)
     await ls.replace_steps(
         session,
         lesson,
@@ -214,9 +239,9 @@ async def put_steps(
 
 @router.get("/steps/{step_id}/blocks")
 async def get_blocks(
-    step_id: uuid.UUID, session: SessionDep, _: AdminUser, locale: Locale = "ru"
+    step_id: uuid.UUID, session: SessionDep, user: StaffUser, locale: Locale = "ru"
 ) -> dict[str, Any]:
-    step = await ls.get_step(session, step_id)
+    step = await _step(session, step_id, user, "course.read")
     ls.require_kind(step, StepKind.theory)
     return {
         "step_id": str(step.id),
@@ -231,11 +256,11 @@ async def put_blocks(
     body: BlocksIn,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
     locale: Locale = "ru",
 ) -> dict[str, Any]:
     """Заменить блоки шага на одном языке и пересобрать шаг (ошибки — 422 с номером блока)."""
-    step = await ls.get_step(session, step_id)
+    step = await _step(session, step_id, admin)
     blocks = [b.to_block() for b in body.blocks]
     await replace_blocks(session, step, locale, blocks, admin.id, client_ip(request))
     built = build_lesson(blocks)
@@ -269,9 +294,9 @@ def _texts(value: dict[Lang, str]) -> dict[str, str]:
 
 @router.get("/steps/{step_id}/question")
 async def get_step_question(
-    step_id: uuid.UUID, session: SessionDep, _: AdminUser
+    step_id: uuid.UUID, session: SessionDep, user: StaffUser
 ) -> dict[str, Any]:
-    step = await ls.get_step(session, step_id)
+    step = await _step(session, step_id, user, "course.read")
     ls.require_kind(step, StepKind.question)
     q = (await qs.load_step_questions(session, [step.id])).get(step.id)
     return {"step_id": str(step.id), "question": qs.question_editor_out(q) if q else None}
@@ -283,9 +308,9 @@ async def put_step_question(
     body: StepQuestionIn,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, Any]:
-    step = await ls.get_step(session, step_id)
+    step = await _step(session, step_id, admin)
     ls.require_kind(step, StepKind.question)
     await qs.replace_step_question(
         session,
@@ -320,12 +345,12 @@ async def put_step_question(
 async def preview(
     lesson_id: uuid.UUID,
     session: SessionDep,
-    _: AdminUser,
+    user: StaffUser,
     locale: Locale = "ru",
     step: int = 1,
 ) -> dict[str, Any]:
     """Шаг так, как его увидит пользователь (без кеша — из текущих блоков)."""
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, user, "course.read")
     row = await session.scalar(
         sa.select(LessonStep).where(LessonStep.lesson_id == lesson.id, LessonStep.position == step)
     )
@@ -358,9 +383,9 @@ class LessonPatch(BaseModel):
 
 @router.patch("/lessons/{lesson_id}")
 async def patch_lesson(
-    lesson_id: uuid.UUID, body: LessonPatch, request: Request, session: SessionDep, admin: AdminUser
+    lesson_id: uuid.UUID, body: LessonPatch, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, Any]:
-    lesson = await _lesson(session, lesson_id)
+    lesson = await _lesson(session, lesson_id, admin)
     changed = body.model_dump(exclude_unset=True)
     if body.titles is not None:
         if not body.titles.get("ru", "").strip():

@@ -78,11 +78,9 @@ class EnrollmentStatus(enum.StrEnum):
 
 
 class SubmissionStatus(enum.StrEnum):
-    """draft и accepted (автопроверка); submitted и returned — v2, ручная проверка."""
+    """Работа по лабораторной: черновик или засчитана автопроверкой."""
 
     draft = "draft"
-    submitted = "submitted"
-    returned = "returned"
     accepted = "accepted"
 
 
@@ -122,6 +120,7 @@ class BlockType(enum.StrEnum):
     code = "code"
     figure = "figure"
     circuit = "circuit"
+    table = "table"
 
 
 class CalloutKind(enum.StrEnum):

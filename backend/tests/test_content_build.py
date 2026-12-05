@@ -87,3 +87,50 @@ def test_validation_codes() -> None:
         (4, "duplicateAnchor"),
     ]
     assert slugify("Схема цепи!") == "схема-цепи"
+
+
+def test_table_block_html_caption_escape_and_term() -> None:
+    text = "Свойство | Значение\n**a** | x \\| y\n \n[[термин:qubit|кубит]] | $x^2$"
+    built = build_lesson([BlockIn("table", text=text, caption="Подпись *таблицы*")])
+    assert built.html == (
+        '<div class="table-wrap"><table><caption>Подпись <em>таблицы</em></caption>'
+        '<thead><tr><th scope="col">Свойство</th><th scope="col">Значение</th></tr></thead>'
+        "<tbody><tr><td><strong>a</strong></td><td>x | y</td></tr>"
+        '<tr><td><span class="term" data-term="qubit">кубит</span></td>'
+        '<td><span class="math inline">x^2</span></td></tr></tbody></table></div>'
+    )
+    assert built.terms == ["qubit"]
+    assert "Подпись" in built.text and "x | y" in built.text
+    # без подписи — без <caption>
+    no_cap = build_lesson([BlockIn("table", text="A | B\n1 | 2")])
+    assert "<caption>" not in no_cap.html
+    assert "<tbody><tr><td>1</td><td>2</td></tr></tbody>" in no_cap.html
+
+
+def test_table_xss_is_sanitized() -> None:
+    built = build_lesson(
+        [BlockIn("table", text="A | B\n<script>alert(1)</script> | [x](javascript:alert(1))")]
+    )
+    assert "<script" not in built.html and "<a" not in built.html
+
+
+def test_table_shape_validation() -> None:
+    def codes(text: str) -> list[str]:
+        return [e.code for e in validate_blocks([BlockIn("table", text=text)], {"qubit"})]
+
+    assert codes("A | B\n1 | 2") == []
+    assert codes("A | B") == ["tableShape"]  # одна строка
+    assert codes("A\n1") == ["tableShape"]  # один столбец
+    assert codes(" | ".join("abcdefghi") + "\n" + " | ".join("123456789")) == ["tableShape"]
+    assert codes("A | B\n1 | 2 | 3") == ["tableShape"]  # разное число ячеек
+    assert codes("A | B\n\n  \n1 | 2") == []  # пустые строки не считаются
+    assert codes("   ") == ["required"]
+    assert codes("A | B\n[[термин:nope|нет]] | 2") == ["unknownTerm"]
+
+
+def test_table_term_pipe_is_not_a_separator() -> None:
+    block = BlockIn("table", text="A | B\n[[термин:qubit|кубит]] | x")
+    built = build_lesson([block])
+    assert built.html.count("<td>") == 2
+    assert '<td><span class="term" data-term="qubit">кубит</span></td><td>x</td>' in built.html
+    assert validate_blocks([block], {"qubit"}) == []

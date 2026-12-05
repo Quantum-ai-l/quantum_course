@@ -1,6 +1,6 @@
 """Редактор дисциплины (ТЗ бэкенда, 8): дисциплина, модули, занятия, порядок, публикация.
 
-Только администратор (в v2 — и преподаватель для своих дисциплин). Тексты — по языкам,
+Администратор и преподаватель (только свои курсы, ТЗ бэкенда, раздел 5). Тексты — по языкам,
 русский обязателен для публикации (ТЗ бэкенда, 7.1, п. 6).
 """
 
@@ -13,7 +13,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AdminUser, client_ip
+from app.api.deps import AdminUser, StaffUser, client_ip
 from app.core.errors import AppError
 from app.db.ids import uuid7
 from app.db.session import SessionDep
@@ -28,10 +28,12 @@ from app.models import (
     ModuleTranslation,
     Quiz,
     QuizTranslation,
+    User,
 )
-from app.models.common import PublishStatus
+from app.models.common import PublishStatus, UserRole
 from app.services import audit
 from app.services import lessons as lessons_service
+from app.services import permissions as perm
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -76,11 +78,59 @@ async def _discipline(session: AsyncSession, discipline_id: uuid.UUID) -> Discip
     return d
 
 
-async def _module(session: AsyncSession, module_id: uuid.UUID) -> Module:
+async def _module(
+    session: AsyncSession, module_id: uuid.UUID, user: User, action: perm.Action = "course.edit"
+) -> Module:
     m = await session.get(Module, module_id)
     if m is None:
         raise AppError(404, "NOT_FOUND", "Module not found")
+    await perm.authorize_course(session, user, action, m.discipline_id)
     return m
+
+
+def course_status(d: Discipline) -> str:
+    """Статус для списка: draft / review / returned / published / archived."""
+    if d.status == PublishStatus.published:
+        return "published"
+    if d.status == PublishStatus.archived:
+        return "archived"
+    if d.review_requested_at is not None:
+        return "review"
+    return "returned" if d.review_comment else "draft"
+
+
+async def _review_fields(session: AsyncSession, d: Discipline) -> dict[str, Any]:
+    owner = await session.get(User, d.owner_id) if d.owner_id else None
+    return {
+        "list_status": course_status(d),
+        "owner": owner.full_name if owner else None,
+        "review_requested_at": d.review_requested_at.isoformat() if d.review_requested_at else None,
+        "review_comment": d.review_comment,
+        # публиковался ли курс хоть раз: преподаватель удаляет только такие, где null
+        "published_at": d.published_at.isoformat() if d.published_at else None,
+    }
+
+
+async def _publish_problems(session: AsyncSession, d: Discipline) -> list[dict[str, str]]:
+    """Проверки перед публикацией и отправкой на проверку: русский текст везде, где он нужен;
+    у опубликованного занятия — шаги с содержимым на русском (БД 1.5)."""
+    problems: list[dict[str, str]] = []
+    if not await session.get(DisciplineTranslation, (d.id, "ru")):
+        problems.append({"field": "discipline", "code": "courseTitle"})
+    for m in await session.scalars(sa.select(Module).where(Module.discipline_id == d.id)):
+        if not await session.get(ModuleTranslation, (m.id, "ru")):
+            problems.append({"field": f"module.{m.number}", "code": "moduleTitle"})
+    for lesson in await _active_lessons(session, d.id):
+        if lesson.status == PublishStatus.published and not await session.get(
+            LessonTranslation, (lesson.id, "ru")
+        ):
+            problems.append({"field": f"lesson.{lesson.number}", "code": "lessonTitle"})
+        if lesson.status == PublishStatus.published:
+            problems += [
+                {"field": f"lesson.{lesson.number}.{p['field']}", "code": p["code"]}
+                for p in await lessons_service.publish_problems(session, lesson.id)
+            ]
+    return problems
 
 
 async def _active_lessons(session: AsyncSession, discipline_id: uuid.UUID) -> list[Lesson]:
@@ -97,12 +147,15 @@ async def _active_lessons(session: AsyncSession, discipline_id: uuid.UUID) -> li
 
 
 @router.get("/disciplines")
-async def list_disciplines(session: SessionDep, _: AdminUser) -> list[dict[str, Any]]:
-    ds = list(
-        await session.scalars(
-            sa.select(Discipline).where(Discipline.deleted_at.is_(None)).order_by(Discipline.code)
-        )
-    )
+async def list_disciplines(
+    session: SessionDep, user: StaffUser, status: str | None = None
+) -> list[dict[str, Any]]:
+    """Курсы для списка админки. Преподаватель видит только свои; `?status=` — один из
+    draft / review / returned / published / archived (вычисляемый статус `list_status`)."""
+    query = sa.select(Discipline).where(Discipline.deleted_at.is_(None)).order_by(Discipline.code)
+    if user.role != UserRole.admin:
+        query = query.where(Discipline.owner_id == user.id)
+    ds = [d for d in await session.scalars(query) if status is None or course_status(d) == status]
     out = []
     for d in ds:
         titles = _texts(
@@ -131,6 +184,7 @@ async def list_disciplines(session: SessionDep, _: AdminUser) -> list[dict[str, 
                 "modules": modules,
                 "lessons": lessons,
                 "labs": labs,
+                **await _review_fields(session, d),
             }
         )
     return out
@@ -138,9 +192,9 @@ async def list_disciplines(session: SessionDep, _: AdminUser) -> list[dict[str, 
 
 @router.get("/disciplines/{discipline_id}")
 async def get_discipline(
-    discipline_id: uuid.UUID, session: SessionDep, _: AdminUser
+    discipline_id: uuid.UUID, session: SessionDep, user: StaffUser
 ) -> dict[str, Any]:
-    d = await _discipline(session, discipline_id)
+    d = await perm.authorize_course(session, user, "course.read", discipline_id)
     dtr = list(
         await session.scalars(
             sa.select(DisciplineTranslation).where(DisciplineTranslation.discipline_id == d.id)
@@ -169,6 +223,7 @@ async def get_discipline(
         "semester": d.semester,
         "status": d.status.value,
         "sequential": d.sequential,
+        **await _review_fields(session, d),
         "titles": _texts(dtr),
         "summaries": _texts(dtr, "summary"),
         "modules": [
@@ -219,8 +274,32 @@ class DisciplineIn(BaseModel):
 
 @router.post("/disciplines", status_code=201)
 async def create_discipline(
-    body: DisciplineIn, request: Request, session: SessionDep, admin: AdminUser
+    body: DisciplineIn, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, str]:
+    if not perm.can_create_course(admin):
+        raise AppError(403, "FORBIDDEN", "Not enough rights")
+    if admin.role != UserRole.admin:
+        # блокировка строки пользователя: параллельные запросы не обойдут лимит
+        row = (
+            await session.execute(
+                sa.select(User)
+                .where(User.id == admin.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+        created = await session.scalar(
+            sa.select(sa.func.count())
+            .select_from(Discipline)
+            .where(Discipline.owner_id == admin.id, Discipline.deleted_at.is_(None))
+        )
+        if row.course_limit is not None and (created or 0) >= row.course_limit:
+            raise AppError(
+                403,
+                "COURSE_LIMIT",
+                "Course limit reached",
+                errors=[{"created": created or 0, "limit": row.course_limit}],
+            )
     if await session.scalar(
         sa.select(Discipline.id).where(
             sa.or_(Discipline.code == body.code, Discipline.slug == body.slug)
@@ -271,9 +350,9 @@ async def patch_discipline(
     body: DisciplinePatch,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, bool]:
-    d = await _discipline(session, discipline_id)
+    d = await perm.authorize_course(session, admin, "course.edit", discipline_id)
     for field in ("code", "slug"):
         value = getattr(body, field)
         if value is not None and value != getattr(d, field):
@@ -340,33 +419,86 @@ async def patch_discipline(
 async def publish(
     discipline_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
 ) -> dict[str, str]:
-    """Публикация: у дисциплины, модулей и опубликованных занятий должен быть русский текст;
-    у опубликованного занятия — шаги с содержимым на русском (БД 1.5)."""
+    """Публикация (только администратор): проверки — `_publish_problems`; сбрасывает проверку."""
     d = await _discipline(session, discipline_id)
-    problems: list[dict[str, str]] = []
-    if not await session.get(DisciplineTranslation, (d.id, "ru")):
-        problems.append({"field": "discipline", "code": "courseTitle"})
-    for m in await session.scalars(sa.select(Module).where(Module.discipline_id == d.id)):
-        if not await session.get(ModuleTranslation, (m.id, "ru")):
-            problems.append({"field": f"module.{m.number}", "code": "moduleTitle"})
-    for lesson in await _active_lessons(session, d.id):
-        if lesson.status == PublishStatus.published and not await session.get(
-            LessonTranslation, (lesson.id, "ru")
-        ):
-            problems.append({"field": f"lesson.{lesson.number}", "code": "lessonTitle"})
-        if lesson.status == PublishStatus.published:
-            problems += [
-                {"field": f"lesson.{lesson.number}.{p['field']}", "code": p["code"]}
-                for p in await lessons_service.publish_problems(session, lesson.id)
-            ]
+    problems = await _publish_problems(session, d)
     if problems:
         raise AppError(422, "PUBLISH_MISSING_RU", "Russian texts are missing", errors=problems)
     d.status = PublishStatus.published
     d.published_at = d.published_at or datetime.now(UTC)
+    d.review_requested_at = None
+    d.review_comment = None
     await audit.record(
         session, "publish_discipline", admin.id, "discipline", d.id, {}, client_ip(request)
     )
     return {"status": d.status.value}
+
+
+@router.post("/disciplines/{discipline_id}/submit-review")
+async def submit_review(
+    discipline_id: uuid.UUID, request: Request, session: SessionDep, user: StaffUser
+) -> dict[str, str]:
+    """Преподаватель отправляет свой курс на проверку; проверки те же, что при публикации."""
+    d = await perm.authorize_course(session, user, "course.submit_review", discipline_id)
+    problems = await _publish_problems(session, d)
+    if problems:
+        raise AppError(422, "PUBLISH_MISSING_RU", "Russian texts are missing", errors=problems)
+    d.review_requested_at = datetime.now(UTC)
+    d.review_comment = None
+    await audit.record(
+        session, "submit_review", user.id, "discipline", d.id, {}, client_ip(request)
+    )
+    return {"status": "review"}
+
+
+class ReturnIn(BaseModel):
+    comment: str = Field(min_length=1, max_length=5000)
+
+
+@router.post("/disciplines/{discipline_id}/return")
+async def return_course(
+    discipline_id: uuid.UUID,
+    body: ReturnIn,
+    request: Request,
+    session: SessionDep,
+    admin: AdminUser,
+) -> dict[str, str]:
+    """Администратор возвращает курс на доработку с обязательным комментарием."""
+    d = await _discipline(session, discipline_id)
+    comment = body.comment.strip()
+    if not comment:
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "Comment is required",
+            errors=[{"field": "comment", "code": "required"}],
+        )
+    if d.review_requested_at is None:
+        raise AppError(409, "NOT_ON_REVIEW", "Course is not on review")
+    d.review_requested_at = None
+    d.review_comment = comment
+    await audit.record(
+        session, "return_course", admin.id, "discipline", d.id, {}, client_ip(request)
+    )
+    return {"status": "returned"}
+
+
+@router.delete("/disciplines/{discipline_id}", status_code=204)
+async def delete_discipline(
+    discipline_id: uuid.UUID, request: Request, session: SessionDep, user: StaffUser
+) -> None:
+    """Мягкое удаление курса. Преподаватель — только свой и ни разу не публиковавшийся.
+    Код и slug освобождаются; число курсов преподавателя для лимита уменьшается."""
+    d = await perm.authorize_course(session, user, "course.delete", discipline_id)
+    suffix = f"--deleted-{uuid.uuid4().hex[:6]}"
+    d.deleted_at = datetime.now(UTC)
+    d.code = f"{d.code}{suffix}"
+    d.slug = f"{d.slug}{suffix}"
+    d.status = PublishStatus.archived
+    d.review_requested_at = None
+    await audit.record(
+        session, "delete_discipline", user.id, "discipline", d.id, {}, client_ip(request)
+    )
 
 
 @router.post("/disciplines/{discipline_id}/unpublish")
@@ -394,9 +526,9 @@ async def create_module(
     body: TitlesIn,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, str]:
-    d = await _discipline(session, discipline_id)
+    d = await perm.authorize_course(session, admin, "course.edit", discipline_id)
     if not body.titles.get("ru", "").strip():
         raise AppError(
             422,
@@ -433,9 +565,9 @@ class ModulePatch(BaseModel):
 
 @router.patch("/modules/{module_id}")
 async def patch_module(
-    module_id: uuid.UUID, body: ModulePatch, request: Request, session: SessionDep, admin: AdminUser
+    module_id: uuid.UUID, body: ModulePatch, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, bool]:
-    m = await _module(session, module_id)
+    m = await _module(session, module_id, admin)
     if body.titles is not None:
         if not body.titles.get("ru", "").strip():
             raise AppError(
@@ -461,10 +593,10 @@ async def patch_module(
 
 @router.delete("/modules/{module_id}", status_code=204)
 async def delete_module(
-    module_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+    module_id: uuid.UUID, request: Request, session: SessionDep, admin: StaffUser
 ) -> None:
     """Удалить модуль и его занятия (занятия — мягко, прогресс пользователей сохраняется)."""
-    m = await _module(session, module_id)
+    m = await _module(session, module_id, admin)
     others = list(
         await session.scalars(
             sa.select(Module)
@@ -511,9 +643,9 @@ async def create_lesson(
     body: LessonCreate,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, str]:
-    m = await _module(session, module_id)
+    m = await _module(session, module_id, admin)
     lessons = await _active_lessons(session, m.discipline_id)
     slug = f"lesson-{uuid.uuid4().hex[:6]}"
     lesson = Lesson(
@@ -562,11 +694,12 @@ async def _soft_delete_lesson(session: AsyncSession, lesson: Lesson) -> None:
 
 @router.delete("/lessons/{lesson_id}", status_code=204)
 async def delete_lesson(
-    lesson_id: uuid.UUID, request: Request, session: SessionDep, admin: AdminUser
+    lesson_id: uuid.UUID, request: Request, session: SessionDep, admin: StaffUser
 ) -> None:
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.deleted_at is not None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
+    await perm.authorize_course(session, admin, "course.edit", lesson.discipline_id)
     await _soft_delete_lesson(session, lesson)
     await _renumber(session, lesson.discipline_id, None)
     await audit.record(
@@ -586,11 +719,12 @@ class StatusIn(BaseModel):
 
 @router.put("/lessons/{lesson_id}/status")
 async def set_lesson_status(
-    lesson_id: uuid.UUID, body: StatusIn, request: Request, session: SessionDep, admin: AdminUser
+    lesson_id: uuid.UUID, body: StatusIn, request: Request, session: SessionDep, admin: StaffUser
 ) -> dict[str, str]:
     lesson = await session.get(Lesson, lesson_id)
     if lesson is None or lesson.deleted_at is not None:
         raise AppError(404, "NOT_FOUND", "Lesson not found")
+    await perm.authorize_course(session, admin, "course.edit", lesson.discipline_id)
     if body.status == "published" and not await session.get(LessonTranslation, (lesson.id, "ru")):
         raise AppError(
             422,
@@ -674,10 +808,10 @@ async def reorder(
     body: ReorderIn,
     request: Request,
     session: SessionDep,
-    admin: AdminUser,
+    admin: StaffUser,
 ) -> dict[str, bool]:
     """Порядок после перетаскивания: модули со своими занятиями, каждое занятие ровно по разу."""
-    d = await _discipline(session, discipline_id)
+    d = await perm.authorize_course(session, admin, "course.edit", discipline_id)
     module_ids = {
         m.id for m in await session.scalars(sa.select(Module).where(Module.discipline_id == d.id))
     }

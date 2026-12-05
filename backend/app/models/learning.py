@@ -20,9 +20,6 @@ class Enrollment(Base):
     discipline_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), fk("disciplines.id", "CASCADE"), primary_key=True, index=True
     )
-    group_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), fk("groups.id", "SET NULL"), index=True
-    )
     status: Mapped[EnrollmentStatus] = mapped_column(
         pg_enum(EnrollmentStatus, "enrollment_status"),
         nullable=False,

@@ -118,6 +118,13 @@ async def seed_people(s: AsyncSession) -> dict[str, User]:
             False,
             "SEED_USER_PASSWORD",
         ),
+        "teacher": (
+            "teacher@digitalem.kz",
+            "Ержан Сарсенов",
+            UserRole.teacher,
+            False,
+            "SEED_USER_PASSWORD",
+        ),
     }
     users: dict[str, User] = {}
     for key, (email, name, role, lab_access, pw_var) in people.items():
@@ -138,32 +145,36 @@ async def seed_people(s: AsyncSession) -> dict[str, User]:
             password=_hasher.hash(_password(pw_var)),
         )
         users[key] = user
+    # демо-преподаватель: может создавать курсы, не больше двух; курсов у него нет
+    teacher = users["teacher"]
+    teacher.can_create_courses = True
+    teacher.course_limit = 2
     return users
+
+
+GEMINI_MINI_UNITS = 7  # в лаборатории 7 одинаковых SpinQ Gemini Mini по 2 кубита
 
 
 async def seed_devices(s: AsyncSession) -> Device:
     # технология и температура — ключи, подписи на трёх языках во фронтенде (about.*)
-    devices = {}
-    for name, model, qubits, nuclei in (
-        ("SpinQ Gemini Mini", "Gemini Mini", 2, "¹H, ³¹P"),
-        ("SpinQ Triangulum", "Triangulum", 3, "¹H, ¹³C, ³¹P"),
-    ):
+    devices = []
+    for n in range(1, GEMINI_MINI_UNITS + 1):
         d = await get_or_create(
             s,
             Device,
-            {"name": name},
-            model=model,
-            qubits=qubits,
+            {"name": f"SpinQ Gemini Mini №{n}"},
+            model="Gemini Mini",
+            qubits=2,
             technology="nmr",
             status=DeviceStatus.available,
             location="Лаборатория квантовых вычислений",
-            specs={"nuclei": nuclei, "temperature": "room"},
+            specs={"nuclei": "¹H, ³¹P", "temperature": "room"},
         )
         # повторный seed приводит старые записи к тем же ключам
         d.technology = "nmr"
-        d.specs = {**d.specs, "nuclei": nuclei, "temperature": "room"}
-        devices[name] = d
-    return devices["SpinQ Gemini Mini"]
+        d.specs = {**d.specs, "nuclei": "¹H, ³¹P", "temperature": "room"}
+        devices.append(d)
+    return devices[0]
 
 
 # ---------- курс QC 101 ----------

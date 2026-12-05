@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Response, UploadFile
 from fastapi.params import File as FileParam
 
-from app.api.deps import AdminUser, OptionalUser
+from app.api.deps import OptionalUser, StaffUser
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.ids import uuid7
@@ -58,9 +58,9 @@ def _safe_name(name: str) -> str:
 
 @router.post("/files", status_code=201)
 async def upload(
-    file: Annotated[UploadFile, FileParam()], session: SessionDep, admin: AdminUser
+    file: Annotated[UploadFile, FileParam()], session: SessionDep, admin: StaffUser
 ) -> dict[str, Any]:
-    """Загрузить файл (рисунок занятия, PDF литературы). В первой версии — администратор."""
+    """Загрузить файл (рисунок занятия, PDF литературы): администратор и преподаватель."""
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise AppError(413, "FILE_TOO_LARGE", "File is larger than 20 MB")

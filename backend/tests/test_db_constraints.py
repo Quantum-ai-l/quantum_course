@@ -115,6 +115,7 @@ async def test_question_has_one_correct_option(db: AsyncConnection) -> None:
     [
         ("formula", ""),  # формула без TeX
         ("figure", ""),  # рисунок без файла и alt
+        ("table", ""),  # таблица без text
         ("callout", ", text"),  # callout без вида
         ("heading", ", text"),  # заголовок без уровня и anchor
     ],
@@ -288,4 +289,38 @@ async def _lab(db: AsyncConnection) -> uuid.UUID:
         "VALUES (gen_random_uuid(), :d, 1, :c)",
         d=d,
         c=circuit,
+    )
+
+
+async def test_course_permission_only_for_teacher_and_admin(db: AsyncConnection) -> None:
+    await _expect_violation(
+        db,
+        "INSERT INTO users (id, email, full_name, can_create_courses) "
+        "VALUES (gen_random_uuid(), 'perm-student@kaznu.kz', 'Тест', true)",
+    )
+    await _insert(
+        db,
+        "INSERT INTO users (id, email, full_name, role, can_create_courses, course_limit) "
+        "VALUES (gen_random_uuid(), 'perm-teacher@kaznu.kz', 'Тест', 'teacher', true, 2)",
+    )
+
+
+async def test_course_limit_is_positive(db: AsyncConnection) -> None:
+    await _expect_violation(
+        db,
+        "INSERT INTO users (id, email, full_name, role, course_limit) "
+        "VALUES (gen_random_uuid(), 'limit-zero@kaznu.kz', 'Тест', 'teacher', 0)",
+    )
+
+
+async def test_only_draft_course_can_be_on_review(db: AsyncConnection) -> None:
+    await _expect_violation(
+        db,
+        "INSERT INTO disciplines (id, code, slug, status, review_requested_at) "
+        "VALUES (gen_random_uuid(), 'REV 1', 'rev-1', 'published', now())",
+    )
+    await _insert(
+        db,
+        "INSERT INTO disciplines (id, code, slug, review_requested_at) "
+        "VALUES (gen_random_uuid(), 'REV 2', 'rev-2', now())",
     )

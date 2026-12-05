@@ -7,6 +7,7 @@ from app.api.v1 import (
     admin_content,
     admin_courses,
     admin_lessons,
+    admin_users,
     catalog,
     files,
     health,
@@ -50,5 +51,6 @@ app.include_router(catalog.router, prefix=api_prefix)
 app.include_router(admin_lessons.router, prefix=api_prefix)
 app.include_router(admin_courses.router, prefix=api_prefix)
 app.include_router(admin_content.router, prefix=api_prefix)
+app.include_router(admin_users.router, prefix=api_prefix)
 app.include_router(learning.router, prefix=api_prefix)
 app.include_router(files.router, prefix=api_prefix)

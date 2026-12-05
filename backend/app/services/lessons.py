@@ -426,7 +426,11 @@ async def replace_blocks(
                 locale=locale,
                 position=pos,
                 type=BlockType(b.type),
-                text=b.text if b.type in ("heading", "paragraph", "list", "callout") else None,
+                text=(
+                    b.text
+                    if b.type in ("heading", "paragraph", "list", "callout", "table")
+                    else None
+                ),
                 heading_level=(b.heading_level or 2) if b.type == "heading" else None,
                 anchor=(b.anchor or slugify(b.text or "")) if b.type == "heading" else None,
                 list_ordered=bool(b.list_ordered) if b.type == "list" else None,
@@ -437,7 +441,9 @@ async def replace_blocks(
                 circuit_id=circuit_ids.get(pos - 1),
                 file_id=file_ids.get(pos - 1),
                 alt=(b.alt or "").strip() or None if b.type == "figure" else None,
-                caption=(b.caption or "").strip() or None if b.type == "figure" else None,
+                caption=(
+                    (b.caption or "").strip() or None if b.type in ("figure", "table") else None
+                ),
                 updated_by=actor_id,
             )
         )
