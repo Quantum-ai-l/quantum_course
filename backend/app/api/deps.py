@@ -73,6 +73,8 @@ def require_roles(*roles: UserRole) -> Callable[..., Coroutine[Any, Any, User]]:
 
 
 AdminUser = Annotated[User, Depends(require_roles(UserRole.admin))]
+# админка курсов: администратор и преподаватель; права на конкретный курс — services/permissions
+StaffUser = Annotated[User, Depends(require_roles(UserRole.admin, UserRole.teacher))]
 
 
 def client_ip(request: Request) -> str | None:

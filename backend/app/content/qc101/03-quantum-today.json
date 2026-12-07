@@ -1,0 +1,568 @@
+{
+ "discipline": "QC 101",
+ "number": 3,
+ "slug": "03-quantum-today",
+ "module": 1,
+ "duration_min": 30,
+ "title": {
+  "ru": "Квантовые вычисления сегодня",
+  "kk": "Бүгінгі кванттық есептеулер",
+  "en": "Quantum computing today"
+ },
+ "terms": {
+  "decoherence": {
+   "ru": {
+    "term": "Декогеренция",
+    "definition": "Потеря квантовых свойств состояния из-за взаимодействия с окружающей средой."
+   },
+   "kk": {
+    "term": "Декогеренция",
+    "definition": "Кванттық жүйенің қоршаған ортамен әрекеттесуі салдарынан күйінің кванттық қасиеттерін жоғалтуы."
+   },
+   "en": {
+    "term": "Decoherence",
+    "definition": "The loss of a state's quantum properties through interaction with the surrounding environment."
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Узнать, на каких физических принципах строят квантовые компьютеры и чем они различаются.\nПонять, что такое эра NISQ и почему ошибки — главная проблема отрасли.\nОтличать реальные применения от рекламных обещаний."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Кванттық компьютерлер қандай физикалық принциптерге негізделетінін және олардың айырмашылықтарын білу.\nNISQ дәуірі деген не екенін және қателер неге саланың басты мәселесі екенін түсіну.\nНақты қолданыстарды жарнамалық уәделерден ажырата білу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Learn which physical principles quantum computers are built on and how they differ.\nUnderstand what the NISQ era is and why errors are the industry's main problem.\nTell real applications apart from marketing promises."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Какими бывают квантовые компьютеры",
+    "kk": "Кванттық компьютерлердің түрлері",
+    "en": "Kinds of quantum computers"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "[[термин:qubit|Кубит]] — абстракция. Реализовать её можно на разных физических системах, и у каждой свои сильные и слабые стороны."
+     },
+     {
+      "type": "table",
+      "text": "Платформа | Что служит кубитом | Сильные стороны | Ограничения\nСверхпроводниковая | Ток в сверхпроводящем контуре при температуре около 10 мК | Быстрые операции, технология близка к микроэлектронике | Нужны криостаты; кубиты связаны в основном с соседями\nИонные ловушки | Уровни энергии ионов, удерживаемых электрическим полем | Высокая точность операций, любой кубит связан с любым | Операции медленнее, сложно масштабировать\nНейтральные атомы | Атомы, удерживаемые лазерными «пинцетами» | Сотни и тысячи атомов, гибкое расположение | Молодая технология, сравнительно медленный цикл\nФотонная | Состояния фотонов | Работа при комнатной температуре, удобно передавать по оптоволокну | Фотоны трудно заставить взаимодействовать\nЯМР | Спины ядер атомов в молекуле | Работа при комнатной температуре, компактность и низкая цена | Не масштабируется дальше нескольких кубитов; учебная платформа"
+     },
+     {
+      "type": "paragraph",
+      "text": "Сверхпроводниковые системы развивают IBM, Google, Rigetti, IQM; ионные — Quantinuum и IonQ; на нейтральных атомах работают QuEra, Pasqal, Atom Computing; фотонные — Xanadu и PsiQuantum."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Учебные ЯМР-компьютеры SpinQ, как в нашей лаборатории, имеют 2–3 кубита. Решать практические задачи на них нельзя, но на них можно своими руками запустить настоящую квантовую схему, увидеть шум и сравнить результат с симулятором. Именно это мы будем делать в лабораторных работах."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "[[термин:qubit|Кубит]] — абстракция. Оны әртүрлі физикалық жүйелерде жүзеге асыруға болады, және әрқайсысының өз артықшылықтары мен кемшіліктері бар."
+     },
+     {
+      "type": "table",
+      "text": "Платформа | Кубит ретінде не қолданылады | Артықшылықтары | Шектеулері\nАсқын өткізгіш | Шамамен 10 мК температурадағы асқын өткізгіш контурдағы ток | Жылдам операциялар, технологиясы микроэлектроникаға жақын | Криостат қажет; кубиттер негізінен көршілерімен ғана байланысқан\nИондық тұзақтар | Электр өрісімен ұсталған иондардың энергия деңгейлері | Операциялардың жоғары дәлдігі, кез келген кубит кез келгенімен байланысады | Операциялар баяуырақ, масштабтау қиын\nБейтарап атомдар | Лазерлік «қысқыштармен» ұсталған атомдар | Жүздеген және мыңдаған атом, икемді орналасу | Жас технология, циклі салыстырмалы түрде баяу\nФотондық | Фотондардың күйлері | Бөлме температурасында жұмыс істейді, оптоталшық арқылы беру ыңғайлы | Фотондарды өзара әрекеттестіру қиын\nЯМР | Молекуладағы атом ядроларының спиндері | Бөлме температурасында жұмыс, ықшамдық, арзан баға | Бірнеше кубиттен артық масштабталмайды; оқу платформасы"
+     },
+     {
+      "type": "paragraph",
+      "text": "Асқын өткізгіш жүйелерді IBM, Google, Rigetti, IQM дамытады; иондық жүйелерді — Quantinuum және IonQ; бейтарап атомдармен QuEra, Pasqal, Atom Computing жұмыс істейді; фотондық жүйелерді — Xanadu және PsiQuantum."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Біздің зертханадағыдай оқу мақсатындағы SpinQ ЯМР-компьютерлерінде 2–3 кубит бар. Оларда практикалық есептерді шешу мүмкін емес, бірақ нақты кванттық сұлбаны өз қолыңызбен іске қосып, шуды көріп, нәтижені симулятормен салыстыруға болады. Зертханалық жұмыстарда дәл осыны істейміз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "A [[термин:qubit|qubit]] is an abstraction. It can be implemented in different physical systems, each with its own strengths and weaknesses."
+     },
+     {
+      "type": "table",
+      "text": "Platform | What serves as a qubit | Strengths | Limitations\nSuperconducting | Current in a superconducting loop at about 10 mK | Fast operations; technology close to microelectronics | Requires cryostats; qubits are mostly connected to neighbours\nTrapped ions | Energy levels of ions held by electric fields | High-fidelity operations; any qubit connects to any other | Slower operations; hard to scale\nNeutral atoms | Atoms held by laser \"tweezers\" | Hundreds to thousands of atoms; flexible layout | Young technology; relatively slow cycle\nPhotonic | States of photons | Room-temperature operation; easy to send over optical fibre | Photons are hard to make interact\nNMR | Spins of atomic nuclei in a molecule | Room-temperature operation; compact and inexpensive | Does not scale beyond a few qubits; a teaching platform"
+     },
+     {
+      "type": "paragraph",
+      "text": "Superconducting systems are developed by IBM, Google, Rigetti and IQM; trapped ions by Quantinuum and IonQ; neutral atoms by QuEra, Pasqal and Atom Computing; photonic systems by Xanadu and PsiQuantum."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "SpinQ NMR teaching computers, like the ones in our lab, have 2–3 qubits. They cannot solve practical problems, but they let you run a real quantum circuit with your own hands, see the noise, and compare the result with a simulator. This is exactly what we will do in the lab assignments."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какая платформа работает при комнатной температуре и используется в учебных компьютерах SpinQ?",
+    "kk": "Қай платформа бөлме температурасында жұмыс істейді және SpinQ оқу компьютерлерінде қолданылады?",
+    "en": "Which platform works at room temperature and is used in SpinQ teaching computers?"
+   },
+   "explanation": {
+    "ru": "Подумайте, какой из платформ не нужен криостат.",
+    "kk": "Қай платформаға криостат қажет емес екенін ойлаңыз.",
+    "en": "Think about which platform needs no cryostat."
+   },
+   "options": [
+    {
+     "ru": "Сверхпроводниковая",
+     "kk": "Асқын өткізгіш",
+     "en": "Superconducting"
+    },
+    {
+     "ru": "Ионные ловушки",
+     "kk": "Иондық тұзақтар",
+     "en": "Trapped ions"
+    },
+    {
+     "ru": "ЯМР (спины ядер в молекулах)",
+     "kk": "ЯМР (молекулалардағы ядро спиндері)",
+     "en": "NMR (nuclear spins in molecules)"
+    },
+    {
+     "ru": "Нейтральные атомы",
+     "kk": "Бейтарап атомдар",
+     "en": "Neutral atoms"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Эра NISQ",
+    "kk": "NISQ дәуірі",
+    "en": "The NISQ era"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В 2018 году физик Джон Прескилл назвал текущий этап NISQ — Noisy Intermediate-Scale Quantum, «шумные квантовые устройства промежуточного масштаба». Это значит:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Шумные. Кубиты теряют состояние за доли секунды или ещё быстрее (это называется [[термин:decoherence|декогеренцией]]), каждая операция выполняется с небольшой ошибкой. Чем длиннее схема, тем больше накапливается ошибок.\nПромежуточного масштаба. Десятки — сотни, у лучших систем — около тысячи физических кубитов. Этого мало для «больших» алгоритмов вроде алгоритма Шора."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "2018 жылы физик Джон Прескилл қазіргі кезеңді NISQ — Noisy Intermediate-Scale Quantum, «аралық масштабтағы шулы кванттық құрылғылар» деп атады. Бұл мынаны білдіреді:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Шулы. Кубиттер өз күйін секундтың бөлігінде немесе одан да жылдам жоғалтады (бұл [[термин:decoherence|декогеренция]] деп аталады), әр операция шағын қатемен орындалады. Сұлба неғұрлым ұзын болса, қателер соғұрлым көп жинақталады.\nАралық масштабтағы. Ондаған — жүздеген, ең үздік жүйелерде шамамен мың физикалық кубит. Бұл Шор алгоритмі сияқты «үлкен» алгоритмдер үшін аз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In 2018 physicist John Preskill named the current stage NISQ — Noisy Intermediate-Scale Quantum. This means:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Noisy. Qubits lose their state within fractions of a second or even faster (this is called [[термин:decoherence|decoherence]]), and every operation is performed with a small error. The longer the circuit, the more errors accumulate.\nIntermediate-scale. Tens to hundreds of physical qubits, around a thousand in the best systems. That is not enough for \"large\" algorithms such as Shor's algorithm."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что означает аббревиатура NISQ?",
+    "kk": "NISQ аббревиатурасы нені білдіреді?",
+    "en": "What does the abbreviation NISQ stand for?"
+   },
+   "explanation": {
+    "ru": "Расшифруйте каждую букву: это английское описание нынешнего поколения устройств.",
+    "kk": "Әр әріпті таратып жазыңыз: бұл құрылғылардың қазіргі буынының ағылшынша сипаттамасы.",
+    "en": "Expand each letter: it describes the current generation of devices."
+   },
+   "options": [
+    {
+     "ru": "Новое поколение квантовых суперкомпьютеров",
+     "kk": "Кванттық суперкомпьютерлердің жаңа буыны",
+     "en": "A new generation of quantum supercomputers"
+    },
+    {
+     "ru": "Шумные квантовые устройства промежуточного масштаба",
+     "kk": "Аралық масштабтағы шулы кванттық құрылғылар",
+     "en": "Noisy intermediate-scale quantum devices"
+    },
+    {
+     "ru": "Национальная квантовая программа",
+     "kk": "Ұлттық кванттық бағдарлама",
+     "en": "A national quantum programme"
+    },
+    {
+     "ru": "Неустойчивые сверхпроводящие кубиты",
+     "kk": "Тұрақсыз асқын өткізгіш кубиттер",
+     "en": "Unstable superconducting qubits"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое декогеренция?",
+    "kk": "Декогеренция деген не?",
+    "en": "What is decoherence?"
+   },
+   "explanation": {
+    "ru": "Подумайте, что окружающая среда делает с хрупким состоянием кубита.",
+    "kk": "Қоршаған орта кубиттің нәзік күйіне не істейтінін ойлаңыз.",
+    "en": "Think about what the environment does to a qubit's fragile state."
+   },
+   "options": [
+    {
+     "ru": "Запутывание двух кубитов",
+     "kk": "Екі кубиттің шатасуы",
+     "en": "Entangling two qubits"
+    },
+    {
+     "ru": "Потеря кубитом квантового состояния из-за взаимодействия с окружением",
+     "kk": "Кубиттің қоршаған ортамен әрекеттесуі салдарынан кванттық күйін жоғалтуы",
+     "en": "A qubit losing its quantum state through interaction with the environment"
+    },
+    {
+     "ru": "Ошибка программиста в схеме",
+     "kk": "Сұлбадағы бағдарламашы қатесі",
+     "en": "A programmer's mistake in a circuit"
+    },
+    {
+     "ru": "Охлаждение процессора",
+     "kk": "Процессорды салқындату",
+     "en": "Cooling the processor"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Коррекция ошибок",
+    "kk": "Қателерді түзету",
+    "en": "Error correction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Классическая память защищается копированием: храним бит трижды и выбираем большинство. Кубит скопировать нельзя (это следует из законов квантовой механики), поэтому квантовая коррекция ошибок устроена хитрее: один логический кубит кодируется в общем [[термин:entanglement|запутанном]] состоянии многих физических кубитов, а ошибки обнаруживаются косвенными [[термин:measurement|измерениями]], не разрушающими данные."
+     },
+     {
+      "type": "paragraph",
+      "text": "По современным оценкам, на один надёжный логический кубит нужны от десятков до тысячи физических — в зависимости от качества кубитов и выбранного кода. В 2023–2024 годах несколько групп (Google, Quantinuum, QuEra с Гарвардом) показали, что увеличение кода действительно уменьшает число ошибок, — это важный шаг к отказоустойчивым машинам. Но до компьютеров с тысячами надёжных логических кубитов ещё годы работы."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Классикалық жад көшіру арқылы қорғалады: битті үш рет сақтап, көпшілік мәнін таңдаймыз. Кубитті көшіру мүмкін емес (бұл кванттық механика заңдарынан шығады), сондықтан кванттық қателерді түзету күрделірек: бір логикалық кубит көптеген физикалық кубиттердің ортақ [[термин:entanglement|шатасқан]] күйінде кодталады, ал қателер деректерді бұзбайтын жанама [[термин:measurement|өлшеулер]] арқылы анықталады."
+     },
+     {
+      "type": "paragraph",
+      "text": "Қазіргі бағалаулар бойынша бір сенімді логикалық кубит үшін кубиттердің сапасы мен таңдалған кодқа байланысты ондағаннан мыңға дейін физикалық кубит қажет. 2023–2024 жылдары бірнеше топ (Google, Quantinuum, Гарвардпен бірге QuEra) кодты үлкейту қателер санын шынымен азайтатынын көрсетті — бұл қателерге төзімді машиналарға қарай маңызды қадам. Бірақ мыңдаған сенімді логикалық кубиті бар компьютерлерге дейін әлі бірнеше жылдық жұмыс бар."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Classical memory is protected by copying: store a bit three times and take the majority. A qubit cannot be copied (this follows from the laws of quantum mechanics), so quantum error correction is more subtle: one logical qubit is encoded in a joint [[термин:entanglement|entangled]] state of many physical qubits, and errors are detected by indirect [[термин:measurement|measurements]] that do not destroy the data."
+     },
+     {
+      "type": "paragraph",
+      "text": "Current estimates say that one reliable logical qubit takes from tens to a thousand physical ones, depending on qubit quality and the code used. In 2023–2024 several groups (Google, Quantinuum, QuEra with Harvard) showed that making the code larger really does reduce errors — an important step towards fault-tolerant machines. But computers with thousands of reliable logical qubits are still years away."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему для квантовой коррекции ошибок нельзя просто скопировать кубит трижды?",
+    "kk": "Кванттық қателерді түзету үшін кубитті жай ғана үш рет көшіруге неге болмайды?",
+    "en": "Why can't quantum error correction simply copy a qubit three times?"
+   },
+   "explanation": {
+    "ru": "Вспомните теорему о том, что нельзя сделать с неизвестным квантовым состоянием.",
+    "kk": "Белгісіз кванттық күймен не істеуге болмайтыны туралы теореманы еске түсіріңіз.",
+    "en": "Recall the theorem about what cannot be done with an unknown quantum state."
+   },
+   "options": [
+    {
+     "ru": "Копирование слишком дорого",
+     "kk": "Көшіру тым қымбат",
+     "en": "Copying is too expensive"
+    },
+    {
+     "ru": "Неизвестное квантовое состояние нельзя скопировать — это запрещено законами квантовой механики",
+     "kk": "Белгісіз кванттық күйді көшіру мүмкін емес — оған кванттық механика заңдары тыйым салады",
+     "en": "An unknown quantum state cannot be copied — this is forbidden by the laws of quantum mechanics"
+    },
+    {
+     "ru": "Кубиты нельзя хранить рядом",
+     "kk": "Кубиттерді қатар сақтауға болмайды",
+     "en": "Qubits cannot be stored next to each other"
+    },
+    {
+     "ru": "Копии сразу запутываются с окружением",
+     "kk": "Көшірмелер бірден қоршаған ортамен шатасады",
+     "en": "The copies immediately become entangled with the environment"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "«Квантовое превосходство»: что оно реально означает",
+    "kk": "«Кванттық басымдық»: ол шын мәнінде нені білдіреді",
+    "en": "\"Quantum supremacy\": what it really means"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В 2019 году Google сообщила, что её 53-кубитный процессор Sycamore за 200 секунд решил задачу, на которую суперкомпьютеру потребовалось бы, по их оценке, 10 000 лет. Задача — выборка из распределения случайной квантовой схемы — специально подобрана так, чтобы быть трудной для классических машин, и практической пользы не несёт. Позже исследователи нашли более быстрые классические методы, и разрыв сократился, хотя последующие эксперименты снова его увеличили."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Квантовое превосходство (quantum supremacy, или quantum advantage) — демонстрация того, что квантовое устройство решает хотя бы одну задачу быстрее любого существующего классического компьютера. Это научная веха, а не доказательство того, что квантовые компьютеры уже полезны в практических задачах."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "2019 жылы Google өзінің 53 кубитті Sycamore процессоры 200 секундта суперкомпьютерге, олардың бағалауы бойынша, 10 000 жыл қажет болатын есепті шешкенін хабарлады. Есеп — кездейсоқ кванттық сұлбаның үлестірімінен іріктеу — классикалық машиналар үшін қиын болатындай арнайы таңдалған және практикалық пайдасы жоқ. Кейін зерттеушілер жылдамырақ классикалық әдістер тапты, алшақтық қысқарды, бірақ кейінгі эксперименттер оны қайта ұлғайтты."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Кванттық басымдық (quantum supremacy немесе quantum advantage) — кванттық құрылғы кем дегенде бір есепті кез келген қолданыстағы классикалық компьютерден жылдам шешетінін көрсету. Бұл ғылыми белес, кванттық компьютерлердің практикалық есептерде қазірдің өзінде пайдалы екенінің дәлелі емес."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In 2019 Google reported that its 53-qubit Sycamore processor solved in 200 seconds a task that, by their estimate, would take a supercomputer 10,000 years. The task — sampling from the output distribution of a random quantum circuit — was chosen specifically to be hard for classical machines and has no practical use. Researchers later found faster classical methods and the gap narrowed, although subsequent experiments widened it again."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Quantum supremacy (or quantum advantage) is a demonstration that a quantum device solves at least one task faster than any existing classical computer. It is a scientific milestone, not proof that quantum computers are already useful for practical problems."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что показал эксперимент Google в 2019 году?",
+    "kk": "Google-дың 2019 жылғы эксперименті нені көрсетті?",
+    "en": "What did Google's 2019 experiment show?"
+   },
+   "explanation": {
+    "ru": "Вспомните, какую задачу решали в этом эксперименте и была ли от неё практическая польза.",
+    "kk": "Бұл тәжірибеде қандай есеп шешілгенін және оның практикалық пайдасы болған-болмағанын еске түсіріңіз.",
+    "en": "Recall what task the experiment solved and whether it had any practical use."
+   },
+   "options": [
+    {
+     "ru": "Взлом шифра RSA",
+     "kk": "RSA шифрының бұзылуын",
+     "en": "RSA being broken"
+    },
+    {
+     "ru": "Квантовое устройство быстрее суперкомпьютера решило специально подобранную задачу",
+     "kk": "Кванттық құрылғы арнайы таңдалған есепті суперкомпьютерден жылдам шешті",
+     "en": "A quantum device solved a specially chosen task faster than a supercomputer"
+    },
+    {
+     "ru": "Первый логический кубит без ошибок",
+     "kk": "Алғашқы қатесіз логикалық кубитті",
+     "en": "The first error-free logical qubit"
+    },
+    {
+     "ru": "Ускорение обучения нейросетей",
+     "kk": "Нейрондық желілерді оқытудың жеделдеуін",
+     "en": "Faster neural network training"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Где квантовые вычисления применяются сегодня",
+    "kk": "Кванттық есептеулер бүгін қай жерде қолданылады",
+    "en": "Where quantum computing is used today"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Честный ответ: в основном в исследованиях и пилотных проектах. Направления, где ждут пользы в первую очередь:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Химия и материалы. Моделирование молекул для лекарств, катализаторов, аккумуляторов — та самая задача Фейнмана.\nОптимизация. Маршруты, расписания, портфели. Здесь пока нет доказанного преимущества над лучшими классическими методами.\nКриптография. Алгоритм Шора в будущем сможет взломать RSA (занятие 12); уже сейчас переходят на постквантовые шифры. Отдельное направление — квантовое распределение ключей, которое уже используется в отдельных линиях связи.\nМашинное обучение. Квантовые нейросети (занятие 13) — активная область исследований, практическое преимущество пока не показано."
+     },
+     {
+      "type": "paragraph",
+      "text": "Компании-лидеры: IBM, Google, Microsoft, Amazon, Quantinuum, IonQ, Rigetti, Pasqal, Xanadu и другие. Крупные государственные программы есть в США, Китае, Евросоюзе, Великобритании, Японии, Индии."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Шынайы жауап: негізінен зерттеулер мен пилоттық жобаларда. Пайда бірінші кезекте күтілетін бағыттар:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Химия және материалдар. Дәрілер, катализаторлар, аккумуляторлар үшін молекулаларды модельдеу — Фейнманның дәл сол есебі.\nОңтайландыру. Маршруттар, кестелер, портфельдер. Мұнда ең үздік классикалық әдістерден дәлелденген артықшылық әзірге жоқ.\nКриптография. Болашақта Шор алгоритмі RSA-ны бұза алады (12-сабақ); қазірдің өзінде посткванттық шифрларға көшу жүріп жатыр. Жеке бағыт — кейбір байланыс желілерінде қолданылып жүрген кванттық кілт тарату.\nМашиналық оқыту. Кванттық нейрондық желілер (13-сабақ) — белсенді зерттеу саласы, практикалық артықшылық әлі көрсетілмеген."
+     },
+     {
+      "type": "paragraph",
+      "text": "Көшбасшы компаниялар: IBM, Google, Microsoft, Amazon, Quantinuum, IonQ, Rigetti, Pasqal, Xanadu және басқалар. Ірі мемлекеттік бағдарламалар АҚШ, Қытай, Еуроодақ, Ұлыбритания, Жапония және Үндістанда бар."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The honest answer: mostly in research and pilot projects. The areas where benefits are expected first:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Chemistry and materials. Simulating molecules for drugs, catalysts and batteries — Feynman's original problem.\nOptimisation. Routes, schedules, portfolios. There is no proven advantage over the best classical methods yet.\nCryptography. Shor's algorithm will one day be able to break RSA (Lesson 12); the transition to post-quantum ciphers is already under way. A separate area is quantum key distribution, which is already used on some communication links.\nMachine learning. Quantum neural networks (Lesson 13) are an active research area; a practical advantage has not yet been shown."
+     },
+     {
+      "type": "paragraph",
+      "text": "Leading companies include IBM, Google, Microsoft, Amazon, Quantinuum, IonQ, Rigetti, Pasqal, Xanadu and others. Large national programmes exist in the USA, China, the European Union, the United Kingdom, Japan and India."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какое утверждение о применении квантовых компьютеров сегодня верно?",
+    "kk": "Бүгінгі кванттық компьютерлердің қолданысы туралы қай тұжырым дұрыс?",
+    "en": "Which statement about today's applications of quantum computers is true?"
+   },
+   "explanation": {
+    "ru": "Различайте то, что уже доказано на практике, и то, что пока изучается.",
+    "kk": "Тәжірибеде дәлелденген нәрсе мен әлі зерттеліп жатқан нәрсені ажыратыңыз.",
+    "en": "Separate what is already proven in practice from what is still being studied."
+   },
+   "options": [
+    {
+     "ru": "Они уже широко используются банками для расчётов",
+     "kk": "Оларды банктер есептеулер үшін кеңінен қолданып жүр",
+     "en": "Banks already use them widely for calculations"
+    },
+    {
+     "ru": "В основном это исследования и пилотные проекты; ожидаемые области — химия, оптимизация, криптография, ML",
+     "kk": "Негізінен зерттеулер мен пилоттық жобалар; күтілетін салалар — химия, оңтайландыру, криптография, ML",
+     "en": "It is mostly research and pilot projects; the expected areas are chemistry, optimisation, cryptography and ML"
+    },
+    {
+     "ru": "Они полностью заменили суперкомпьютеры в химии",
+     "kk": "Олар химияда суперкомпьютерлерді толығымен алмастырды",
+     "en": "They have completely replaced supercomputers in chemistry"
+    },
+    {
+     "ru": "Применений нет и не ожидается",
+     "kk": "Қолданыстары жоқ және күтілмейді",
+     "en": "There are no applications and none are expected"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Казахстан и регион",
+    "kk": "Қазақстан және өңір",
+    "en": "Kazakhstan and the region"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Для страны, которая только начинает работать в этой области, главная задача — подготовка кадров: специалистов, которые понимают квантовые алгоритмы, умеют программировать на Qiskit и PennyLane и могут работать с облачными квантовыми компьютерами. Этот курс — шаг в этом направлении."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубиты строят на сверхпроводниках, ионах, нейтральных атомах, фотонах, ядерных спинах (ЯМР); у каждой платформы свои плюсы и минусы.\nСейчас эра NISQ: устройства шумные и небольшие, длинные схемы выполнить надёжно нельзя.\nКоррекция ошибок кодирует один логический кубит во многих физических.\n«Квантовое превосходство» — научная демонстрация на специально подобранной задаче, а не практическая польза.\nОжидаемые применения: химия и материалы, оптимизация, криптография, машинное обучение — пока в основном исследования."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бұл салада жұмысты енді бастап жатқан ел үшін басты міндет — кадрлар даярлау: кванттық алгоритмдерді түсінетін, Qiskit пен PennyLane-да бағдарлама жаза алатын және бұлттық кванттық компьютерлермен жұмыс істей алатын мамандар. Бұл курс — осы бағыттағы бір қадам."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубиттер асқын өткізгіштерде, иондарда, бейтарап атомдарда, фотондарда, ядролық спиндерде (ЯМР) жасалады; әр платформаның өз артықшылықтары мен кемшіліктері бар.\nҚазір NISQ дәуірі: құрылғылар шулы әрі шағын, ұзын сұлбаларды сенімді орындау мүмкін емес.\nҚателерді түзету бір логикалық кубитті көптеген физикалық кубитте кодтайды.\n«Кванттық басымдық» — арнайы таңдалған есептегі ғылыми демонстрация, практикалық пайда емес.\nКүтілетін қолданыстар: химия мен материалдар, оңтайландыру, криптография, машиналық оқыту — әзірге негізінен зерттеулер."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "For a country that is just starting in this field, the main task is training people: specialists who understand quantum algorithms, can program in Qiskit and PennyLane, and can work with cloud quantum computers. This course is a step in that direction."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Qubits are built from superconductors, ions, neutral atoms, photons and nuclear spins (NMR); each platform has its pros and cons.\nWe are in the NISQ era: devices are noisy and small, and long circuits cannot be run reliably.\nError correction encodes one logical qubit in many physical ones.\n\"Quantum supremacy\" is a scientific demonstration on a specially chosen task, not a practical benefit.\nExpected applications: chemistry and materials, optimisation, cryptography, machine learning — so far mostly research."
+     }
+    ]
+   }
+  }
+ ]
+}

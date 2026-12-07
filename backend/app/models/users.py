@@ -28,12 +28,19 @@ class User(UUIDPk, Timestamps, Base):
     """Модель `user` Better Auth + поля платформы (роль, язык, доступ в лабораторию)."""
 
     __tablename__ = "users"
-    __table_args__ = (sa.CheckConstraint(LOCALE_SQL, name="locale"),)
+    __table_args__ = (
+        sa.CheckConstraint(LOCALE_SQL, name="locale"),
+        # разрешение «Может создавать курсы» бывает только у преподавателя и администратора
+        sa.CheckConstraint(
+            "NOT can_create_courses OR role IN ('teacher', 'admin')", name="can_create_courses_role"
+        ),
+        sa.CheckConstraint(
+            "course_limit IS NULL OR course_limit >= 1", name="course_limit_positive"
+        ),
+    )
 
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
-    email_verified: Mapped[bool] = mapped_column(
-        sa.Boolean, nullable=False, server_default="false"
-    )
+    email_verified: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     full_name: Mapped[str] = mapped_column(sa.Text, nullable=False)
     image_url: Mapped[str | None] = mapped_column(sa.Text)
     role: Mapped[UserRole] = mapped_column(
@@ -42,6 +49,11 @@ class User(UUIDPk, Timestamps, Base):
     locale: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="ru")
     lab_access: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     banned_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    can_create_courses: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default="false"
+    )
+    # None — без ограничений; считается в сервисе (курсы с owner_id = пользователь)
+    course_limit: Mapped[int | None] = mapped_column(sa.SmallInteger)
 
 
 class AuthAccount(UUIDPk, Timestamps, Base):
@@ -98,32 +110,3 @@ class AuthJwk(UUIDPk, CreatedAt, Base):
     expires_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     alg: Mapped[str | None] = mapped_column(sa.Text)
     crv: Mapped[str | None] = mapped_column(sa.Text)
-
-
-class Group(UUIDPk, CreatedAt, Base):
-    """v2 — роль преподавателя."""
-
-    __tablename__ = "groups"
-
-    code: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
-    faculty: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    admission_year: Mapped[int | None] = mapped_column(sa.SmallInteger)
-    curator_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), fk("users.id", "SET NULL"), index=True
-    )
-
-
-class GroupMember(Base):
-    """v2 — роль преподавателя."""
-
-    __tablename__ = "group_members"
-
-    group_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), fk("groups.id", "CASCADE"), primary_key=True
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), fk("users.id", "CASCADE"), primary_key=True, index=True
-    )
-    joined_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
-    )

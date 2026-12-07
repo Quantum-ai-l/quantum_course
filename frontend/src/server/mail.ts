@@ -17,43 +17,43 @@ const transport = nodemailer.createTransport({
 const TEXTS: Record<Kind, Record<Locale, { subject: string; body: string }>> = {
   verify: {
     ru: {
-      subject: "Подтвердите почту — DigitAlem Quantum",
+      subject: "Подтвердите почту — QazQuantum",
       body: "Здравствуйте, {name}!\n\nЧтобы завершить регистрацию, откройте ссылку (действует 24 часа):\n{url}\n\nЕсли вы не регистрировались, просто проигнорируйте это письмо.",
     },
     kk: {
-      subject: "Поштаңызды растаңыз — DigitAlem Quantum",
+      subject: "Поштаңызды растаңыз — QazQuantum",
       body: "Сәлеметсіз бе, {name}!\n\nТіркелуді аяқтау үшін сілтемені ашыңыз (24 сағат жарамды):\n{url}\n\nЕгер сіз тіркелмесеңіз, хатты елемеңіз.",
     },
     en: {
-      subject: "Confirm your email — DigitAlem Quantum",
+      subject: "Confirm your email — QazQuantum",
       body: "Hello, {name}!\n\nTo finish signing up, open this link (valid for 24 hours):\n{url}\n\nIf you did not sign up, just ignore this email.",
     },
   },
   reset: {
     ru: {
-      subject: "Сброс пароля — DigitAlem Quantum",
+      subject: "Сброс пароля — QazQuantum",
       body: "Здравствуйте, {name}!\n\nЧтобы задать новый пароль, откройте ссылку (действует 1 час):\n{url}\n\nЕсли вы не запрашивали сброс, ничего делать не нужно.",
     },
     kk: {
-      subject: "Құпиясөзді қалпына келтіру — DigitAlem Quantum",
+      subject: "Құпиясөзді қалпына келтіру — QazQuantum",
       body: "Сәлеметсіз бе, {name}!\n\nЖаңа құпиясөз орнату үшін сілтемені ашыңыз (1 сағат жарамды):\n{url}\n\nЕгер сіз сұрамасаңыз, ештеңе істеудің қажеті жоқ.",
     },
     en: {
-      subject: "Password reset — DigitAlem Quantum",
+      subject: "Password reset — QazQuantum",
       body: "Hello, {name}!\n\nTo set a new password, open this link (valid for 1 hour):\n{url}\n\nIf you did not request a reset, no action is needed.",
     },
   },
   magic: {
     ru: {
-      subject: "Ссылка для входа — DigitAlem Quantum",
+      subject: "Ссылка для входа — QazQuantum",
       body: "Здравствуйте!\n\nЧтобы войти без пароля, откройте ссылку (действует 15 минут, один раз):\n{url}\n\nЕсли вы не запрашивали вход, просто проигнорируйте это письмо.",
     },
     kk: {
-      subject: "Кіру сілтемесі — DigitAlem Quantum",
+      subject: "Кіру сілтемесі — QazQuantum",
       body: "Сәлеметсіз бе!\n\nҚұпиясөзсіз кіру үшін сілтемені ашыңыз (15 минут, бір рет жарамды):\n{url}\n\nЕгер сіз сұрамасаңыз, хатты елемеңіз.",
     },
     en: {
-      subject: "Your sign-in link — DigitAlem Quantum",
+      subject: "Your sign-in link — QazQuantum",
       body: "Hello!\n\nTo sign in without a password, open this link (valid once, for 15 minutes):\n{url}\n\nIf you did not request it, just ignore this email.",
     },
   },

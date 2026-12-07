@@ -45,7 +45,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="hidden flex-col justify-between bg-ink p-15 text-white lg:flex">
         <Link href="/" className="font-serif text-h4 text-white">
-          DigitAlem Quantum
+          QazQuantum
         </Link>
         <div className="flex flex-col gap-12">
           <p className="max-w-lesson font-serif text-h2 text-white">{t("tagline")}</p>
@@ -56,7 +56,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main id="content" className="flex flex-col bg-white">
         <div className="flex items-center justify-between px-6 py-4 lg:justify-end">
           <Link href="/" className="font-serif text-h4 text-ink lg:hidden">
-            DigitAlem Quantum
+            QazQuantum
           </Link>
           <LanguageSwitch />
         </div>

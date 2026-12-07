@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 50. Не редактировать вручную.
+Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 49. Не редактировать вручную.
 
 ```mermaid
 erDiagram
@@ -93,7 +93,6 @@ erDiagram
         uuid device_id FK
         datetime starts_at
         datetime ends_at
-        uuid group_id FK
         uuid booked_by FK
         uuid lab_id FK
         varchar status
@@ -137,7 +136,10 @@ erDiagram
         varchar status
         uuid pdf_file_id FK
         uuid owner_id FK
+        boolean sequential
         datetime published_at
+        datetime review_requested_at
+        text review_comment
         uuid id PK
         datetime updated_at
         datetime created_at
@@ -146,7 +148,6 @@ erDiagram
     enrollments {
         uuid user_id PK,FK
         uuid discipline_id PK,FK
-        uuid group_id FK
         varchar status
         datetime enrolled_at
         datetime completed_at
@@ -162,64 +163,9 @@ erDiagram
         uuid id PK
         datetime created_at
     }
-    group_members {
-        uuid group_id PK,FK
-        uuid user_id PK,FK
-        datetime joined_at
-    }
-    groups {
-        text code
-        text faculty
-        smallint admission_year
-        uuid curator_id FK
-        uuid id PK
-        datetime created_at
-    }
-    lab_answers {
-        uuid submission_id PK,FK
-        uuid question_id PK,FK
-        text answer
-        datetime updated_at
-    }
-    lab_assignments {
-        uuid lab_id FK
-        uuid group_id FK
-        uuid teacher_id FK
-        datetime opens_at
-        datetime due_at
-        uuid id PK
-        datetime created_at
-    }
-    lab_criteria {
-        uuid lab_id FK
-        smallint position
-        smallint max_points
-        uuid id PK
-    }
-    lab_criterion_translations {
-        uuid criterion_id PK,FK
-        text locale PK
-        text title
-    }
-    lab_question_translations {
-        uuid question_id PK,FK
-        text locale PK
-        text text
-    }
-    lab_questions {
-        uuid lab_id FK
-        smallint position
-        uuid id PK
-    }
-    lab_scores {
-        uuid submission_id PK,FK
-        uuid criterion_id PK,FK
-        smallint points
-    }
     lab_submissions {
         uuid lab_id FK
         uuid user_id FK
-        uuid assignment_id FK
         smallint current_step
         numeric circuit_fidelity
         uuid circuit_id FK
@@ -230,11 +176,6 @@ erDiagram
         uuid report_file_id FK
         varchar status
         datetime accepted_at
-        smallint total_score
-        text teacher_comment
-        uuid grader_id FK
-        datetime submitted_at
-        datetime graded_at
         datetime updated_at
         uuid id PK
     }
@@ -255,7 +196,6 @@ erDiagram
         smallint min_qubits
         numeric min_fidelity
         uuid demo_device_run_id FK
-        smallint max_score
         varchar status
         uuid id PK
     }
@@ -271,6 +211,7 @@ erDiagram
     }
     lesson_blocks {
         uuid lesson_id FK
+        uuid step_id FK
         text locale
         smallint position
         varchar type
@@ -294,8 +235,6 @@ erDiagram
     lesson_contents {
         uuid lesson_id PK,FK
         text locale PK
-        text html
-        jsonb toc
         tsvector search_text
         datetime built_at
     }
@@ -303,10 +242,29 @@ erDiagram
         uuid user_id PK,FK
         uuid lesson_id PK,FK
         varchar status
-        text last_anchor
+        uuid last_step_id FK
         integer time_spent_sec
         datetime completed_at
         datetime updated_at
+    }
+    lesson_step_contents {
+        uuid step_id PK,FK
+        text locale PK
+        text html
+        datetime built_at
+    }
+    lesson_step_translations {
+        uuid step_id PK,FK
+        text locale PK
+        text title
+    }
+    lesson_steps {
+        uuid lesson_id FK
+        smallint position
+        varchar kind
+        uuid id PK
+        datetime updated_at
+        datetime created_at
     }
     lesson_terms {
         uuid lesson_id PK,FK
@@ -325,7 +283,6 @@ erDiagram
         text slug
         smallint duration_min
         text colab_url
-        boolean is_preview
         varchar status
         uuid id PK
         datetime updated_at
@@ -345,6 +302,12 @@ erDiagram
         uuid file_id FK
         uuid id PK
     }
+    module_progress {
+        uuid user_id PK,FK
+        uuid module_id PK,FK
+        datetime unlocked_at
+        datetime completed_at
+    }
     module_translations {
         uuid module_id PK,FK
         text locale PK
@@ -354,6 +317,7 @@ erDiagram
     modules {
         uuid discipline_id FK
         smallint number
+        boolean is_preview
         uuid id PK
     }
     notifications {
@@ -364,10 +328,18 @@ erDiagram
         uuid id PK
         datetime created_at
     }
+    quiz_accepted_answers {
+        uuid question_id FK
+        text text
+        text locale
+        uuid id PK
+    }
     quiz_answers {
         uuid attempt_id PK,FK
         uuid question_id PK,FK
         uuid option_id FK
+        text text_answer
+        jsonb circuit_definition
         boolean is_correct
         datetime answered_at
     }
@@ -399,14 +371,24 @@ erDiagram
     }
     quiz_questions {
         uuid quiz_id FK
+        uuid step_id FK
         smallint position
         text kind
         boolean is_hidden
+        uuid circuit_id FK
         uuid id PK
+    }
+    quiz_translations {
+        uuid quiz_id PK,FK
+        text locale PK
+        text title
     }
     quizzes {
         uuid lesson_id FK
         uuid lab_id FK
+        uuid module_id FK
+        smallint position
+        boolean is_control
         numeric pass_ratio
         boolean is_final
         uuid id PK
@@ -425,6 +407,22 @@ erDiagram
         datetime finished_at
         uuid id PK
         datetime created_at
+    }
+    step_answers {
+        uuid user_id FK
+        uuid step_id FK
+        uuid option_id FK
+        text text_answer
+        jsonb circuit_definition
+        boolean is_correct
+        datetime answered_at
+        uuid id PK
+    }
+    step_progress {
+        uuid user_id PK,FK
+        uuid step_id PK,FK
+        datetime viewed_at
+        datetime solved_at
     }
     term_translations {
         uuid term_id PK,FK
@@ -447,6 +445,8 @@ erDiagram
         text locale
         boolean lab_access
         datetime banned_at
+        boolean can_create_courses
+        smallint course_limit
         uuid id PK
         datetime updated_at
         datetime created_at
@@ -465,7 +465,6 @@ erDiagram
     users ||--o{ device_runs : user_id
     users |o--o{ device_slots : booked_by
     devices ||--o{ device_slots : device_id
-    groups |o--o{ device_slots : group_id
     labs |o--o{ device_slots : lab_id
     disciplines ||--o{ discipline_authors : discipline_id
     users |o--o{ discipline_authors : user_id
@@ -473,27 +472,10 @@ erDiagram
     users |o--o{ disciplines : owner_id
     files |o--o{ disciplines : pdf_file_id
     disciplines ||--o{ enrollments : discipline_id
-    groups |o--o{ enrollments : group_id
     users ||--o{ enrollments : user_id
     users |o--o{ files : owner_id
-    groups ||--o{ group_members : group_id
-    users ||--o{ group_members : user_id
-    users |o--o{ groups : curator_id
-    lab_questions ||--o{ lab_answers : question_id
-    lab_submissions ||--o{ lab_answers : submission_id
-    groups ||--o{ lab_assignments : group_id
-    labs ||--o{ lab_assignments : lab_id
-    users |o--o{ lab_assignments : teacher_id
-    labs ||--o{ lab_criteria : lab_id
-    lab_criteria ||--o{ lab_criterion_translations : criterion_id
-    lab_questions ||--o{ lab_question_translations : question_id
-    labs ||--o{ lab_questions : lab_id
-    lab_criteria ||--o{ lab_scores : criterion_id
-    lab_submissions ||--o{ lab_scores : submission_id
-    lab_assignments |o--o{ lab_submissions : assignment_id
     circuits |o--o{ lab_submissions : circuit_id
     device_runs |o--o{ lab_submissions : device_run_id
-    users |o--o{ lab_submissions : grader_id
     labs ||--o{ lab_submissions : lab_id
     files |o--o{ lab_submissions : report_file_id
     simulation_jobs |o--o{ lab_submissions : simulation_job_id
@@ -509,10 +491,16 @@ erDiagram
     circuits |o--o{ lesson_blocks : circuit_id
     files |o--o{ lesson_blocks : file_id
     lessons ||--o{ lesson_blocks : lesson_id
+    lesson_steps ||--o{ lesson_blocks : lesson_id
+    lesson_steps ||--o{ lesson_blocks : step_id
     users |o--o{ lesson_blocks : updated_by
     lessons ||--o{ lesson_contents : lesson_id
+    lesson_steps |o--o{ lesson_progress : last_step_id
     lessons ||--o{ lesson_progress : lesson_id
     users ||--o{ lesson_progress : user_id
+    lesson_steps ||--o{ lesson_step_contents : step_id
+    lesson_steps ||--o{ lesson_step_translations : step_id
+    lessons ||--o{ lesson_steps : lesson_id
     lessons ||--o{ lesson_terms : lesson_id
     terms ||--o{ lesson_terms : term_id
     lessons ||--o{ lesson_translations : lesson_id
@@ -520,21 +508,33 @@ erDiagram
     modules ||--o{ lessons : module_id
     disciplines |o--o{ library_items : discipline_id
     files |o--o{ library_items : file_id
+    modules ||--o{ module_progress : module_id
+    users ||--o{ module_progress : user_id
     modules ||--o{ module_translations : module_id
     disciplines ||--o{ modules : discipline_id
     users ||--o{ notifications : user_id
+    quiz_questions ||--o{ quiz_accepted_answers : question_id
     quiz_attempts ||--o{ quiz_answers : attempt_id
-    quiz_options ||--o{ quiz_answers : option_id
+    quiz_options |o--o{ quiz_answers : option_id
     quiz_questions ||--o{ quiz_answers : question_id
     quizzes ||--o{ quiz_attempts : quiz_id
     users ||--o{ quiz_attempts : user_id
     quiz_options ||--o{ quiz_option_translations : option_id
     quiz_questions ||--o{ quiz_options : question_id
     quiz_questions ||--o{ quiz_question_translations : question_id
-    quizzes ||--o{ quiz_questions : quiz_id
+    circuits |o--o{ quiz_questions : circuit_id
+    quizzes |o--o{ quiz_questions : quiz_id
+    lesson_steps |o--o{ quiz_questions : step_id
+    quizzes ||--o{ quiz_translations : quiz_id
     labs |o--o{ quizzes : lab_id
     lessons |o--o{ quizzes : lesson_id
+    modules |o--o{ quizzes : module_id
     circuits |o--o{ simulation_jobs : circuit_id
     users ||--o{ simulation_jobs : user_id
+    quiz_options |o--o{ step_answers : option_id
+    lesson_steps ||--o{ step_answers : step_id
+    users ||--o{ step_answers : user_id
+    lesson_steps ||--o{ step_progress : step_id
+    users ||--o{ step_progress : user_id
     terms ||--o{ term_translations : term_id
 ```

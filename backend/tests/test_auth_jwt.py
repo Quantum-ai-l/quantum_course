@@ -43,8 +43,12 @@ def _token(sub: str, *, key: Ed25519PrivateKey = KEY, kid: str = KID, **over: An
     s = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
-        "sub": sub, "iss": s.auth_issuer, "aud": s.auth_audience,
-        "iat": now, "exp": now + timedelta(minutes=15), "role": "student",
+        "sub": sub,
+        "iss": s.auth_issuer,
+        "aud": s.auth_audience,
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+        "role": "student",
     }
     payload.update(over)
     payload = {k: v for k, v in payload.items() if v is not None}
@@ -141,8 +145,12 @@ async def test_unknown_kid_is_rejected(
 
 async def test_hs256_and_none_are_rejected(client: AsyncClient, user_id: str) -> None:
     s = get_settings()
-    claims = {"sub": user_id, "iss": s.auth_issuer, "aud": s.auth_audience,
-              "exp": datetime.now(UTC) + timedelta(minutes=5)}
+    claims = {
+        "sub": user_id,
+        "iss": s.auth_issuer,
+        "aud": s.auth_audience,
+        "exp": datetime.now(UTC) + timedelta(minutes=5),
+    }
     hs = jwt.encode(claims, "s" * 32, algorithm="HS256", headers={"kid": KID})
     none = jwt.encode(claims, None, algorithm="none", headers={"kid": KID})  # type: ignore[arg-type]
     for token in (hs, none):

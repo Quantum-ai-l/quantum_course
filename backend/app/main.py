@@ -3,13 +3,23 @@ import uuid
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import health, me
+from app.api.v1 import (
+    admin_content,
+    admin_courses,
+    admin_lessons,
+    admin_users,
+    catalog,
+    files,
+    health,
+    learning,
+    me,
+)
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 
 settings = get_settings()
 
-app = FastAPI(title="DigitAlem Quantum API", version="0.1.0")
+app = FastAPI(title="QazQuantum API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,3 +47,10 @@ app.include_router(health.router)  # /health и /ready без префикса, 
 api_prefix = "/api/v1"
 app.include_router(health.router, prefix=api_prefix)
 app.include_router(me.router, prefix=api_prefix)
+app.include_router(catalog.router, prefix=api_prefix)
+app.include_router(admin_lessons.router, prefix=api_prefix)
+app.include_router(admin_courses.router, prefix=api_prefix)
+app.include_router(admin_content.router, prefix=api_prefix)
+app.include_router(admin_users.router, prefix=api_prefix)
+app.include_router(learning.router, prefix=api_prefix)
+app.include_router(files.router, prefix=api_prefix)

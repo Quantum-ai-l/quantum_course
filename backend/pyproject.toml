@@ -18,6 +18,9 @@ dependencies = [
   "pyjwt[crypto]>=2.10",
   "openpyxl>=3.1",
   "structlog>=24.4",
+  "nh3>=0.2.18",  # очистка HTML занятий по разрешённому списку (ТЗ бэкенда, 7.1)
+  "boto3>=1.35",  # S3-хранилище (SeaweedFS): файлы занятий и результатов
+  "python-multipart>=0.0.12",  # загрузка файлов POST /files
 ]
 
 [project.optional-dependencies]
@@ -50,8 +53,8 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-# у Celery нет аннотаций типов
-module = ["celery", "celery.*"]
+# у Celery и boto3 нет аннотаций типов
+module = ["celery", "celery.*", "boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

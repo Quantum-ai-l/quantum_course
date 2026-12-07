@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { HtmlLang } from "@/components/layout/HtmlLang";
 import { routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -51,8 +52,11 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+    // suppressHydrationWarning — только для атрибутов самого <html>: расширения браузера
+    // (переводчики) меняют lang до загрузки React. HtmlLang возвращает правильный язык.
+    <html lang={locale} className={`${serif.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
+        <HtmlLang locale={locale} />
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

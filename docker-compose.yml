@@ -55,9 +55,12 @@ services:
     env_file: .env
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      # серверные компоненты Next.js ходят в API внутри сети Docker
+      API_INTERNAL_URL: http://backend:8000/api/v1
       # на Windows bind-mount не передаёт события файлов — следим опросом
       WATCHPACK_POLLING: "true"
-    volumes: ["./frontend:/app", "/app/node_modules"]
+    # node_modules и кеш сборки .next — в томах Docker: запись на смонтированный диск Windows медленная
+    volumes: ["./frontend:/app", "/app/node_modules", "/app/.next"]
     ports: ["3000:3000"]
     depends_on:
       db: { condition: service_healthy }
