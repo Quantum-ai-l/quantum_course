@@ -54,7 +54,7 @@ export function ResultsPanel({
             aria-selected={tab === k}
             aria-controls={`${base}-panel`}
             onClick={() => setTab(k)}
-            className={`-mb-px h-11 border-b-2 ${tab === k ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"}`}
+            className={`-mb-px h-11 border-b-2 ${tab === k ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
           >
             {t(`tab.${k}`)}
           </button>

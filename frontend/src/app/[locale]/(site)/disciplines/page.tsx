@@ -7,6 +7,11 @@ import { Link } from "@/i18n/routing";
 import { getCatalog } from "@/lib/content";
 import { LIBRARY_VERSIONS } from "@/lib/versions";
 
+// Кнопка поиска становится основной, когда в форме что-то задано (без JS, через :has)
+const ACTIVE_SUBMIT =
+  "group-has-[input[name=q]:not(:placeholder-shown)]:border-primary group-has-[input[name=q]:not(:placeholder-shown)]:bg-primary group-has-[input[name=q]:not(:placeholder-shown)]:text-white group-has-[input[name=q]:not(:placeholder-shown)]:hover:bg-primary-hover " +
+  "group-has-[select[name=lang]:not(:has(option:first-child:checked))]:border-primary group-has-[select[name=lang]:not(:has(option:first-child:checked))]:bg-primary group-has-[select[name=lang]:not(:has(option:first-child:checked))]:text-white group-has-[select[name=lang]:not(:has(option:first-child:checked))]:hover:bg-primary-hover";
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "catalog" });
@@ -37,7 +42,7 @@ export default async function CatalogPage({
         <p className="max-w-lesson text-muted">{t("lead")}</p>
       </div>
 
-      <form role="search" className="flex flex-wrap items-end gap-4 border-y border-line py-4">
+      <form role="search" className="group flex flex-wrap items-end gap-4 border-y border-line py-4">
         <label className="flex w-full max-w-120 flex-col gap-1">
           <span className="text-label uppercase text-muted">{t("search")}</span>
           <span className="relative">
@@ -62,7 +67,7 @@ export default async function CatalogPage({
             ))}
           </select>
         </label>
-        <button type="submit" className="h-11 rounded border border-ink px-6 font-medium text-ink hover:bg-surface">
+        <button type="submit" className={`h-11 rounded border border-ink px-6 font-medium text-ink hover:bg-surface ${ACTIVE_SUBMIT}`}>
           {t("apply")}
         </button>
         <p aria-live="polite" className="ml-auto font-mono text-code text-muted">
@@ -81,7 +86,7 @@ export default async function CatalogPage({
         <ul className="border-t border-line">
           {items.map((d) => (
             <li key={d.slug} className="grid gap-4 border-b border-line py-6 md:grid-cols-code md:gap-6">
-              <span className="font-mono text-code font-medium text-primary">{d.code}</span>
+              <span className="font-mono text-code font-medium text-muted">{d.code}</span>
               <div className="flex max-w-lesson flex-col gap-2">
                 <h2 className="text-h4">
                   <Link href={`/disciplines/${d.slug}`} className="hover:text-primary">
@@ -101,8 +106,6 @@ export default async function CatalogPage({
                   <dd>{t("lessons", { count: d.lessons_count })}</dd>
                   <dt className="sr-only">{t("labsLabel")}</dt>
                   <dd>{t("labs", { count: d.labs_count })}</dd>
-                  <dt className="sr-only">{t("creditsLabel")}</dt>
-                  <dd>{d.credits ? t("credits", { count: d.credits }) : "—"}</dd>
                   <dt className="sr-only">{t("language")}</dt>
                   <dd>{d.languages.map((l) => langName(l)).join(", ")}</dd>
                 </dl>

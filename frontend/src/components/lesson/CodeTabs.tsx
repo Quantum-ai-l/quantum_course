@@ -4,7 +4,7 @@ import { Check, Copy, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
-type Lib = "qiskit" | "pennylane";
+type Lib = "python" | "qiskit" | "pennylane";
 type Pane = { lib: Lib; html: string; code: string };
 
 const STORAGE_KEY = "qq.codeLib";
@@ -13,14 +13,14 @@ const EVENT = "qq:code-lib";
 function readLib(): Lib | null {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    return v === "qiskit" || v === "pennylane" ? v : null;
+    return v === "python" || v === "qiskit" || v === "pennylane" ? v : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Код Qiskit / PennyLane (ТЗ фронтенда, 4.3): подсветка готова с сервера, здесь — вкладки,
+ * Код Python / Qiskit / PennyLane (ТЗ фронтенда, 4.3): подсветка готова с сервера, здесь — вкладки,
  * «Копировать» и «Открыть в Colab». Выбор вкладки запоминается для всего курса и сразу
  * переключает остальные блоки кода на странице.
  */
@@ -75,6 +75,9 @@ export function CodeTabs({ panes, colabUrl }: { panes: Pane[]; colabUrl?: string
   return (
     <div className="code-tabs my-6 rounded border border-line">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4">
+        {panes.length === 1 ? (
+          <span className="flex h-11 items-center font-medium text-ink">{t(active.lib)}</span>
+        ) : (
         <div role="tablist" aria-label={t("label")} className="flex gap-4" onKeyDown={onKey}>
           {panes.map((p) => (
             <button
@@ -87,13 +90,14 @@ export function CodeTabs({ panes, colabUrl }: { panes: Pane[]; colabUrl?: string
               tabIndex={p.lib === lib ? 0 : -1}
               onClick={() => choose(p.lib)}
               className={`-mb-px h-11 border-b-2 ${
-                p.lib === lib ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"
+                p.lib === lib ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               {t(p.lib)}
             </button>
           ))}
         </div>
+        )}
         <div className="flex items-center gap-4">
           <button type="button" onClick={copy} className="inline-flex items-center gap-1 text-label uppercase text-primary hover:underline">
             {copied ? <Check aria-hidden="true" size={14} strokeWidth={1.5} /> : <Copy aria-hidden="true" size={14} strokeWidth={1.5} />}

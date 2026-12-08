@@ -73,7 +73,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 ))}
               </tbody>
             </table>
-            <p className="mt-4 border-l-2 border-primary pl-4 text-muted">{t("equipmentNote")}</p>
+            <p className="mt-4 border-l-2 border-ink pl-4 text-muted">{t("equipmentNote")}</p>
           </div>
           <figure className="rounded border border-line bg-surface p-6">
             <SpinqDevice title={t("figure")} className="w-full" />
@@ -87,8 +87,8 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
         <SectionHeading id="flow" label={t("flowLabel")} title={t("flowTitle")} />
         <ol className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li key={s} className={`flex flex-col gap-2 border-t-2 pt-6 ${i === 0 ? "border-primary" : "border-line"}`}>
-              <span className="font-mono text-h4 text-primary">0{i + 1}</span>
+            <li key={s} className={`flex flex-col gap-2 border-t-2 pt-6 border-ink`}>
+              <span className="font-mono text-h4 text-muted">0{i + 1}</span>
               <h3 className="text-h4">{t(`step.${s}.title`)}</h3>
               <p className="text-muted">{t(`step.${s}.text`)}</p>
             </li>

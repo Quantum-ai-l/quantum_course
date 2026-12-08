@@ -1,6 +1,6 @@
 # ER-диаграмма базы данных
 
-Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 49. Не редактировать вручную.
+Сгенерировано из моделей SQLAlchemy командой `python scripts/gen_er.py`. Таблиц: 51. Не редактировать вручную.
 
 ```mermaid
 erDiagram
@@ -111,6 +111,17 @@ erDiagram
         datetime updated_at
         datetime created_at
     }
+    direction_translations {
+        uuid direction_id PK,FK
+        text locale PK
+        text title
+    }
+    directions {
+        text slug
+        smallint position
+        uuid id PK
+        datetime created_at
+    }
     discipline_authors {
         uuid discipline_id FK
         uuid user_id FK
@@ -129,10 +140,8 @@ erDiagram
     disciplines {
         text code
         text slug
-        text level
-        text direction
-        smallint credits
-        smallint semester
+        varchar level
+        uuid direction_id FK
         varchar status
         uuid pdf_file_id FK
         uuid owner_id FK
@@ -221,6 +230,7 @@ erDiagram
         boolean list_ordered
         varchar callout_kind
         text tex
+        text code_python
         text code_qiskit
         text code_pennylane
         uuid file_id FK
@@ -466,9 +476,11 @@ erDiagram
     users |o--o{ device_slots : booked_by
     devices ||--o{ device_slots : device_id
     labs |o--o{ device_slots : lab_id
+    directions ||--o{ direction_translations : direction_id
     disciplines ||--o{ discipline_authors : discipline_id
     users |o--o{ discipline_authors : user_id
     disciplines ||--o{ discipline_translations : discipline_id
+    directions |o--o{ disciplines : direction_id
     users |o--o{ disciplines : owner_id
     files |o--o{ disciplines : pdf_file_id
     disciplines ||--o{ enrollments : discipline_id

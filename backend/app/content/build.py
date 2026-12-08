@@ -66,6 +66,7 @@ class BlockIn:
     list_ordered: bool | None = None
     callout_kind: CalloutKind | None = None
     tex: str | None = None
+    code_python: str | None = None
     code_qiskit: str | None = None
     code_pennylane: str | None = None
     image_url: str | None = None
@@ -207,6 +208,8 @@ def build_lesson(blocks: list[BlockIn]) -> Built:
             out.append(f'<div class="math display">{_esc(b.tex or "")}</div>')
         elif b.type == "code":
             panes = []
+            if (b.code_python or "").strip():
+                panes.append(f'<pre data-lib="python">{_esc(b.code_python or "")}</pre>')
             if (b.code_qiskit or "").strip():
                 panes.append(f'<pre data-lib="qiskit">{_esc(b.code_qiskit or "")}</pre>')
             if (b.code_pennylane or "").strip():
@@ -285,7 +288,7 @@ def validate_blocks(blocks: list[BlockIn], known_terms: set[str]) -> list[BlockE
         elif b.type == "formula":
             need(b.tex)
         elif b.type == "code":
-            if not (b.code_qiskit or "").strip() and not (b.code_pennylane or "").strip():
+            if not any((c or "").strip() for c in (b.code_python, b.code_qiskit, b.code_pennylane)):
                 errors.append(BlockError(i, "required"))
         elif b.type == "figure":
             need(b.image_url)

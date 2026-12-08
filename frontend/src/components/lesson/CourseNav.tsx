@@ -26,7 +26,7 @@ export async function CourseNav({
   return (
     <nav aria-label={t("courseNav")} className="flex flex-col gap-4 py-6">
       <Link href={`/disciplines/${discipline.slug}`} className="flex flex-col gap-1 px-6 hover:text-primary">
-        <span className="font-mono text-label text-primary">{discipline.code}</span>
+        <span className="font-mono text-label text-muted">{discipline.code}</span>
         <span className="text-code font-medium text-ink">{discipline.title}</span>
       </Link>
       <div className="flex flex-col">

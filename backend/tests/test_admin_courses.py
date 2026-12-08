@@ -128,12 +128,16 @@ async def test_structure_reorder_delete_and_publish(
     assert r.status_code == 422
     r = await c.patch(
         f"{API}/disciplines/{course}",
-        json={"titles": {"ru": "Курс", "kk": "Курс kk", "en": ""}, "credits": 4},
+        json={
+            "titles": {"ru": "Курс", "kk": "Курс kk", "en": ""},
+            "direction": "fundamentals",
+            "level": "beginner",
+        },
     )
     assert r.status_code == 200
     assert (await c.post(f"{API}/disciplines/{course}/publish")).json() == {"status": "published"}
     d = (await c.get(f"{API}/disciplines/{course}")).json()
-    assert d["titles"] == {"kk": "Курс kk", "ru": "Курс", "en": ""} and d["credits"] == 4
+    assert d["titles"] == {"kk": "Курс kk", "ru": "Курс", "en": ""}
     actions = (
         (
             await session.execute(

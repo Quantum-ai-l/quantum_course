@@ -41,6 +41,16 @@ describe("сборка HTML занятия из блоков", () => {
     expect(slugify("Схема цепи!")).toBe("схема-цепи");
   });
 
+  it("блок кода: достаточно варианта Python, вкладки идут в порядке python, qiskit, pennylane", () => {
+    const code = (python: string, qiskit = "", pennylane = ""): Block => ({ id: "c", type: "code", python, qiskit, pennylane });
+    expect(validate([code("print(1)")], new Set()).map((e) => e.code)).toEqual([]);
+    expect(validate([code(" ")], new Set()).map((e) => e.code)).toEqual(["required"]);
+    const html = buildLesson([code("a<b", "q", "p")]).html;
+    expect(html).toContain('<pre data-lib="python">a&lt;b</pre>');
+    expect(html.indexOf('data-lib="python"')).toBeLessThan(html.indexOf('data-lib="qiskit"'));
+    expect(html.indexOf('data-lib="qiskit"')).toBeLessThan(html.indexOf('data-lib="pennylane"'));
+  });
+
   describe("таблица", () => {
     const table = (text: string, caption = ""): Block => ({ id: "t", type: "table", text, caption });
 

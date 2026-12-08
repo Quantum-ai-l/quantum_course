@@ -1,0 +1,691 @@
+{
+ "discipline": "QC 101",
+ "number": 6,
+ "slug": "06-multi-gates",
+ "module": 2,
+ "duration_min": 35,
+ "title": {
+  "ru": "Многокубитные вентили",
+  "kk": "Көп кубитті вентильдер",
+  "en": "Multi-qubit gates"
+ },
+ "terms": {
+  "cnot": {
+   "ru": {
+    "term": "Вентиль CNOT",
+    "definition": "Двухкубитный вентиль, который применяет X к целевому кубиту, если управляющий кубит равен |1⟩."
+   },
+   "kk": {
+    "term": "CNOT вентилі",
+    "definition": "Басқарушы кубит |1⟩ болса, нысана кубитке X қолданатын екі кубиттік вентиль."
+   },
+   "en": {
+    "term": "CNOT gate",
+    "definition": "A two-qubit gate that applies X to the target qubit when the control qubit is |1⟩."
+   }
+  },
+  "toffoli-gate": {
+   "ru": {
+    "term": "Вентиль Тоффоли",
+    "definition": "Трёхкубитный вентиль CCNOT, который переворачивает целевой кубит, только если оба управляющих равны |1⟩."
+   },
+   "kk": {
+    "term": "Тоффоли вентилі",
+    "definition": "Екі басқарушы кубит те |1⟩ болғанда ғана нысана кубитті аударатын үш кубиттік CCNOT вентилі."
+   },
+   "en": {
+    "term": "Toffoli gate",
+    "definition": "A three-qubit CCNOT gate that flips the target qubit only when both control qubits are |1⟩."
+   }
+  }
+ },
+ "circuits": {
+  "cnot-x": {
+   "title": "CNOT: X на управляющем кубите",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "x",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    }
+   }
+  },
+  "half-adder": {
+   "title": "Квантовый полусумматор: Toffoli и CNOT",
+   "definition": {
+    "version": 1,
+    "num_qubits": 3,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "ccx",
+      "controls": [
+       0,
+       1
+      ],
+      "targets": [
+       2
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Освоить вентили [[термин:cnot|CNOT]], CZ и [[термин:toffoli-gate|Toffoli]].\nПонять, что такое обратимые вычисления и почему квантовые схемы обратимы.\nСобрать квантовый полусумматор и сравнить его с классическим из занятия 1."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "[[термин:cnot|CNOT]], CZ және [[термин:toffoli-gate|Toffoli]] вентильдерін меңгеру.\nҚайтымды есептеулер деген не және кванттық сұлбалар неге қайтымды екенін түсіну.\nКванттық жартылай қосындылағышты құрастырып, оны 1-сабақтағы классикалық нұсқамен салыстыру."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Master the [[термин:cnot|CNOT]], CZ and [[термин:toffoli-gate|Toffoli]] gates.\nUnderstand reversible computation and why quantum circuits are reversible.\nBuild a quantum half adder and compare it with the classical one from Lesson 1."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "CNOT — управляемое НЕ",
+    "kk": "CNOT — басқарылатын ЕМЕС",
+    "en": "CNOT — controlled NOT"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "CNOT (Controlled-NOT, в Qiskit — `cx`) работает с двумя кубитами: управляющим и целевым. Если управляющий равен |1⟩, к целевому применяется X; если |0⟩ — ничего не происходит."
+     },
+     {
+      "type": "table",
+      "text": "Вход (упр., цель) | Выход\n00 | 00\n01 | 01\n10 | 11\n11 | 10"
+     },
+     {
+      "type": "paragraph",
+      "text": "Заметьте: целевой кубит на выходе равен «упр. XOR цель». CNOT — это обратимый XOR."
+     },
+     {
+      "type": "circuit",
+      "circuit": "cnot-x"
+     },
+     {
+      "type": "paragraph",
+      "text": "На схеме управляющий кубит отмечен точкой, целевой — знаком ⊕. Здесь X переводит q0 в |1⟩, поэтому CNOT переворачивает q1, и на выходе получаем |11⟩."
+     },
+     {
+      "type": "paragraph",
+      "text": "Главная сила CNOT проявляется, когда управляющий кубит в суперпозиции: тогда кубиты запутываются. Это основа занятия 8."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "CNOT (Controlled-NOT, Qiskit-те — `cx`) екі кубитпен жұмыс істейді: басқарушы және нысана. Басқарушы |1⟩-ге тең болса, нысанаға X қолданылады; |0⟩ болса — ештеңе болмайды."
+     },
+     {
+      "type": "table",
+      "text": "Кіріс (басқ., нысана) | Шығыс\n00 | 00\n01 | 01\n10 | 11\n11 | 10"
+     },
+     {
+      "type": "paragraph",
+      "text": "Назар аударыңыз: шығыстағы нысана кубит «басқ. XOR нысана»-ға тең. CNOT — қайтымды XOR."
+     },
+     {
+      "type": "circuit",
+      "circuit": "cnot-x"
+     },
+     {
+      "type": "paragraph",
+      "text": "Сұлбада басқарушы кубит нүктемен, нысана ⊕ белгісімен көрсетілген. Мұнда X q0-ді |1⟩-ге өткізеді, сондықтан CNOT q1-ді аударады және шығыста |11⟩ аламыз."
+     },
+     {
+      "type": "paragraph",
+      "text": "CNOT-тың басты күші басқарушы кубит суперпозицияда болғанда көрінеді: сонда кубиттер шатасады. Бұл — 8-сабақтың негізі."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "CNOT (Controlled-NOT, `cx` in Qiskit) acts on two qubits: a control and a target. If the control is |1⟩, X is applied to the target; if it is |0⟩, nothing happens."
+     },
+     {
+      "type": "table",
+      "text": "Input (control, target) | Output\n00 | 00\n01 | 01\n10 | 11\n11 | 10"
+     },
+     {
+      "type": "paragraph",
+      "text": "Notice that the target qubit at the output equals \"control XOR target\". CNOT is a reversible XOR."
+     },
+     {
+      "type": "circuit",
+      "circuit": "cnot-x"
+     },
+     {
+      "type": "paragraph",
+      "text": "In the diagram the control qubit is marked with a dot and the target with ⊕. Here X puts q0 into |1⟩, so CNOT flips q1, and the output is |11⟩."
+     },
+     {
+      "type": "paragraph",
+      "text": "CNOT shows its real power when the control qubit is in superposition: then the qubits become entangled. This is the basis of Lesson 8."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает CNOT с состоянием |10⟩ (управляющий — первый кубит)?",
+    "kk": "CNOT |10⟩ күйімен не істейді (басқарушы — бірінші кубит)?",
+    "en": "What does CNOT do to the state |10⟩ (the first qubit is the control)?"
+   },
+   "explanation": {
+    "ru": "Посмотрите на значение управляющего кубита и решите, что происходит с целевым.",
+    "kk": "Басқарушы кубиттің мәніне қарап, нысана кубитпен не болатынын анықтаңыз.",
+    "en": "Check the control qubit's value and decide what happens to the target."
+   },
+   "options": [
+    {
+     "ru": "Оставляет |10⟩",
+     "kk": "|10⟩ күйінде қалдырады",
+     "en": "Leaves |10⟩"
+    },
+    {
+     "ru": "Переводит в |11⟩",
+     "kk": "|11⟩ күйіне өткізеді",
+     "en": "Turns it into |11⟩"
+    },
+    {
+     "ru": "Переводит в |01⟩",
+     "kk": "|01⟩ күйіне өткізеді",
+     "en": "Turns it into |01⟩"
+    },
+    {
+     "ru": "Переводит в |00⟩",
+     "kk": "|00⟩ күйіне өткізеді",
+     "en": "Turns it into |00⟩"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какую классическую операцию вычисляет целевой кубит CNOT?",
+    "kk": "CNOT-тың нысана кубиті қандай классикалық операцияны есептейді?",
+    "en": "Which classical operation does the CNOT target compute?"
+   },
+   "explanation": {
+    "ru": "Составьте таблицу значений целевого кубита и сравните её с таблицами вентилей.",
+    "kk": "Нысана кубит мәндерінің кестесін құрып, вентильдер кестелерімен салыстырыңыз.",
+    "en": "Build a table of target values and compare it with the gate truth tables."
+   },
+   "options": [
+    {
+     "ru": "AND",
+     "kk": "AND",
+     "en": "AND"
+    },
+    {
+     "ru": "OR",
+     "kk": "OR",
+     "en": "OR"
+    },
+    {
+     "ru": "XOR",
+     "kk": "XOR",
+     "en": "XOR"
+    },
+    {
+     "ru": "NOT",
+     "kk": "NOT",
+     "en": "NOT"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "CZ — управляемая фаза",
+    "kk": "CZ — басқарылатын фаза",
+    "en": "CZ — controlled phase"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "CZ меняет знак только у состояния |11⟩, остальные не трогает. Интересно, что в CZ нет разницы между управляющим и целевым кубитом — схема симметрична. CZ и CNOT легко переводятся друг в друга с помощью H на целевом кубите; это мы проверим в занятии 8."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "CZ тек |11⟩ күйінің таңбасын өзгертеді, қалғандарына тиіспейді. Қызығы, CZ-те басқарушы мен нысана кубиттің айырмашылығы жоқ — сұлба симметриялы. CZ мен CNOT нысана кубиттегі H арқылы бір-біріне оңай айналады; мұны 8-сабақта тексереміз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "CZ flips the sign of |11⟩ only and leaves the other states alone. Interestingly, CZ makes no distinction between control and target — the gate is symmetric. CZ and CNOT are easily converted into each other with H on the target qubit; we will check this in Lesson 8."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какое утверждение о CZ верно?",
+    "kk": "CZ туралы қай тұжырым дұрыс?",
+    "en": "Which statement about CZ is true?"
+   },
+   "explanation": {
+    "ru": "Запишите матрицу CZ и посмотрите, на какие базисные состояния она действует.",
+    "kk": "CZ матрицасын жазып, оның қай базистік күйлерге әсер ететінін қараңыз.",
+    "en": "Write the CZ matrix and see which basis states it affects."
+   },
+   "options": [
+    {
+     "ru": "Он меняет |0⟩ на |1⟩ у целевого кубита",
+     "kk": "Ол нысана кубиттегі |0⟩-ді |1⟩-ге өзгертеді",
+     "en": "It turns |0⟩ into |1⟩ on the target"
+    },
+    {
+     "ru": "Он меняет знак только у |11⟩ и не различает управляющий и целевой кубиты",
+     "kk": "Ол тек |11⟩ таңбасын өзгертеді және басқарушы мен нысана кубитті ажыратпайды",
+     "en": "It flips the sign of |11⟩ only and does not distinguish control from target"
+    },
+    {
+     "ru": "Он работает с тремя кубитами",
+     "kk": "Ол үш кубитпен жұмыс істейді",
+     "en": "It acts on three qubits"
+    },
+    {
+     "ru": "Он необратим",
+     "kk": "Ол қайтымсыз",
+     "en": "It is irreversible"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Toffoli — дважды управляемое НЕ",
+    "kk": "Toffoli — екі рет басқарылатын ЕМЕС",
+    "en": "Toffoli — doubly controlled NOT"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Toffoli (CCNOT, в Qiskit — `ccx`) имеет два управляющих кубита и один целевой. X применяется к целевому только тогда, когда оба управляющих равны 1. Если целевой кубит изначально 0, на выходе в нём окажется «A AND B»."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Toffoli (CCNOT, Qiskit-те — `ccx`) екі басқарушы және бір нысана кубиттен тұрады. Нысанаға X екі басқарушы да 1-ге тең болғанда ғана қолданылады. Егер нысана кубит бастапқыда 0 болса, шығыста онда «A AND B» болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Toffoli (CCNOT, `ccx` in Qiskit) has two control qubits and one target. X is applied to the target only when both controls are 1. If the target starts at 0, it ends up holding \"A AND B\"."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Обратимые вычисления",
+    "kk": "Қайтымды есептеулер",
+    "en": "Reversible computation"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Классический вентиль AND необратим: увидев на выходе 0, нельзя сказать, какие были входы — 00, 01 или 10. Информация теряется, а по принципу Ландауэра стирание информации обязательно сопровождается выделением тепла."
+     },
+     {
+      "type": "paragraph",
+      "text": "Квантовые вентили обратимы всегда. Как же вычислить AND? Ответ — Toffoli: он сохраняет входы A и B и записывает результат в третий кубит. По выходу (A, B, A AND B) входы восстанавливаются однозначно. Любое классическое вычисление можно сделать обратимым, если не стирать промежуточные данные, а хранить их в дополнительных кубитах."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Обратимость — не прихоть, а следствие физики: эволюция изолированной квантовой системы обратима. Поэтому квантовое вычисление до измерения можно «прокрутить назад». Необратимо только измерение."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Классикалық AND вентилі қайтымсыз: шығыста 0 көріп, кірістер 00, 01 немесе 10 болғанын айту мүмкін емес. Ақпарат жоғалады, ал Ландауэр принципі бойынша ақпаратты өшіру міндетті түрде жылу бөлумен қатар жүреді."
+     },
+     {
+      "type": "paragraph",
+      "text": "Кванттық вентильдер әрқашан қайтымды. Онда AND-ты қалай есептейміз? Жауабы — Toffoli: ол A және B кірістерін сақтап, нәтижені үшінші кубитке жазады. (A, B, A AND B) шығысы бойынша кірістер бірмәнді қалпына келтіріледі. Аралық деректерді өшірмей, қосымша кубиттерде сақтасақ, кез келген классикалық есептеуді қайтымды етуге болады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Қайтымдылық — қалау емес, физиканың салдары: оқшауланған кванттық жүйенің эволюциясы қайтымды. Сондықтан өлшеуге дейінгі кванттық есептеуді «кері айналдыруға» болады. Тек өлшеу ғана қайтымсыз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The classical AND gate is irreversible: if the output is 0, you cannot tell whether the inputs were 00, 01 or 10. Information is lost, and by Landauer's principle erasing information necessarily releases heat."
+     },
+     {
+      "type": "paragraph",
+      "text": "Quantum gates are always reversible. So how do we compute AND? The answer is Toffoli: it keeps the inputs A and B and writes the result into a third qubit. From the output (A, B, A AND B) the inputs can be recovered uniquely. Any classical computation can be made reversible if intermediate data is kept in extra qubits instead of being erased."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Reversibility is not a whim but a consequence of physics: the evolution of an isolated quantum system is reversible. That is why a quantum computation can be \"run backwards\" before measurement. Only measurement is irreversible."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему классический AND необратим?",
+    "kk": "Классикалық AND неге қайтымсыз?",
+    "en": "Why is the classical AND irreversible?"
+   },
+   "explanation": {
+    "ru": "Посчитайте, сколько разных входов дают один и тот же выход.",
+    "kk": "Бір шығысты қанша әртүрлі кіріс беретінін есептеңіз.",
+    "en": "Count how many different inputs give the same output."
+   },
+   "options": [
+    {
+     "ru": "По выходу 0 нельзя однозначно восстановить входы",
+     "kk": "0 шығысы бойынша кірістерді бірмәнді қалпына келтіру мүмкін емес",
+     "en": "An output of 0 does not uniquely determine the inputs"
+    },
+    {
+     "ru": "Он слишком медленный",
+     "kk": "Ол тым баяу",
+     "en": "It is too slow"
+    },
+    {
+     "ru": "Он использует два входа",
+     "kk": "Оның екі кірісі бар",
+     "en": "It uses two inputs"
+    },
+    {
+     "ru": "Он работает только с 0",
+     "kk": "Ол тек 0-мен жұмыс істейді",
+     "en": "It only works with 0"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой вентиль вычисляет A AND B, сохраняя входы?",
+    "kk": "Қай вентиль кірістерді сақтай отырып A AND B есептейді?",
+    "en": "Which gate computes A AND B while keeping the inputs?"
+   },
+   "explanation": {
+    "ru": "Нужен вентиль, который записывает результат в третий кубит и не трогает первые два.",
+    "kk": "Нәтижені үшінші кубитке жазып, алғашқы екеуін өзгертпейтін вентиль қажет.",
+    "en": "You need a gate that writes the result to a third qubit and leaves the first two alone."
+   },
+   "options": [
+    {
+     "ru": "CNOT",
+     "kk": "CNOT",
+     "en": "CNOT"
+    },
+    {
+     "ru": "CZ",
+     "kk": "CZ",
+     "en": "CZ"
+    },
+    {
+     "ru": "Toffoli (с целевым кубитом в 0)",
+     "kk": "Toffoli (нысана кубит 0 болғанда)",
+     "en": "Toffoli (with the target at 0)"
+    },
+    {
+     "ru": "H",
+     "kk": "H",
+     "en": "H"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Квантовый полусумматор",
+    "kk": "Кванттық жартылай қосындылағыш",
+    "en": "A quantum half adder"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Вспомним: сумма S = A XOR B, перенос C = A AND B. Возьмём три кубита: q0 = A, q1 = B, q2 = 0 (для переноса)."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Toffoli с управлением q0, q1 записывает A AND B в q2 — это перенос.\nCNOT с управлением q0 записывает A XOR B в q1 — это сумма."
+     },
+     {
+      "type": "paragraph",
+      "text": "Порядок важен: Toffoli должен «прочитать» исходное B до того, как CNOT его изменит."
+     },
+     {
+      "type": "circuit",
+      "circuit": "half-adder"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Еске түсірейік: қосынды S = A XOR B, тасымал C = A AND B. Үш кубит аламыз: q0 = A, q1 = B, q2 = 0 (тасымал үшін)."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "q0, q1 басқаратын Toffoli A AND B мәнін q2-ге жазады — бұл тасымал.\nq0 басқаратын CNOT A XOR B мәнін q1-ге жазады — бұл қосынды."
+     },
+     {
+      "type": "paragraph",
+      "text": "Реті маңызды: CNOT B-ны өзгертпей тұрып, Toffoli бастапқы B мәнін «оқуы» керек."
+     },
+     {
+      "type": "circuit",
+      "circuit": "half-adder"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Recall: sum S = A XOR B, carry C = A AND B. Take three qubits: q0 = A, q1 = B, q2 = 0 (for the carry)."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "A Toffoli controlled by q0 and q1 writes A AND B into q2 — this is the carry.\nA CNOT controlled by q0 writes A XOR B into q1 — this is the sum."
+     },
+     {
+      "type": "paragraph",
+      "text": "The order matters: Toffoli must \"read\" the original B before CNOT changes it."
+     },
+     {
+      "type": "circuit",
+      "circuit": "half-adder"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код полусумматора",
+    "kk": "Жартылай қосындылағыш коды",
+    "en": "Half adder in code"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ndef half_adder(a: int, b: int) -> str:\n    qc = QuantumCircuit(3)\n    if a: qc.x(0)          # вход A в q0\n    if b: qc.x(1)          # вход B в q1\n    qc.ccx(0, 1, 2)        # перенос: q2 = A AND B\n    qc.cx(0, 1)            # сумма:   q1 = A XOR B\n    out = max(Statevector(qc).probabilities_dict().items(), key=lambda kv: kv[1])[0]\n    return out             # строка q2 q1 q0 (кубит 0 справа)\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        bits = half_adder(a, b)\n        print(f\"{a} {b} | {bits[1]} {bits[0]}\")",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef half_adder(a, b):\n    if a: qml.PauliX(wires=0)\n    if b: qml.PauliX(wires=1)\n    qml.Toffoli(wires=[0, 1, 2])   # перенос в wire 2\n    qml.CNOT(wires=[0, 1])         # сумма в wire 1\n    return qml.probs(wires=[1, 2]) # порядок: сумма, перенос\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        s, c = divmod(int(np.argmax(half_adder(a, b))), 2)\n        print(f\"{a} {b} | {s} {c}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "Таблица совпадает с классическим полусумматором из занятия 1. Но квантовая версия умеет больше: если подать на входы суперпозиции, схема вычислит сумму сразу для всех комбинаций входов. Правда, измерение покажет только одну из них — поэтому квантовым алгоритмам нужна интерференция, а не просто «параллельный перебор»."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "CNOT переворачивает целевой кубит, если управляющий равен 1; целевой на выходе = упр. XOR цель.\nCZ меняет знак только у |11⟩ и симметричен относительно кубитов.\nToffoli переворачивает целевой, если оба управляющих равны 1; с целевым 0 вычисляет AND.\nВсе квантовые вентили обратимы; необратимые классические операции делают обратимыми, сохраняя входы.\nКвантовый полусумматор: Toffoli для переноса, затем CNOT для суммы."
+     }
+    ],
+    "kk": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ndef half_adder(a: int, b: int) -> str:\n    qc = QuantumCircuit(3)\n    if a: qc.x(0)          # A кірісі q0-де\n    if b: qc.x(1)          # B кірісі q1-де\n    qc.ccx(0, 1, 2)        # тасымал: q2 = A AND B\n    qc.cx(0, 1)            # қосынды: q1 = A XOR B\n    out = max(Statevector(qc).probabilities_dict().items(), key=lambda kv: kv[1])[0]\n    return out             # q2 q1 q0 жолы (0-кубит оң жақта)\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        bits = half_adder(a, b)\n        print(f\"{a} {b} | {bits[1]} {bits[0]}\")",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef half_adder(a, b):\n    if a: qml.PauliX(wires=0)\n    if b: qml.PauliX(wires=1)\n    qml.Toffoli(wires=[0, 1, 2])   # тасымал 2-сымда\n    qml.CNOT(wires=[0, 1])         # қосынды 1-сымда\n    return qml.probs(wires=[1, 2]) # реті: қосынды, тасымал\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        s, c = divmod(int(np.argmax(half_adder(a, b))), 2)\n        print(f\"{a} {b} | {s} {c}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "Кесте 1-сабақтағы классикалық жартылай қосындылағышпен сәйкес келеді. Бірақ кванттық нұсқа көбірек нәрсе істей алады: кірістерге суперпозиция берсек, сұлба кірістердің барлық комбинациясы үшін қосындыны бірден есептейді. Алайда өлшеу солардың тек біреуін көрсетеді — сондықтан кванттық алгоритмдерге жай «параллель іріктеу» емес, интерференция қажет."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "CNOT басқарушы 1-ге тең болса, нысана кубитті аударады; шығыстағы нысана = басқ. XOR нысана.\nCZ тек |11⟩ таңбасын өзгертеді және кубиттерге қатысты симметриялы.\nToffoli екі басқарушы да 1 болса, нысананы аударады; нысана 0 болғанда AND есептейді.\nБарлық кванттық вентиль қайтымды; қайтымсыз классикалық операцияларды кірістерді сақтау арқылы қайтымды етеді.\nКванттық жартылай қосындылағыш: тасымал үшін Toffoli, содан кейін қосынды үшін CNOT."
+     }
+    ],
+    "en": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector\ndef half_adder(a: int, b: int) -> str:\n    qc = QuantumCircuit(3)\n    if a: qc.x(0)          # input A in q0\n    if b: qc.x(1)          # input B in q1\n    qc.ccx(0, 1, 2)        # carry: q2 = A AND B\n    qc.cx(0, 1)            # sum:   q1 = A XOR B\n    out = max(Statevector(qc).probabilities_dict().items(), key=lambda kv: kv[1])[0]\n    return out             # string q2 q1 q0 (qubit 0 on the right)\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        bits = half_adder(a, b)\n        print(f\"{a} {b} | {bits[1]} {bits[0]}\")",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef half_adder(a, b):\n    if a: qml.PauliX(wires=0)\n    if b: qml.PauliX(wires=1)\n    qml.Toffoli(wires=[0, 1, 2])   # carry in wire 2\n    qml.CNOT(wires=[0, 1])         # sum in wire 1\n    return qml.probs(wires=[1, 2]) # order: sum, carry\nprint(\"A B | S C\")\nfor a in (0, 1):\n    for b in (0, 1):\n        s, c = divmod(int(np.argmax(half_adder(a, b))), 2)\n        print(f\"{a} {b} | {s} {c}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "The table matches the classical half adder from Lesson 1. But the quantum version can do more: if the inputs are superpositions, the circuit computes the sum for all input combinations at once. Measurement, however, shows only one of them — which is why quantum algorithms need interference rather than simple \"parallel brute force\"."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "CNOT flips the target if the control is 1; the output target = control XOR target.\nCZ flips the sign of |11⟩ only and is symmetric in its qubits.\nToffoli flips the target if both controls are 1; with the target at 0 it computes AND.\nAll quantum gates are reversible; irreversible classical operations are made reversible by keeping the inputs.\nQuantum half adder: Toffoli for the carry, then CNOT for the sum."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "В квантовом полусумматоре почему Toffoli стоит перед CNOT?",
+    "kk": "Кванттық жартылай қосындылағышта Toffoli неге CNOT-тан бұрын тұр?",
+    "en": "Why does Toffoli come before CNOT in the quantum half adder?"
+   },
+   "explanation": {
+    "ru": "Проследите, что хранится в кубите B до и после CNOT.",
+    "kk": "CNOT-қа дейін және кейін B кубитінде не сақталатынын қадағалаңыз.",
+    "en": "Trace what qubit B holds before and after the CNOT."
+   },
+   "options": [
+    {
+     "ru": "Так быстрее",
+     "kk": "Солай жылдамырақ",
+     "en": "It is faster"
+    },
+    {
+     "ru": "CNOT меняет кубит B, а Toffoli должен использовать исходное значение B",
+     "kk": "CNOT B кубитін өзгертеді, ал Toffoli бастапқы B мәнін пайдалануы керек",
+     "en": "CNOT changes qubit B, and Toffoli must use the original value of B"
+    },
+    {
+     "ru": "Toffoli нельзя ставить последним",
+     "kk": "Toffoli-ды соңына қоюға болмайды",
+     "en": "Toffoli cannot be placed last"
+    },
+    {
+     "ru": "Порядок не важен",
+     "kk": "Реті маңызды емес",
+     "en": "The order does not matter"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

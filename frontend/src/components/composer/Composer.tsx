@@ -201,7 +201,7 @@ export function Composer({
     <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onRootKey}>
       {/* На телефоне — только просмотр схемы (ТЗ фронтенда, 3) */}
       <div className="flex flex-col gap-4 p-4 md:hidden">
-        <p className="border-l-2 border-primary bg-surface px-4 py-2">{t("mobileNote")}</p>
+        <p className="border-l-2 border-ink bg-surface px-4 py-2">{t("mobileNote")}</p>
         <h1 className="text-h4">{state.title}</h1>
         <div className="overflow-x-auto rounded border border-line p-4">
           <CircuitView circuit={def} title={state.title} />

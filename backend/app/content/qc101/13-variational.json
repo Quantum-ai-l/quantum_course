@@ -1,0 +1,852 @@
+{
+ "discipline": "QC 101",
+ "number": 13,
+ "slug": "13-variational",
+ "module": 4,
+ "duration_min": 45,
+ "title": {
+  "ru": "Вариационные квантовые нейронные сети",
+  "kk": "Вариациялық кванттық нейрондық желілер",
+  "en": "Variational quantum neural networks"
+ },
+ "module_title": {
+  "ru": "Квантовое машинное обучение",
+  "kk": "Кванттық машиналық оқыту",
+  "en": "Quantum machine learning"
+ },
+ "terms": {
+  "parametrized-circuit": {
+   "ru": {
+    "term": "Параметризованная схема",
+    "definition": "Квантовая схема, в которой углы поворотных вентилей — настраиваемые параметры, подбираемые оптимизатором."
+   },
+   "kk": {
+    "term": "Параметрленген сұлба",
+    "definition": "Бұрылыс вентильдерінің бұрыштары оңтайландырғыш таңдайтын бапталатын параметрлер болатын кванттық сұлба."
+   },
+   "en": {
+    "term": "Parameterised circuit",
+    "definition": "A quantum circuit whose rotation-gate angles are adjustable parameters tuned by an optimiser."
+   }
+  },
+  "angle-encoding": {
+   "ru": {
+    "term": "Угловое кодирование",
+    "definition": "Способ загрузки данных в кубиты, при котором каждое входное число становится углом поворота вентиля, например RY(x)."
+   },
+   "kk": {
+    "term": "Бұрыштық кодтау",
+    "definition": "Деректерді кубиттерге жүктеу тәсілі: әр кіріс саны RY(x) сияқты вентиль бұрылысының бұрышына айналады."
+   },
+   "en": {
+    "term": "Angle encoding",
+    "definition": "A way to load data into qubits in which each input number becomes the rotation angle of a gate such as RY(x)."
+   }
+  },
+  "hybrid-algorithm": {
+   "ru": {
+    "term": "Гибридный алгоритм",
+    "definition": "Алгоритм, в котором квантовая часть вычисляет значения, а классический компьютер обновляет параметры и управляет циклом."
+   },
+   "kk": {
+    "term": "Гибридтік алгоритм",
+    "definition": "Кванттық бөлік мәндерді есептейтін, ал классикалық компьютер параметрлерді жаңартып, циклді басқаратын алгоритм."
+   },
+   "en": {
+    "term": "Hybrid algorithm",
+    "definition": "An algorithm in which the quantum part computes values while a classical computer updates the parameters and drives the loop."
+   }
+  }
+ },
+ "circuits": {
+  "qnn-layer": {
+   "title": "Квантовый слой QNN: кодирование данных и обучаемые повороты",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       0.4
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       1
+      ],
+      "params": [
+       2.1
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       0.1
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       1
+      ],
+      "params": [
+       -0.3
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       0.8
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       1
+      ],
+      "params": [
+       0.5
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5,
+       6
+      ],
+      [
+       7
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Вспомнить, как устроена и как обучается обычная нейросеть.\nПонять, что такое параметризованная квантовая схема и как она работает как «квантовый слой».\nОбучить квантовый классификатор на наборе данных «две луны» и узнать ограничения подхода."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Кәдімгі нейрондық желі қалай құрылатынын және қалай оқытылатынын еске түсіру.\nПараметрленген кванттық сұлба деген не және ол «кванттық қабат» ретінде қалай жұмыс істейтінін түсіну.\n«Екі ай» деректер жиынында кванттық жіктеуішті оқытып, тәсілдің шектеулерін білу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Recall how an ordinary neural network is built and trained.\nUnderstand what a parameterised quantum circuit is and how it works as a \"quantum layer\".\nTrain a quantum classifier on the \"two moons\" dataset and learn the limitations of the approach."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Классическая нейросеть за 10 минут",
+    "kk": "Классикалық нейрондық желі 10 минутта",
+    "en": "A classical neural network in 10 minutes"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Нейросеть — функция с большим числом настраиваемых чисел, весов. На вход она получает данные (например, координаты точки), на выходе даёт ответ (например, класс точки: «синяя» или «красная»)."
+     },
+     {
+      "type": "paragraph",
+      "text": "Обучение устроено так:"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Берём примеры с известными ответами.\nСчитаем ответы сети и сравниваем с правильными. Насколько сеть ошибается, показывает функция потерь (loss) — например, средний квадрат ошибки.\nВычисляем градиент — в какую сторону менять каждый вес, чтобы потери уменьшились.\nНемного сдвигаем веса в эту сторону (градиентный спуск) и повторяем с шага 2."
+     },
+     {
+      "type": "paragraph",
+      "text": "Через сотни таких шагов сеть «настраивается» на данные. Этим занимается оптимизатор — например, Adam."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Нейрондық желі — салмақтар деп аталатын көп баптауға болатын сандары бар функция. Кірісіне ол деректерді (мысалы, нүктенің координаттарын) алады, шығысында жауап береді (мысалы, нүктенің класы: «көк» немесе «қызыл»)."
+     },
+     {
+      "type": "paragraph",
+      "text": "Оқыту былай құрылған:"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Жауаптары белгілі мысалдарды аламыз.\nЖелінің жауаптарын есептеп, дұрыс жауаптармен салыстырамыз. Желінің қаншалықты қателесетінін шығын функциясы (loss) көрсетеді — мысалы, қатенің орташа квадраты.\nГрадиентті есептейміз — шығын азаюы үшін әр салмақты қай бағытта өзгерту керектігін.\nСалмақтарды сол бағытта сәл жылжытамыз (градиенттік түсу) және 2-қадамнан қайталаймыз."
+     },
+     {
+      "type": "paragraph",
+      "text": "Осындай жүздеген қадамнан кейін желі деректерге «бапталады». Мұнымен оңтайландырғыш айналысады — мысалы, Adam."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "A neural network is a function with a large number of adjustable numbers called weights. It takes data as input (for example, the coordinates of a point) and outputs an answer (for example, the class of the point: \"blue\" or \"red\")."
+     },
+     {
+      "type": "paragraph",
+      "text": "Training works like this:"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Take examples with known answers.\nCompute the network's answers and compare them with the correct ones. How wrong the network is is measured by a loss function — for example, the mean squared error.\nCompute the gradient — which way to change each weight so that the loss decreases.\nMove the weights a little in that direction (gradient descent) and repeat from step 2."
+     },
+     {
+      "type": "paragraph",
+      "text": "After hundreds of such steps, the network \"tunes in\" to the data. This is the job of the optimiser — for example, Adam."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Параметризованная квантовая схема как слой",
+    "kk": "Параметрленген кванттық сұлба қабат ретінде",
+    "en": "A parameterised quantum circuit as a layer"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В занятии 5 мы видели, что [[термин:rotation-gate|поворотные вентили]] RX, RY, RZ имеют угол-параметр. Схема из таких вентилей и [[термин:cnot|CNOT]] между ними называется [[термин:parametrized-circuit|параметризованной (или вариационной) квантовой схемой]]. Её углы играют роль весов нейросети."
+     },
+     {
+      "type": "paragraph",
+      "text": "Квантовая нейросеть (QNN) устроена из трёх частей:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Кодирование данных. Входные числа превращаются в углы поворотов.\nОбучаемые слои. Повороты с весами-углами и CNOT, которые запутывают [[термин:qubit|кубиты]].\n[[термин:measurement|Измерение]]. Ожидаемое значение наблюдаемой — например, среднее значение Z на первом кубите, число от −1 до +1. Это и есть выход сети."
+     },
+     {
+      "type": "circuit",
+      "circuit": "qnn-layer"
+     },
+     {
+      "type": "paragraph",
+      "text": "На схеме x0, x1 — входные данные, w0…w3 — обучаемые веса."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "5-сабақта RX, RY, RZ [[термин:rotation-gate|бұрылыс вентильдерінде]] бұрыш-параметр бар екенін көрдік. Осындай вентильдерден және олардың арасындағы [[термин:cnot|CNOT]]-тан тұратын сұлба [[термин:parametrized-circuit|параметрленген (немесе вариациялық) кванттық сұлба]] деп аталады. Оның бұрыштары нейрондық желінің салмақтары рөлін атқарады."
+     },
+     {
+      "type": "paragraph",
+      "text": "Кванттық нейрондық желі (QNN) үш бөліктен тұрады:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Деректерді кодтау. Кіріс сандары бұрылыс бұрыштарына айналады.\nОқытылатын қабаттар. Салмақ-бұрыштары бар бұрылыстар және [[термин:qubit|кубиттерді]] шатастыратын CNOT.\n[[термин:measurement|Өлшеу]]. Бақыланатын шаманың күтілетін мәні — мысалы, бірінші кубиттегі Z-тің −1-ден +1-ге дейінгі орташа мәні. Бұл — желінің шығысы."
+     },
+     {
+      "type": "circuit",
+      "circuit": "qnn-layer"
+     },
+     {
+      "type": "paragraph",
+      "text": "Сұлбада x0, x1 — кіріс деректері, w0…w3 — оқытылатын салмақтар."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In Lesson 5 we saw that the [[термин:rotation-gate|rotation gates]] RX, RY and RZ have an angle parameter. A circuit made of such gates with [[термин:cnot|CNOT]]s between them is called a [[термин:parametrized-circuit|parameterised (or variational) quantum circuit]]. Its angles play the role of the network's weights."
+     },
+     {
+      "type": "paragraph",
+      "text": "A quantum neural network (QNN) has three parts:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Data encoding. The input numbers are turned into rotation angles.\nTrainable layers. Rotations with weight angles, and CNOTs that entangle the [[термин:qubit|qubits]].\n[[термин:measurement|Measurement]]. The expectation value of an observable — for example, the average value of Z on the first qubit, a number from −1 to +1. This is the network's output."
+     },
+     {
+      "type": "circuit",
+      "circuit": "qnn-layer"
+     },
+     {
+      "type": "paragraph",
+      "text": "In the diagram, x0 and x1 are the input data and w0…w3 are the trainable weights."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что играет роль весов в квантовой нейросети?",
+    "kk": "Кванттық нейрондық желіде салмақтар рөлін не атқарады?",
+    "en": "What plays the role of weights in a quantum neural network?"
+   },
+   "explanation": {
+    "ru": "Подумайте, какие числа в схеме меняются в процессе обучения.",
+    "kk": "Оқыту барысында схемадағы қай сандар өзгеретінін ойлаңыз.",
+    "en": "Think about which numbers in the circuit change during training."
+   },
+   "options": [
+    {
+     "ru": "Число кубитов",
+     "kk": "Кубиттер саны",
+     "en": "The number of qubits"
+    },
+    {
+     "ru": "Углы поворотных вентилей",
+     "kk": "Бұрылыс вентильдерінің бұрыштары",
+     "en": "The angles of the rotation gates"
+    },
+    {
+     "ru": "Результаты измерений",
+     "kk": "Өлшеу нәтижелері",
+     "en": "The measurement results"
+    },
+    {
+     "ru": "Число shots",
+     "kk": "Shots саны",
+     "en": "The number of shots"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Кодирование данных: angle encoding",
+    "kk": "Деректерді кодтау: angle encoding",
+    "en": "Data encoding: angle encoding"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Самый простой способ — [[термин:angle-encoding|угловое кодирование]] (angle encoding): каждое входное число x становится углом `RY(x)` на своём кубите. Поэтому данные заранее масштабируют в диапазон, например, от 0 до π. Два признака — два кубита."
+     },
+     {
+      "type": "paragraph",
+      "text": "Простое кодирование ограничивает, какие функции схема может выразить. Распространённый приём — повторная загрузка данных (data re-uploading): кодирование повторяется перед каждым обучаемым слоем. Так схема становится выразительнее без добавления кубитов."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Ең қарапайым тәсіл — [[термин:angle-encoding|бұрыштық кодтау]] (angle encoding): әр кіріс x саны өз кубитіндегі `RY(x)` бұрышына айналады. Сондықтан деректерді алдын ала, мысалы, 0-ден π-ге дейінгі ауқымға масштабтайды. Екі белгі — екі кубит."
+     },
+     {
+      "type": "paragraph",
+      "text": "Қарапайым кодтау сұлба қандай функцияларды өрнектей алатынын шектейді. Кең таралған тәсіл — деректерді қайта жүктеу (data re-uploading): кодтау әр оқытылатын қабаттың алдында қайталанады. Осылайша кубит қоспай-ақ сұлба мәнерлірек болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The simplest method is [[термин:angle-encoding|angle encoding]]: each input number x becomes an angle `RY(x)` on its own qubit. That is why the data is first scaled to a range such as 0 to π. Two features — two qubits."
+     },
+     {
+      "type": "paragraph",
+      "text": "Simple encoding limits which functions the circuit can express. A common technique is data re-uploading: the encoding is repeated before each trainable layer. This makes the circuit more expressive without adding qubits."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое angle encoding?",
+    "kk": "Angle encoding деген не?",
+    "en": "What is angle encoding?"
+   },
+   "explanation": {
+    "ru": "Само название подсказывает, во что кодируют данные: вспомните вентили RX, RY, RZ.",
+    "kk": "Атауының өзі деректер неге кодталатынын меңзейді: RX, RY, RZ вентильдерін еске түсіріңіз.",
+    "en": "The name hints at what the data is encoded into: recall the RX, RY and RZ gates."
+   },
+   "options": [
+    {
+     "ru": "Шифрование данных",
+     "kk": "Деректерді шифрлау",
+     "en": "Encrypting data"
+    },
+    {
+     "ru": "Запись входных чисел в углы поворотов кубитов",
+     "kk": "Кіріс сандарын кубиттердің бұрылыс бұрыштарына жазу",
+     "en": "Writing input numbers into qubit rotation angles"
+    },
+    {
+     "ru": "Измерение угла на сфере Блоха",
+     "kk": "Блох сферасындағы бұрышты өлшеу",
+     "en": "Measuring an angle on the Bloch sphere"
+    },
+    {
+     "ru": "Выбор числа слоёв",
+     "kk": "Қабаттар санын таңдау",
+     "en": "Choosing the number of layers"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Зачем нужна повторная загрузка данных?",
+    "kk": "Деректерді қайта жүктеу не үшін қажет?",
+    "en": "Why is data re-uploading used?"
+   },
+   "explanation": {
+    "ru": "Подумайте, как усложнить зависимость выхода от входа, не добавляя кубитов.",
+    "kk": "Кубит қоспай, шығыстың кіріске тәуелділігін қалай күрделендіруге болатынын ойлаңыз.",
+    "en": "Think how to make the output depend on the input in a richer way without adding qubits."
+   },
+   "options": [
+    {
+     "ru": "Чтобы ускорить измерение",
+     "kk": "Өлшеуді жылдамдату үшін",
+     "en": "To speed up measurement"
+    },
+    {
+     "ru": "Чтобы схема могла выразить более сложные функции без новых кубитов",
+     "kk": "Сұлба жаңа кубиттерсіз күрделірек функцияларды өрнектей алуы үшін",
+     "en": "So the circuit can express more complex functions without new qubits"
+    },
+    {
+     "ru": "Чтобы уменьшить шум",
+     "kk": "Шуды азайту үшін",
+     "en": "To reduce noise"
+    },
+    {
+     "ru": "Чтобы сократить число весов",
+     "kk": "Салмақтар санын қысқарту үшін",
+     "en": "To reduce the number of weights"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Гибридный цикл",
+    "kk": "Гибридтік цикл",
+    "en": "The hybrid loop"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Обучение QNN — [[термин:hybrid-algorithm|гибридное]]: квантовая и классическая части работают по очереди."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Квантовый компьютер (или симулятор) выполняет схему с текущими весами и возвращает ожидаемое значение.\nКлассический компьютер считает потери и градиент и обновляет веса.\nПовтор."
+     },
+     {
+      "type": "paragraph",
+      "text": "Градиент квантовой схемы можно получить, запустив ту же схему со сдвинутыми углами (правило сдвига параметров, parameter-shift rule), — это работает и на реальном устройстве. PennyLane делает это автоматически, как обычные библиотеки машинного обучения."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Квантовая схема — как музыкальный инструмент с ручками настройки, а классический оптимизатор — настройщик. Настройщик слушает, как звучит инструмент (потери), поворачивает ручки (веса) и снова слушает — пока звучание не станет правильным."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "QNN оқыту [[термин:hybrid-algorithm|гибридтік]]: кванттық және классикалық бөліктер кезекпен жұмыс істейді."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Кванттық компьютер (немесе симулятор) сұлбаны ағымдағы салмақтармен орындап, күтілетін мәнді қайтарады.\nКлассикалық компьютер шығын мен градиентті есептеп, салмақтарды жаңартады.\nҚайталау."
+     },
+     {
+      "type": "paragraph",
+      "text": "Кванттық сұлбаның градиентін сол сұлбаны жылжытылған бұрыштармен іске қосу арқылы алуға болады (параметрді жылжыту ережесі, parameter-shift rule), — бұл нақты құрылғыда да жұмыс істейді. PennyLane мұны кәдімгі машиналық оқыту кітапханалары сияқты автоматты түрде жасайды."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Кванттық сұлба — баптау құлақтары бар музыкалық аспап сияқты, ал классикалық оңтайландырғыш — баптаушы. Баптаушы аспаптың қалай естілетінін (шығын) тыңдап, құлақтарды (салмақтарды) бұрады және қайта тыңдайды — дыбыс дұрыс болғанша."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "QNN training is [[термин:hybrid-algorithm|hybrid]]: the quantum and classical parts take turns."
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "The quantum computer (or a simulator) runs the circuit with the current weights and returns the expectation value.\nThe classical computer computes the loss and the gradient and updates the weights.\nRepeat."
+     },
+     {
+      "type": "paragraph",
+      "text": "The gradient of a quantum circuit can be obtained by running the same circuit with shifted angles (the parameter-shift rule) — this works on real hardware too. PennyLane does this automatically, just like ordinary machine learning libraries."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "The quantum circuit is like a musical instrument with tuning pegs, and the classical optimiser is the tuner. The tuner listens to how the instrument sounds (the loss), turns the pegs (the weights) and listens again — until the sound is right."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Как устроен гибридный цикл обучения?",
+    "kk": "Оқытудың гибридтік циклі қалай құрылған?",
+    "en": "How does the hybrid training loop work?"
+   },
+   "explanation": {
+    "ru": "Вспомните, какую часть цикла выполняет квантовый процессор, а какую — обычный компьютер.",
+    "kk": "Циклдің қай бөлігін кванттық процессор, ал қайсысын кәдімгі компьютер орындайтынын еске түсіріңіз.",
+    "en": "Recall which part of the loop the quantum processor does and which the ordinary computer does."
+   },
+   "options": [
+    {
+     "ru": "Квантовая схема вычисляет выход, классический оптимизатор обновляет параметры",
+     "kk": "Кванттық сұлба шығысты есептейді, классикалық оңтайландырғыш параметрлерді жаңартады",
+     "en": "The quantum circuit computes the output, and a classical optimiser updates the parameters"
+    },
+    {
+     "ru": "Квантовый компьютер делает всё сам",
+     "kk": "Кванттық компьютер бәрін өзі істейді",
+     "en": "The quantum computer does everything by itself"
+    },
+    {
+     "ru": "Классический компьютер моделирует квантовый, а потом квантовый проверяет",
+     "kk": "Классикалық компьютер кванттықты модельдейді, содан кейін кванттық тексереді",
+     "en": "A classical computer simulates the quantum one, and then the quantum one checks it"
+    },
+    {
+     "ru": "Обучение идёт без функции потерь",
+     "kk": "Оқыту шығын функциясыз жүреді",
+     "en": "Training happens without a loss function"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Пример: классификация «двух лун»",
+    "kk": "Мысал: «екі айды» жіктеу",
+    "en": "Example: classifying \"two moons\""
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Набор «две луны» — точки двух классов, расположенные в виде двух вложенных полумесяцев. Прямой линией их не разделить, поэтому задача хороша для проверки нелинейного классификатора."
+     },
+     {
+      "type": "paragraph",
+      "text": "План: 2 признака → 2 кубита, 3 слоя с повторной загрузкой данных, выход — ⟨Z⟩ на кубите 0; класс определяется знаком выхода. Потери — средний квадрат ошибки, оптимизатор — Adam."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nfrom sklearn.datasets import make_moons\nfrom sklearn.model_selection import train_test_split\n# Данные: признаки → углы от 0 до π, метки → −1 и +1\nX, y = make_moons(n_samples=200, noise=0.1, random_state=0)\nX = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0)) * np.pi\ny = 2 * y - 1\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\nn_qubits, n_layers = 2, 3\ndev = qml.device(\"default.qubit\", wires=n_qubits)\n@qml.qnode(dev)\ndef qnn(weights, x):\n    for layer in range(n_layers):\n        qml.AngleEmbedding(x, wires=range(n_qubits), rotation=\"Y\")       # кодирование\n        qml.StronglyEntanglingLayers(weights[layer:layer + 1], wires=range(n_qubits))\n    return qml.expval(qml.PauliZ(0))\ndef predict(weights, bias, X):\n    return pnp.array([qnn(weights, x) for x in X]) + bias\ndef loss(weights, bias, X, y):\n    return pnp.mean((predict(weights, bias, X) - y) ** 2)\ndef accuracy(weights, bias, X, y):\n    return np.mean(np.sign(predict(weights, bias, X)) == y)\nshape = qml.StronglyEntanglingLayers.shape(n_layers=n_layers, n_wires=n_qubits)\nweights = pnp.array(np.random.default_rng(0).normal(0, 0.5, shape), requires_grad=True)\nbias = pnp.array(0.0, requires_grad=True)\nopt = qml.AdamOptimizer(stepsize=0.1)\nfor step in range(1, 41):\n    (weights, bias), cost = opt.step_and_cost(lambda w, b: loss(w, b, X_train, y_train), weights, bias)\n    if step % 10 == 0:\n        print(f\"шаг {step}: потери {cost:.3f}, точность на тесте {accuracy(weights, bias, X_test, y_test):.0%}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "Обучение на симуляторе занимает 1–3 минуты. За 40 шагов потери падают примерно с 0,5 до 0,33, а точность на тестовых точках, которых сеть не видела при обучении, достигает около 90%."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "«Екі ай» жиыны — бір-біріне кірігіп тұрған екі орақ ай түрінде орналасқан екі кластың нүктелері. Оларды түзу сызықпен бөлу мүмкін емес, сондықтан есеп сызықтық емес жіктеуішті тексеруге жақсы."
+     },
+     {
+      "type": "paragraph",
+      "text": "Жоспар: 2 белгі → 2 кубит, деректерді қайта жүктейтін 3 қабат, шығыс — 0-кубиттегі ⟨Z⟩; класс шығыстың таңбасымен анықталады. Шығын — қатенің орташа квадраты, оңтайландырғыш — Adam."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nfrom sklearn.datasets import make_moons\nfrom sklearn.model_selection import train_test_split\n# Деректер: белгілер → 0-ден π-ге дейінгі бұрыштар, белгілер → −1 және +1\nX, y = make_moons(n_samples=200, noise=0.1, random_state=0)\nX = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0)) * np.pi\ny = 2 * y - 1\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\nn_qubits, n_layers = 2, 3\ndev = qml.device(\"default.qubit\", wires=n_qubits)\n@qml.qnode(dev)\ndef qnn(weights, x):\n    for layer in range(n_layers):\n        qml.AngleEmbedding(x, wires=range(n_qubits), rotation=\"Y\")       # кодтау\n        qml.StronglyEntanglingLayers(weights[layer:layer + 1], wires=range(n_qubits))\n    return qml.expval(qml.PauliZ(0))\ndef predict(weights, bias, X):\n    return pnp.array([qnn(weights, x) for x in X]) + bias\ndef loss(weights, bias, X, y):\n    return pnp.mean((predict(weights, bias, X) - y) ** 2)\ndef accuracy(weights, bias, X, y):\n    return np.mean(np.sign(predict(weights, bias, X)) == y)\nshape = qml.StronglyEntanglingLayers.shape(n_layers=n_layers, n_wires=n_qubits)\nweights = pnp.array(np.random.default_rng(0).normal(0, 0.5, shape), requires_grad=True)\nbias = pnp.array(0.0, requires_grad=True)\nopt = qml.AdamOptimizer(stepsize=0.1)\nfor step in range(1, 41):\n    (weights, bias), cost = opt.step_and_cost(lambda w, b: loss(w, b, X_train, y_train), weights, bias)\n    if step % 10 == 0:\n        print(f\"{step}-қадам: шығын {cost:.3f}, тесттегі дәлдік {accuracy(weights, bias, X_test, y_test):.0%}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "Симуляторда оқыту 1–3 минут алады. 40 қадамда шығын шамамен 0,5-тен 0,33-ке дейін төмендейді, ал желі оқыту кезінде көрмеген тест нүктелеріндегі дәлдік шамамен 90%-ға жетеді."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The \"two moons\" dataset consists of points of two classes arranged as two interlocking crescents. A straight line cannot separate them, which makes the task a good test for a non-linear classifier."
+     },
+     {
+      "type": "paragraph",
+      "text": "The plan: 2 features → 2 qubits, 3 layers with data re-uploading, output ⟨Z⟩ on qubit 0; the class is given by the sign of the output. The loss is the mean squared error and the optimiser is Adam."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nfrom sklearn.datasets import make_moons\nfrom sklearn.model_selection import train_test_split\n# Data: features → angles from 0 to π, labels → −1 and +1\nX, y = make_moons(n_samples=200, noise=0.1, random_state=0)\nX = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0)) * np.pi\ny = 2 * y - 1\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)\nn_qubits, n_layers = 2, 3\ndev = qml.device(\"default.qubit\", wires=n_qubits)\n@qml.qnode(dev)\ndef qnn(weights, x):\n    for layer in range(n_layers):\n        qml.AngleEmbedding(x, wires=range(n_qubits), rotation=\"Y\")       # encoding\n        qml.StronglyEntanglingLayers(weights[layer:layer + 1], wires=range(n_qubits))\n    return qml.expval(qml.PauliZ(0))\ndef predict(weights, bias, X):\n    return pnp.array([qnn(weights, x) for x in X]) + bias\ndef loss(weights, bias, X, y):\n    return pnp.mean((predict(weights, bias, X) - y) ** 2)\ndef accuracy(weights, bias, X, y):\n    return np.mean(np.sign(predict(weights, bias, X)) == y)\nshape = qml.StronglyEntanglingLayers.shape(n_layers=n_layers, n_wires=n_qubits)\nweights = pnp.array(np.random.default_rng(0).normal(0, 0.5, shape), requires_grad=True)\nbias = pnp.array(0.0, requires_grad=True)\nopt = qml.AdamOptimizer(stepsize=0.1)\nfor step in range(1, 41):\n    (weights, bias), cost = opt.step_and_cost(lambda w, b: loss(w, b, X_train, y_train), weights, bias)\n    if step % 10 == 0:\n        print(f\"step {step}: loss {cost:.3f}, test accuracy {accuracy(weights, bias, X_test, y_test):.0%}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "Training on the simulator takes 1–3 minutes. Over 40 steps the loss falls from about 0.5 to 0.33, and accuracy on test points the network never saw during training reaches about 90%."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Тот же слой в Qiskit",
+    "kk": "Qiskit-тегі сол қабат",
+    "en": "The same layer in Qiskit"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В Qiskit параметризованная схема строится с объектами `Parameter`, а ожидаемое значение считает примитив `Estimator`. Полный цикл обучения в экосистеме Qiskit удобно делать через библиотеку Qiskit Machine Learning (классы `EstimatorQNN` и `NeuralNetworkClassifier`); ниже показан сам «квантовый слой»."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit import Parameter\nfrom qiskit.primitives import StatevectorEstimator\nfrom qiskit.quantum_info import SparsePauliOp\nx = [Parameter(\"x0\"), Parameter(\"x1\")]\nw = [Parameter(f\"w{i}\") for i in range(4)]\nqc = QuantumCircuit(2)\nqc.ry(x[0], 0); qc.ry(x[1], 1)        # кодирование данных\nqc.ry(w[0], 0); qc.ry(w[1], 1)        # обучаемый слой\nqc.cx(0, 1)\nqc.ry(w[2], 0); qc.ry(w[3], 1)\nqc.cx(0, 1)\nobservable = SparsePauliOp(\"IZ\")      # Z на кубите 0 (в Qiskit он справа)\nvalues = {\"x0\": 0.4, \"x1\": 2.1, \"w0\": 0.1, \"w1\": -0.3, \"w2\": 0.8, \"w3\": 0.5}\nparams = [values[p.name] for p in qc.parameters]\nresult = StatevectorEstimator().run([(qc, observable, params)]).result()\nprint(\"выход квантового слоя ⟨Z⟩ =\", round(float(result[0].data.evs), 3))"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Qiskit-те параметрленген сұлба `Parameter` объектілерімен құрылады, ал күтілетін мәнді `Estimator` примитиві есептейді. Qiskit экожүйесінде толық оқыту циклін Qiskit Machine Learning кітапханасы (`EstimatorQNN` және `NeuralNetworkClassifier` кластары) арқылы жасау ыңғайлы; төменде «кванттық қабаттың» өзі көрсетілген."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit import Parameter\nfrom qiskit.primitives import StatevectorEstimator\nfrom qiskit.quantum_info import SparsePauliOp\nx = [Parameter(\"x0\"), Parameter(\"x1\")]\nw = [Parameter(f\"w{i}\") for i in range(4)]\nqc = QuantumCircuit(2)\nqc.ry(x[0], 0); qc.ry(x[1], 1)        # деректерді кодтау\nqc.ry(w[0], 0); qc.ry(w[1], 1)        # оқытылатын қабат\nqc.cx(0, 1)\nqc.ry(w[2], 0); qc.ry(w[3], 1)\nqc.cx(0, 1)\nobservable = SparsePauliOp(\"IZ\")      # 0-кубиттегі Z (Qiskit-те ол оң жақта)\nvalues = {\"x0\": 0.4, \"x1\": 2.1, \"w0\": 0.1, \"w1\": -0.3, \"w2\": 0.8, \"w3\": 0.5}\nparams = [values[p.name] for p in qc.parameters]\nresult = StatevectorEstimator().run([(qc, observable, params)]).result()\nprint(\"кванттық қабаттың шығысы ⟨Z⟩ =\", round(float(result[0].data.evs), 3))"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In Qiskit a parameterised circuit is built with `Parameter` objects, and the expectation value is computed by the `Estimator` primitive. A full training loop in the Qiskit ecosystem is conveniently done with the Qiskit Machine Learning library (the `EstimatorQNN` and `NeuralNetworkClassifier` classes); below we show the \"quantum layer\" itself."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit import Parameter\nfrom qiskit.primitives import StatevectorEstimator\nfrom qiskit.quantum_info import SparsePauliOp\nx = [Parameter(\"x0\"), Parameter(\"x1\")]\nw = [Parameter(f\"w{i}\") for i in range(4)]\nqc = QuantumCircuit(2)\nqc.ry(x[0], 0); qc.ry(x[1], 1)        # data encoding\nqc.ry(w[0], 0); qc.ry(w[1], 1)        # trainable layer\nqc.cx(0, 1)\nqc.ry(w[2], 0); qc.ry(w[3], 1)\nqc.cx(0, 1)\nobservable = SparsePauliOp(\"IZ\")      # Z on qubit 0 (on the right in Qiskit)\nvalues = {\"x0\": 0.4, \"x1\": 2.1, \"w0\": 0.1, \"w1\": -0.3, \"w2\": 0.8, \"w3\": 0.5}\nparams = [values[p.name] for p in qc.parameters]\nresult = StatevectorEstimator().run([(qc, observable, params)]).result()\nprint(\"quantum layer output ⟨Z⟩ =\", round(float(result[0].data.evs), 3))"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Ограничения",
+    "kk": "Шектеулер",
+    "en": "Limitations"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:noise|Шум]]. На реальном устройстве каждый запуск даёт оценку с ошибкой, а длинные схемы накапливают шум. Поэтому сегодня используют неглубокие схемы на небольшом числе кубитов.\nБесплодные плато (barren plateaus). Для больших случайно инициализированных схем градиент почти везде близок к нулю: ландшафт потерь похож на огромную плоскую равнину, и оптимизатору непонятно, куда двигаться. Помогают неглубокие схемы, локальные функции потерь, продуманная начальная инициализация.\nЗагрузка данных. Кодирование большого набора данных в кубиты само по себе дорого и может съесть весь выигрыш.\nНет доказанного преимущества. На классических данных вроде «двух лун» обычная нейросеть работает не хуже и гораздо быстрее. Квантовое МО исследуют прежде всего для данных, которые сами имеют квантовую природу (например, результаты квантовых экспериментов и моделирования молекул)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Наш пример — учебный: он показывает, как устроен гибридный цикл, а не доказывает превосходство квантовых нейросетей. Это честная картина состояния области на сегодня."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Уменьшите число слоёв до 1 и запустите обучение. Как изменилась точность? Попробуйте убрать повторную загрузку данных (кодирование только перед первым слоем)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Нейросеть обучают так: считают потери, градиент и сдвигают веса; этим занимается оптимизатор.\nВ квантовой нейросети веса — углы поворотных вентилей параметризованной схемы.\nДанные кодируют в углы (angle encoding); повторная загрузка данных повышает выразительность.\nОбучение гибридное: схема даёт выход, классический оптимизатор обновляет углы.\nОграничения: шум, бесплодные плато, дорогая загрузка данных; практическое преимущество пока не доказано."
+     }
+    ],
+    "kk": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:noise|Шу]]. Нақты құрылғыда әр іске қосу қателігі бар бағалау береді, ал ұзын сұлбалар шуды жинақтайды. Сондықтан бүгін аз кубиттегі терең емес сұлбалар қолданылады.\nҚұнарсыз үстірттер (barren plateaus). Кездейсоқ инициализацияланған үлкен сұлбалар үшін градиент барлық жерде дерлік нөлге жақын: шығын ландшафты ұшы-қиыры жоқ жазық далаға ұқсайды, және оңтайландырғышқа қайда жылжу керегі түсініксіз. Терең емес сұлбалар, жергілікті шығын функциялары, ойластырылған бастапқы инициализация көмектеседі.\nДеректерді жүктеу. Үлкен деректер жиынын кубиттерге кодтаудың өзі қымбат және бүкіл ұтысты жоққа шығаруы мүмкін.\nДәлелденген артықшылық жоқ. «Екі ай» сияқты классикалық деректерде кәдімгі нейрондық желі кем жұмыс істемейді және әлдеқайда жылдам. Кванттық ML бірінші кезекте табиғаты кванттық деректер үшін зерттеледі (мысалы, кванттық эксперименттер мен молекулаларды модельдеу нәтижелері)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Біздің мысал — оқу мысалы: ол кванттық нейрондық желілердің басымдығын дәлелдемейді, гибридтік циклдің қалай құрылғанын көрсетеді. Бұл саланың бүгінгі жай-күйінің шынайы бейнесі."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Қабаттар санын 1-ге дейін азайтып, оқытуды іске қосыңыз. Дәлдік қалай өзгерді? Деректерді қайта жүктеуді алып тастап көріңіз (кодтау тек бірінші қабаттың алдында)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Нейрондық желіні былай оқытады: шығын мен градиентті есептеп, салмақтарды жылжытады; мұнымен оңтайландырғыш айналысады.\nКванттық нейрондық желіде салмақтар — параметрленген сұлбадағы бұрылыс вентильдерінің бұрыштары.\nДеректер бұрыштарға кодталады (angle encoding); деректерді қайта жүктеу мәнерлілікті арттырады.\nОқыту гибридтік: сұлба шығыс береді, классикалық оңтайландырғыш бұрыштарды жаңартады.\nШектеулер: шу, құнарсыз үстірттер, деректерді жүктеудің қымбаттығы; практикалық артықшылық әлі дәлелденбеген."
+     }
+    ],
+    "en": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:noise|Noise]]. On a real device each run gives an estimate with an error, and long circuits accumulate noise. That is why today shallow circuits on a small number of qubits are used.\nBarren plateaus. For large, randomly initialised circuits the gradient is close to zero almost everywhere: the loss landscape looks like a huge flat plain, and the optimiser cannot tell which way to go. Shallow circuits, local loss functions and careful initialisation help.\nData loading. Encoding a large dataset into qubits is expensive in itself and can eat up the entire advantage.\nNo proven advantage. On classical data such as \"two moons\", an ordinary neural network works at least as well and much faster. Quantum ML is studied mainly for data that is quantum by nature (for example, results of quantum experiments and molecular simulations)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Our example is a teaching one: it shows how the hybrid loop works, not that quantum neural networks are superior. This is an honest picture of the field today."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Reduce the number of layers to 1 and run the training. How did the accuracy change? Try removing data re-uploading (encoding only before the first layer)."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "A neural network is trained by computing the loss and the gradient and moving the weights; the optimiser does this.\nIn a quantum neural network the weights are the angles of the rotation gates in a parameterised circuit.\nData is encoded into angles (angle encoding); data re-uploading increases expressiveness.\nTraining is hybrid: the circuit gives the output, a classical optimiser updates the angles.\nLimitations: noise, barren plateaus, expensive data loading; a practical advantage has not been proven yet."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое «бесплодное плато»?",
+    "kk": "«Құнарсыз үстірт» деген не?",
+    "en": "What is a \"barren plateau\"?"
+   },
+   "explanation": {
+    "ru": "Представьте ландшафт функции потерь для большой случайной схемы и что происходит с градиентом.",
+    "kk": "Үлкен кездейсоқ схеманың шығын функциясы ландшафтын және градиентпен не болатынын елестетіңіз.",
+    "en": "Picture the loss landscape of a large random circuit and what happens to the gradient."
+   },
+   "options": [
+    {
+     "ru": "Плохой набор данных",
+     "kk": "Нашар деректер жиыны",
+     "en": "A bad dataset"
+    },
+    {
+     "ru": "Область, где градиенты почти нулевые и оптимизатор не знает, куда двигаться",
+     "kk": "Градиенттер нөлге жуық болатын және оңтайландырғыш қайда жылжуды білмейтін аймақ",
+     "en": "A region where gradients are almost zero and the optimiser does not know where to go"
+    },
+    {
+     "ru": "Слишком маленькая схема",
+     "kk": "Тым кішкентай сұлба",
+     "en": "A circuit that is too small"
+    },
+    {
+     "ru": "Ошибка считывания",
+     "kk": "Оқу қатесі",
+     "en": "A readout error"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какое утверждение о квантовых нейросетях сегодня верно?",
+    "kk": "Бүгінгі кванттық нейрондық желілер туралы қай тұжырым дұрыс?",
+    "en": "Which statement about quantum neural networks today is true?"
+   },
+   "explanation": {
+    "ru": "Различайте доказанные преимущества и направления исследований.",
+    "kk": "Дәлелденген артықшылықтар мен зерттеу бағыттарын ажыратыңыз.",
+    "en": "Distinguish proven advantages from research directions."
+   },
+   "options": [
+    {
+     "ru": "Они уже лучше классических на любых данных",
+     "kk": "Олар кез келген деректе классикалық желілерден жақсы",
+     "en": "They are already better than classical ones on any data"
+    },
+    {
+     "ru": "Это активная область исследований; практическое преимущество пока не доказано",
+     "kk": "Бұл белсенді зерттеу саласы; практикалық артықшылық әлі дәлелденбеген",
+     "en": "It is an active research area; a practical advantage has not been proven yet"
+    },
+    {
+     "ru": "Они не работают на симуляторах",
+     "kk": "Олар симуляторларда жұмыс істемейді",
+     "en": "They do not work on simulators"
+    },
+    {
+     "ru": "Им не нужен классический компьютер",
+     "kk": "Оларға классикалық компьютер қажет емес",
+     "en": "They do not need a classical computer"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

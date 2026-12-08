@@ -1,0 +1,720 @@
+{
+ "discipline": "QC 101",
+ "number": 11,
+ "slug": "11-grover",
+ "module": 3,
+ "duration_min": 45,
+ "title": {
+  "ru": "Алгоритм Гровера",
+  "kk": "Гровер алгоритмі",
+  "en": "Grover's algorithm"
+ },
+ "terms": {
+  "grover-algorithm": {
+   "ru": {
+    "term": "Алгоритм Гровера",
+    "definition": "Квантовый алгоритм поиска среди N вариантов примерно за (π/4)·√N обращений к оракулу, дающий квадратичное ускорение."
+   },
+   "kk": {
+    "term": "Гровер алгоритмі",
+    "definition": "N нұсқа арасынан іздеуді оракулға шамамен (π/4)·√N жүгінумен орындайтын, квадраттық жеделдету беретін кванттық алгоритм."
+   },
+   "en": {
+    "term": "Grover's algorithm",
+    "definition": "A quantum search algorithm that finds a target among N options with about (π/4)·√N oracle queries, giving a quadratic speed-up."
+   }
+  },
+  "amplitude-amplification": {
+   "ru": {
+    "term": "Усиление амплитуды",
+    "definition": "Обобщение алгоритма Гровера: повторение оракула и отражения относительно среднего, которое увеличивает амплитуду нужных состояний."
+   },
+   "kk": {
+    "term": "Амплитуданы күшейту",
+    "definition": "Гровер алгоритмінің жалпылануы: оракул мен орташаға қатысты шағылуды қайталау арқылы қажетті күйлердің амплитудасын арттыру."
+   },
+   "en": {
+    "term": "Amplitude amplification",
+    "definition": "A generalisation of Grover's algorithm that repeats an oracle and a reflection about the mean to increase the amplitude of the desired states."
+   }
+  }
+ },
+ "circuits": {
+  "grover-2q": {
+   "title": "Гровер для 2 кубитов: искомое 11",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cz",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "x",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "x",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cz",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "x",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "x",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0,
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       5,
+       6
+      ],
+      [
+       7
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       10,
+       11
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять задачу поиска в неупорядоченных данных и квадратичное ускорение Гровера.\nОсвоить геометрическую интуицию: каждый шаг поворачивает состояние к ответу.\nПостроить оракул для заданного искомого значения и запустить поиск на 2 и 3 кубитах."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Реттелмеген деректерде іздеу есебін және Гровердің квадраттық жеделдетуін түсіну.\nГеометриялық түйсікті меңгеру: әр қадам күйді жауапқа қарай бұрады.\nБерілген ізделетін мән үшін оракул құрып, 2 және 3 кубитте іздеуді іске қосу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand the problem of searching unstructured data and Grover's quadratic speed-up.\nMaster the geometric intuition: each step rotates the state towards the answer.\nBuild an oracle for a given target value and run the search on 2 and 3 qubits."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Задача поиска",
+    "kk": "Іздеу есебі",
+    "en": "The search problem"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Есть N вариантов, и среди них один «правильный». Проверить вариант легко, но подсказок, где искать, нет. Пример — телефонная книга, в которой ищут имя по номеру: записи упорядочены по именам, а не по номерам, поэтому придётся просматривать подряд. Классически в среднем нужно N/2 проверок, в худшем случае — N."
+     },
+     {
+      "type": "paragraph",
+      "text": "В 1996 году Лов Гровер предложил квантовый алгоритм, которому хватает примерно (π/4)·√N обращений к проверяющей функции. Для миллиона вариантов это около 800 обращений вместо полумиллиона. Это квадратичное ускорение: не экспоненциальное, как у Шора, но доказуемо оптимальное для такой задачи."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "N нұсқа бар, олардың ішінде біреуі «дұрыс». Нұсқаны тексеру оңай, бірақ қай жерден іздеу керектігі туралы кеңес жоқ. Мысал — нөмірі бойынша есімді іздейтін телефон кітапшасы: жазбалар нөмірлер бойынша емес, есімдер бойынша реттелген, сондықтан бәрін қатарынан қарап шығуға тура келеді. Классикалық тәсілмен орта есеппен N/2, ең нашар жағдайда N тексеру қажет."
+     },
+     {
+      "type": "paragraph",
+      "text": "1996 жылы Лов Гровер тексеруші функцияға шамамен (π/4)·√N рет жүгіну жеткілікті болатын кванттық алгоритм ұсынды. Миллион нұсқа үшін бұл жарты миллионның орнына шамамен 800 жүгіну. Бұл — квадраттық жеделдету: Шордікі сияқты экспоненциалды емес, бірақ мұндай есеп үшін дәлелді түрде оңтайлы."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "There are N options, and one of them is \"correct\". Checking an option is easy, but there are no hints about where to look. An example is a phone book in which you look up a name by its number: the entries are sorted by name, not by number, so you have to go through them one by one. Classically this takes N/2 checks on average and N in the worst case."
+     },
+     {
+      "type": "paragraph",
+      "text": "In 1996 Lov Grover proposed a quantum algorithm that needs only about (π/4)·√N queries to the checking function. For a million options that is about 800 queries instead of half a million. This is a quadratic speed-up: not exponential like Shor's, but provably optimal for this problem."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько обращений к оракулу нужно алгоритму Гровера для N = 1 000 000?",
+    "kk": "N = 1 000 000 үшін Гровер алгоритміне оракулға неше рет жүгіну қажет?",
+    "en": "How many oracle queries does Grover's algorithm need for N = 1,000,000?"
+   },
+   "explanation": {
+    "ru": "Оцените число итераций по формуле с квадратным корнем из N.",
+    "kk": "Итерациялар санын N-нің квадрат түбірі бар формуламен бағалаңыз.",
+    "en": "Estimate the number of iterations with the formula involving the square root of N."
+   },
+   "options": [
+    {
+     "ru": "Около 1 000 000",
+     "kk": "Шамамен 1 000 000",
+     "en": "About 1,000,000"
+    },
+    {
+     "ru": "Около 500 000",
+     "kk": "Шамамен 500 000",
+     "en": "About 500,000"
+    },
+    {
+     "ru": "Около 800",
+     "kk": "Шамамен 800",
+     "en": "About 800"
+    },
+    {
+     "ru": "Ровно 1",
+     "kk": "Дәл 1",
+     "en": "Exactly 1"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Из чего состоит алгоритм",
+    "kk": "Алгоритм неден тұрады",
+    "en": "What the algorithm consists of"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**Равная суперпозиция.** H на всех n кубитах: все N = 2ⁿ вариантов с одинаковой [[термин:amplitude|амплитудой]] 1/√N.\n**Оракул.** Меняет знак амплитуды у искомого варианта и не трогает остальные. Вероятности пока не изменились — изменилась [[термин:phase|фаза]].\n**Диффузор (отражение относительно среднего).** Каждая амплитуда заменяется на «2 × среднее − амплитуда». У искомого варианта амплитуда отрицательная, поэтому после отражения она резко вырастает, а остальные немного уменьшаются.\nШаги 2–3 повторяют около (π/4)·√N раз и измеряют."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Представьте класс, где все стоят на одинаковой высоте ступеньки. Оракул ставит искомого ученика на ступеньку ниже пола. Диффузор «отражает» всех относительно средней высоты: кто был ниже среднего, оказывается выше на столько же. Искомый ученик, стоявший ниже всех, взлетает выше всех. С каждым повтором он поднимается ещё выше."
+     }
+    ],
+    "kk": [
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**Тең суперпозиция.** Барлық n кубитке H: N = 2ⁿ нұсқаның бәрі бірдей 1/√N [[термин:amplitude|амплитудамен]].\n**Оракул.** Ізделетін нұсқаның амплитудасының таңбасын өзгертеді, қалғандарына тиіспейді. Ықтималдықтар әзірге өзгерген жоқ — [[термин:phase|фаза]] өзгерді.\n**Диффузор (орташаға қатысты шағылу).** Әр амплитуда «2 × орташа − амплитуда» мәнімен ауыстырылады. Ізделетін нұсқаның амплитудасы теріс, сондықтан шағылудан кейін ол күрт өседі, ал қалғандары сәл азаяды.\n2–3 қадамдар шамамен (π/4)·√N рет қайталанып, өлшенеді."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Барлығы бірдей биіктіктегі баспалдақта тұрған сыныпты елестетіңіз. Оракул ізделетін оқушыны еденнен бір баспалдақ төмен қояды. Диффузор барлығын орташа биіктікке қатысты «шағылыстырады»: орташадан төмен тұрғандар сонша жоғары көтеріледі. Бәрінен төмен тұрған ізделетін оқушы бәрінен жоғары ұшып шығады. Әр қайталау сайын ол одан да жоғары көтеріледі."
+     }
+    ],
+    "en": [
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**Equal superposition.** H on all n qubits: all N = 2ⁿ options with the same [[термин:amplitude|amplitude]] 1/√N.\n**Oracle.** Flips the sign of the amplitude of the target option and leaves the rest alone. The probabilities have not changed yet — the [[термин:phase|phase]] has.\n**Diffuser (reflection about the mean).** Each amplitude is replaced by \"2 × mean − amplitude\". The target's amplitude is negative, so after the reflection it grows sharply, while the others shrink slightly.\nSteps 2–3 are repeated about (π/4)·√N times, and then we measure."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Imagine a class in which everyone stands at the same height on a step. The oracle puts the target pupil one step below the floor. The diffuser \"reflects\" everyone about the average height: whoever was below average ends up the same distance above it. The target pupil, who was lowest of all, shoots up above everyone. With each repetition they rise even higher."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает оракул в алгоритме Гровера?",
+    "kk": "Гровер алгоритміндегі оракул не істейді?",
+    "en": "What does the oracle do in Grover's algorithm?"
+   },
+   "explanation": {
+    "ru": "Различайте, кто меняет фазу, а кто — вероятности.",
+    "kk": "Фазаны кім, ал ықтималдықтарды кім өзгертетінін ажыратыңыз.",
+    "en": "Distinguish which part changes the phase and which changes the probabilities."
+   },
+   "options": [
+    {
+     "ru": "Измеряет искомый вариант",
+     "kk": "Ізделетін нұсқаны өлшейді",
+     "en": "Measures the target option"
+    },
+    {
+     "ru": "Меняет знак амплитуды искомого варианта",
+     "kk": "Ізделетін нұсқаның амплитудасының таңбасын өзгертеді",
+     "en": "Flips the sign of the target option's amplitude"
+    },
+    {
+     "ru": "Увеличивает вероятность всех вариантов",
+     "kk": "Барлық нұсқаның ықтималдығын арттырады",
+     "en": "Increases the probability of all options"
+    },
+    {
+     "ru": "Удаляет неправильные варианты",
+     "kk": "Дұрыс емес нұсқаларды жояды",
+     "en": "Removes the wrong options"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает диффузор?",
+    "kk": "Диффузор не істейді?",
+    "en": "What does the diffuser do?"
+   },
+   "explanation": {
+    "ru": "Вспомните геометрический смысл второго шага итерации и формулу для новой амплитуды.",
+    "kk": "Итерацияның екінші қадамының геометриялық мағынасы мен жаңа амплитуда формуласын еске түсіріңіз.",
+    "en": "Recall the geometry of the second step of an iteration and the formula for the new amplitude."
+   },
+   "options": [
+    {
+     "ru": "Отражает амплитуды относительно среднего значения",
+     "kk": "Амплитудаларды орташа мәнге қатысты шағылыстырады",
+     "en": "Reflects the amplitudes about their mean"
+    },
+    {
+     "ru": "Создаёт суперпозицию",
+     "kk": "Суперпозиция жасайды",
+     "en": "Creates a superposition"
+    },
+    {
+     "ru": "Меняет знак всех амплитуд",
+     "kk": "Барлық амплитуданың таңбасын өзгертеді",
+     "en": "Flips the sign of all amplitudes"
+    },
+    {
+     "ru": "Измеряет кубиты",
+     "kk": "Кубиттерді өлшейді",
+     "en": "Measures the qubits"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Геометрическая интуиция: поворот к ответу",
+    "kk": "Геометриялық түйсік: жауапқа қарай бұрылу",
+    "en": "Geometric intuition: rotating towards the answer"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Состояние можно изобразить стрелкой на плоскости с двумя осями: «искомый ответ» и «все остальные». Начальная равная [[термин:superposition|суперпозиция]] почти лежит на оси «остальные» — угол θ к ней мал: sin θ = 1/√N. Оракул отражает стрелку относительно оси «остальные», диффузор — относительно начального направления. Два отражения дают поворот на угол 2θ в сторону ответа."
+     },
+     {
+      "type": "paragraph",
+      "text": "После k итераций угол стрелки равен (2k + 1)·θ. Нужно повернуть её почти на 90° — отсюда k ≈ (π/4)·√N."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "N = 4 (2 кубита): sin θ = 1/2, θ = 30°. После одной итерации угол 90° — ответ с вероятностью 100%.\nN = 8 (3 кубита): θ ≈ 20,7°. После двух итераций угол ≈ 103,5°, вероятность успеха ≈ 94,5%."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Больше итераций — не значит лучше. Если «перекрутить», стрелка пройдёт мимо ответа, и вероятность начнёт падать. Число итераций нужно рассчитывать заранее."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Күйді екі осі бар жазықтықтағы бағыттаушы ретінде бейнелеуге болады: «ізделетін жауап» және «қалғандарының бәрі». Бастапқы тең [[термин:superposition|суперпозиция]] «қалғандары» осінде дерлік жатыр — оған дейінгі θ бұрышы кішкентай: sin θ = 1/√N. Оракул бағыттаушыны «қалғандары» осіне қатысты шағылыстырады, диффузор — бастапқы бағытқа қатысты. Екі шағылу жауапқа қарай 2θ бұрышына бұрылуды береді."
+     },
+     {
+      "type": "paragraph",
+      "text": "k итерациядан кейін бағыттаушының бұрышы (2k + 1)·θ-ға тең. Оны 90°-қа жуық бұру керек — осыдан k ≈ (π/4)·√N."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "N = 4 (2 кубит): sin θ = 1/2, θ = 30°. Бір итерациядан кейін бұрыш 90° — жауап 100% ықтималдықпен.\nN = 8 (3 кубит): θ ≈ 20,7°. Екі итерациядан кейін бұрыш ≈ 103,5°, сәттілік ықтималдығы ≈ 94,5%."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Итерация көп болған сайын жақсы емес. Егер «асыра бұрсаңыз», бағыттаушы жауаптан өтіп кетеді, және ықтималдық төмендей бастайды. Итерациялар санын алдын ала есептеу керек."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The state can be drawn as an arrow on a plane with two axes: \"the target answer\" and \"everything else\". The initial equal [[термин:superposition|superposition]] lies almost along the \"everything else\" axis — its angle θ to that axis is small: sin θ = 1/√N. The oracle reflects the arrow about the \"everything else\" axis, and the diffuser reflects it about the initial direction. Two reflections make a rotation by 2θ towards the answer."
+     },
+     {
+      "type": "paragraph",
+      "text": "After k iterations the arrow's angle is (2k + 1)·θ. We need to turn it to almost 90° — hence k ≈ (π/4)·√N."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "N = 4 (2 qubits): sin θ = 1/2, θ = 30°. After one iteration the angle is 90° — the answer with probability 100%.\nN = 8 (3 qubits): θ ≈ 20.7°. After two iterations the angle is ≈ 103.5°, and the success probability is ≈ 94.5%."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "More iterations is not better. If you \"over-rotate\", the arrow passes the answer and the probability starts to drop. The number of iterations must be calculated in advance."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько итераций нужно для поиска среди 4 вариантов (2 кубита)?",
+    "kk": "4 нұсқа (2 кубит) арасында іздеу үшін неше итерация қажет?",
+    "en": "How many iterations are needed to search among 4 options (2 qubits)?"
+   },
+   "explanation": {
+    "ru": "Найдите начальный угол θ и посмотрите, на сколько его поворачивает каждая итерация.",
+    "kk": "Бастапқы θ бұрышын тауып, әр итерация оны қаншаға бұратынын қараңыз.",
+    "en": "Find the starting angle θ and see how far each iteration rotates it."
+   },
+   "options": [
+    {
+     "ru": "1",
+     "kk": "1",
+     "en": "1"
+    },
+    {
+     "ru": "2",
+     "kk": "2",
+     "en": "2"
+    },
+    {
+     "ru": "4",
+     "kk": "4",
+     "en": "4"
+    },
+    {
+     "ru": "0",
+     "kk": "0",
+     "en": "0"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что произойдёт, если сделать слишком много итераций?",
+    "kk": "Итерацияларды тым көп жасасақ не болады?",
+    "en": "What happens if too many iterations are performed?"
+   },
+   "explanation": {
+    "ru": "Представьте итерации как повороты стрелки: что будет, если не остановиться вовремя?",
+    "kk": "Итерацияларды тілдің бұрылуы деп елестетіңіз: уақытында тоқтамаса не болады?",
+    "en": "Picture the iterations as turns of an arrow: what happens if you do not stop in time?"
+   },
+   "options": [
+    {
+     "ru": "Вероятность успеха останется 100%",
+     "kk": "Сәттілік ықтималдығы 100% болып қала береді",
+     "en": "The success probability stays at 100%"
+    },
+    {
+     "ru": "Состояние «проскочит» ответ, и вероятность успеха упадёт",
+     "kk": "Күй жауаптан «өтіп кетеді», және сәттілік ықтималдығы төмендейді",
+     "en": "The state \"overshoots\" the answer and the success probability drops"
+    },
+    {
+     "ru": "Схема перестанет работать",
+     "kk": "Сұлба жұмысын тоқтатады",
+     "en": "The circuit stops working"
+    },
+    {
+     "ru": "Ответ станет точнее",
+     "kk": "Жауап дәлірек болады",
+     "en": "The answer becomes more accurate"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Оракул для разных искомых значений",
+    "kk": "Әртүрлі ізделетін мәндер үшін оракул",
+    "en": "An oracle for different target values"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Для 2 кубитов и искомого 11 оракул — это просто CZ: он меняет знак только у |11⟩. Для другого значения окружаем CZ вентилями X на тех кубитах, где в искомой строке 0: X временно превращает искомую строку в 11, CZ меняет её знак, X возвращает всё обратно. Для 3 кубитов вместо CZ используют трижды управляемый Z (CCZ), его собирают из H и [[термин:toffoli-gate|Toffoli]]."
+     },
+     {
+      "type": "paragraph",
+      "text": "Схема для 2 кубитов и искомого 11: суперпозиция, оракул (CZ), диффузор (H, X, CZ, X, H)."
+     },
+     {
+      "type": "circuit",
+      "circuit": "grover-2q"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "2 кубит және 11 ізделетін мәні үшін оракул — жай ғана CZ: ол тек |11⟩ таңбасын өзгертеді. Басқа мән үшін CZ-ті ізделетін жолда 0 тұрған кубиттердегі X вентильдерімен қоршаймыз: X ізделетін жолды уақытша 11-ге айналдырады, CZ оның таңбасын өзгертеді, X бәрін қайтарады. 3 кубит үшін CZ орнына екі рет басқарылатын Z (CCZ) қолданылады, оны H пен [[термин:toffoli-gate|Toffoli]]-дан құрастырады."
+     },
+     {
+      "type": "paragraph",
+      "text": "2 кубит және 11 ізделетін мәні үшін сұлба: суперпозиция, оракул (CZ), диффузор (H, X, CZ, X, H)."
+     },
+     {
+      "type": "circuit",
+      "circuit": "grover-2q"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "For 2 qubits and the target 11 the oracle is just a CZ: it flips the sign of |11⟩ only. For another value, surround the CZ with X gates on the qubits where the target string has 0: X temporarily turns the target string into 11, CZ flips its sign, and X restores everything. For 3 qubits, a doubly controlled Z (CCZ) is used instead of CZ; it is built from H and [[термин:toffoli-gate|Toffoli]]."
+     },
+     {
+      "type": "paragraph",
+      "text": "The circuit for 2 qubits and the target 11: superposition, oracle (CZ), diffuser (H, X, CZ, X, H)."
+     },
+     {
+      "type": "circuit",
+      "circuit": "grover-2q"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: поиск на 2 и 3 кубитах",
+    "kk": "Код: 2 және 3 кубитте іздеу",
+    "en": "Code: search on 2 and 3 qubits"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "code",
+      "code_qiskit": "import math\nfrom qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef mcz(qc, n):\n    \"\"\"Z с управлением от всех остальных кубитов (меняет знак у |11...1⟩).\"\"\"\n    qc.h(n - 1)\n    qc.mcx(list(range(n - 1)), n - 1)\n    qc.h(n - 1)\ndef oracle(qc, marked):\n    \"\"\"Меняет знак у строки marked (в записи Qiskit: кубит 0 справа).\"\"\"\n    zeros = [i for i, bit in enumerate(reversed(marked)) if bit == \"0\"]\n    if zeros: qc.x(zeros)\n    mcz(qc, len(marked))\n    if zeros: qc.x(zeros)\ndef diffuser(qc, n):\n    qc.h(range(n)); qc.x(range(n))\n    mcz(qc, n)\n    qc.x(range(n)); qc.h(range(n))\ndef grover(marked):\n    n = len(marked)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))   # число итераций\n    qc = QuantumCircuit(n)\n    qc.h(range(n))\n    for _ in range(k):\n        oracle(qc, marked)\n        diffuser(qc, n)\n    qc.measure_all()\n    counts = StatevectorSampler().run([qc], shots=1000).result()[0].data.meas.get_counts()\n    best = max(counts, key=counts.get)\n    return k, best, counts[best] / 1000\nfor marked in [\"00\", \"01\", \"10\", \"11\", \"101\", \"011\"]:\n    k, best, share = grover(marked)\n    print(f\"ищем {marked}: итераций {k}, найдено {best} в {share:.0%} запусков\")",
+      "code_pennylane": "import math\nimport numpy as np\nimport pennylane as qml\ndef grover_probs(marked):\n    n = len(marked)\n    wires = list(range(n))\n    dev = qml.device(\"default.qubit\", wires=n)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))\n    @qml.qnode(dev)\n    def circuit():\n        for w in wires:\n            qml.Hadamard(wires=w)\n        for _ in range(k):\n            qml.FlipSign([int(b) for b in marked], wires=wires)  # оракул\n            qml.GroverOperator(wires=wires)                       # диффузор\n        return qml.probs(wires=wires)\n    return circuit()\nfor marked in [\"10\", \"110\"]:\n    probs = grover_probs(marked)\n    best = format(int(np.argmax(probs)), f\"0{len(marked)}b\")\n    print(f\"ищем {marked}: найдено {best}, P = {probs.max():.3f}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "В PennyLane кубит 0 стоит в строке слева, поэтому искомая строка записывается в естественном порядке. Для 2 кубитов вероятность равна 1,000, для 3 — около 0,945, как и предсказывает геометрия."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Запустите поиск для 3 кубитов с одной, двумя и тремя итерациями. Как меняется вероятность найти ответ? Объясните результат через угол поворота."
+     }
+    ],
+    "kk": [
+     {
+      "type": "code",
+      "code_qiskit": "import math\nfrom qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef mcz(qc, n):\n    \"\"\"Қалған барлық кубит басқаратын Z (|11...1⟩ таңбасын өзгертеді).\"\"\"\n    qc.h(n - 1)\n    qc.mcx(list(range(n - 1)), n - 1)\n    qc.h(n - 1)\ndef oracle(qc, marked):\n    \"\"\"marked жолының таңбасын өзгертеді (Qiskit жазуында 0-кубит оң жақта).\"\"\"\n    zeros = [i for i, bit in enumerate(reversed(marked)) if bit == \"0\"]\n    if zeros: qc.x(zeros)\n    mcz(qc, len(marked))\n    if zeros: qc.x(zeros)\ndef diffuser(qc, n):\n    qc.h(range(n)); qc.x(range(n))\n    mcz(qc, n)\n    qc.x(range(n)); qc.h(range(n))\ndef grover(marked):\n    n = len(marked)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))   # итерациялар саны\n    qc = QuantumCircuit(n)\n    qc.h(range(n))\n    for _ in range(k):\n        oracle(qc, marked)\n        diffuser(qc, n)\n    qc.measure_all()\n    counts = StatevectorSampler().run([qc], shots=1000).result()[0].data.meas.get_counts()\n    best = max(counts, key=counts.get)\n    return k, best, counts[best] / 1000\nfor marked in [\"00\", \"01\", \"10\", \"11\", \"101\", \"011\"]:\n    k, best, share = grover(marked)\n    print(f\"{marked} іздейміз: {k} итерация, табылғаны {best}, іске қосулардың {share:.0%}\")",
+      "code_pennylane": "import math\nimport numpy as np\nimport pennylane as qml\ndef grover_probs(marked):\n    n = len(marked)\n    wires = list(range(n))\n    dev = qml.device(\"default.qubit\", wires=n)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))\n    @qml.qnode(dev)\n    def circuit():\n        for w in wires:\n            qml.Hadamard(wires=w)\n        for _ in range(k):\n            qml.FlipSign([int(b) for b in marked], wires=wires)  # оракул\n            qml.GroverOperator(wires=wires)                       # диффузор\n        return qml.probs(wires=wires)\n    return circuit()\nfor marked in [\"10\", \"110\"]:\n    probs = grover_probs(marked)\n    best = format(int(np.argmax(probs)), f\"0{len(marked)}b\")\n    print(f\"{marked} іздейміз: табылғаны {best}, P = {probs.max():.3f}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "PennyLane-да 0-кубит жолда сол жақта тұрады, сондықтан ізделетін жол табиғи ретпен жазылады. 2 кубит үшін ықтималдық 1,000-ге, 3 кубит үшін — шамамен 0,945-ке тең, геометрия болжағандай."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "3 кубитте бір, екі және үш итерациямен іздеуді іске қосыңыз. Жауапты табу ықтималдығы қалай өзгереді? Нәтижені бұрылыс бұрышы арқылы түсіндіріңіз."
+     }
+    ],
+    "en": [
+     {
+      "type": "code",
+      "code_qiskit": "import math\nfrom qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef mcz(qc, n):\n    \"\"\"Z controlled by all other qubits (flips the sign of |11...1⟩).\"\"\"\n    qc.h(n - 1)\n    qc.mcx(list(range(n - 1)), n - 1)\n    qc.h(n - 1)\ndef oracle(qc, marked):\n    \"\"\"Flips the sign of the string marked (Qiskit notation: qubit 0 on the right).\"\"\"\n    zeros = [i for i, bit in enumerate(reversed(marked)) if bit == \"0\"]\n    if zeros: qc.x(zeros)\n    mcz(qc, len(marked))\n    if zeros: qc.x(zeros)\ndef diffuser(qc, n):\n    qc.h(range(n)); qc.x(range(n))\n    mcz(qc, n)\n    qc.x(range(n)); qc.h(range(n))\ndef grover(marked):\n    n = len(marked)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))   # number of iterations\n    qc = QuantumCircuit(n)\n    qc.h(range(n))\n    for _ in range(k):\n        oracle(qc, marked)\n        diffuser(qc, n)\n    qc.measure_all()\n    counts = StatevectorSampler().run([qc], shots=1000).result()[0].data.meas.get_counts()\n    best = max(counts, key=counts.get)\n    return k, best, counts[best] / 1000\nfor marked in [\"00\", \"01\", \"10\", \"11\", \"101\", \"011\"]:\n    k, best, share = grover(marked)\n    print(f\"target {marked}: {k} iterations, found {best} in {share:.0%} of runs\")",
+      "code_pennylane": "import math\nimport numpy as np\nimport pennylane as qml\ndef grover_probs(marked):\n    n = len(marked)\n    wires = list(range(n))\n    dev = qml.device(\"default.qubit\", wires=n)\n    k = math.floor(math.pi / 4 * math.sqrt(2 ** n))\n    @qml.qnode(dev)\n    def circuit():\n        for w in wires:\n            qml.Hadamard(wires=w)\n        for _ in range(k):\n            qml.FlipSign([int(b) for b in marked], wires=wires)  # oracle\n            qml.GroverOperator(wires=wires)                       # diffuser\n        return qml.probs(wires=wires)\n    return circuit()\nfor marked in [\"10\", \"110\"]:\n    probs = grover_probs(marked)\n    best = format(int(np.argmax(probs)), f\"0{len(marked)}b\")\n    print(f\"target {marked}: found {best}, P = {probs.max():.3f}\")"
+     },
+     {
+      "type": "paragraph",
+      "text": "In PennyLane qubit 0 is on the left of the string, so the target string is written in natural order. For 2 qubits the probability is 1.000, for 3 about 0.945, just as the geometry predicts."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Run the search on 3 qubits with one, two and three iterations. How does the probability of finding the answer change? Explain the result in terms of the rotation angle."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Где применяется идея Гровера",
+    "kk": "Гровер идеясы қайда қолданылады",
+    "en": "Where Grover's idea is used"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "[[термин:grover-algorithm|Алгоритм Гровера]] ускоряет любую задачу, где решение легко проверить, но трудно найти: поиск по ключу, задачи удовлетворения ограничений, часть задач оптимизации. Его обобщение — [[термин:amplitude-amplification|амплитудное усиление]] — используют как «ускоритель» внутри других алгоритмов. В криптографии Гровер сокращает перебор ключа симметричного шифра с 2ⁿ до примерно $2^{n/2}$ шагов, поэтому для долгосрочной защиты рекомендуют ключи длиной 256 бит."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Поиск среди N вариантов: классически ~N/2 проверок, по Гроверу ~(π/4)·√N — квадратичное ускорение.\nИтерация = оракул (меняет знак искомого) + диффузор (отражение относительно среднего).\nГеометрически каждая итерация поворачивает состояние на угол 2θ к ответу, sin θ = 1/√N.\nДля 2 кубитов одна итерация даёт ответ с вероятностью 100%, для 3 кубитов две итерации — ≈ 94,5%.\nОракул для любой строки: X на нулевых позициях, многократно управляемый Z, снова X."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "[[термин:grover-algorithm|Гровер алгоритмі]] шешімін тексеру оңай, бірақ табу қиын кез келген есепті жеделдетеді: кілт бойынша іздеу, шектеулерді қанағаттандыру есептері, оңтайландыру есептерінің бір бөлігі. Оның жалпылануы — [[термин:amplitude-amplification|амплитудалық күшейту]] — басқа алгоритмдердің ішінде «үдеткіш» ретінде қолданылады. Криптографияда Гровер симметриялық шифр кілтін іріктеуді 2ⁿ-нен шамамен $2^{n/2}$ қадамға дейін қысқартады, сондықтан ұзақ мерзімді қорғаныс үшін 256 биттік кілттер ұсынылады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "N нұсқа арасында іздеу: классикалық тәсілмен ~N/2 тексеру, Гровер бойынша ~(π/4)·√N — квадраттық жеделдету.\nИтерация = оракул (ізделетіннің таңбасын өзгертеді) + диффузор (орташаға қатысты шағылу).\nГеометриялық тұрғыдан әр итерация күйді жауапқа қарай 2θ бұрышына бұрады, sin θ = 1/√N.\n2 кубит үшін бір итерация жауапты 100% ықтималдықпен береді, 3 кубит үшін екі итерация — ≈ 94,5%.\nКез келген жол үшін оракул: нөлдік орындарда X, көп рет басқарылатын Z, қайтадан X."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "[[термин:grover-algorithm|Grover's algorithm]] speeds up any problem where a solution is easy to check but hard to find: key search, constraint satisfaction, some optimisation problems. Its generalisation, [[термин:amplitude-amplification|amplitude amplification]], is used as a \"booster\" inside other algorithms. In cryptography, Grover reduces a brute-force search for a symmetric key from 2ⁿ to about $2^{n/2}$ steps, which is why 256-bit keys are recommended for long-term security."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Search among N options: classically ~N/2 checks, with Grover ~(π/4)·√N — a quadratic speed-up.\nOne iteration = oracle (flips the target's sign) + diffuser (reflection about the mean).\nGeometrically, each iteration rotates the state by 2θ towards the answer, sin θ = 1/√N.\nFor 2 qubits one iteration gives the answer with probability 100%; for 3 qubits two iterations give ≈ 94.5%.\nAn oracle for any string: X on the zero positions, a multi-controlled Z, X again."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Как построить оракул для искомой строки 01 из CZ?",
+    "kk": "CZ-тен 01 ізделетін жолы үшін оракулды қалай құрастыруға болады?",
+    "en": "How do you build an oracle for the target string 01 from a CZ?"
+   },
+   "explanation": {
+    "ru": "CZ реагирует только на 11. Подумайте, как временно превратить в эту строку искомую и вернуть обратно.",
+    "kk": "CZ тек 11 жолына әсер етеді. Ізделетін жолды уақытша соған айналдырып, кері қайтаруды ойлаңыз.",
+    "en": "CZ reacts only to 11. Think how to turn the target string into it temporarily and then undo that."
+   },
+   "options": [
+    {
+     "ru": "Просто CZ",
+     "kk": "Жай ғана CZ",
+     "en": "Just a CZ"
+    },
+    {
+     "ru": "X на кубите, где в строке 0, затем CZ, затем снова X на том же кубите",
+     "kk": "Жолда 0 тұрған кубитте X, содан кейін CZ, содан кейін сол кубитте қайтадан X",
+     "en": "X on the qubit where the string has 0, then CZ, then X on the same qubit again"
+    },
+    {
+     "ru": "H на обоих кубитах вокруг CZ",
+     "kk": "CZ айналасында екі кубитте де H",
+     "en": "H on both qubits around the CZ"
+    },
+    {
+     "ru": "Toffoli",
+     "kk": "Toffoli",
+     "en": "A Toffoli"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

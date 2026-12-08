@@ -1,0 +1,642 @@
+{
+ "discipline": "QC 101",
+ "number": 7,
+ "slug": "07-measurement",
+ "module": 2,
+ "duration_min": 40,
+ "title": {
+  "ru": "Измерение и чтение результатов",
+  "kk": "Өлшеу және нәтижелерді оқу",
+  "en": "Measurement and reading results"
+ },
+ "terms": {
+  "shots": {
+   "ru": {
+    "term": "Запуски (shots)",
+    "definition": "Число повторных запусков схемы с измерением, по которым оценивают вероятности исходов."
+   },
+   "kk": {
+    "term": "Іске қосулар (shots)",
+    "definition": "Нәтиже ықтималдықтарын бағалау үшін өлшеуі бар сұлбаның қайталанып іске қосылу саны."
+   },
+   "en": {
+    "term": "Shots",
+    "definition": "The number of repeated runs of a circuit with measurement, used to estimate outcome probabilities."
+   }
+  },
+  "noise": {
+   "ru": {
+    "term": "Шум",
+    "definition": "Случайные ошибки реального устройства, из-за которых результат отличается от идеального."
+   },
+   "kk": {
+    "term": "Шу",
+    "definition": "Нақты құрылғыдағы кездейсоқ қателер, соның салдарынан нәтиже мінсіз нәтижеден ерекшеленеді."
+   },
+   "en": {
+    "term": "Noise",
+    "definition": "Random errors of a real device that make the result differ from the ideal one."
+   }
+  }
+ },
+ "circuits": {
+  "bell-measure": {
+   "title": "Схема Белла: H, CNOT и измерение",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 2,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "measure",
+      "targets": [
+       0,
+       1
+      ],
+      "clbits": [
+       0,
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять, что такое [[термин:shots|shots]] и как читать гистограмму результатов.\nРазобраться, откуда берётся [[термин:noise|шум]] на реальных устройствах.\nЗапустить одну и ту же схему на симуляторе и на облачном устройстве и сравнить результаты."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "[[термин:shots|Shots]] деген не және нәтижелер гистограммасын қалай оқу керектігін түсіну.\nНақты құрылғыларда [[термин:noise|шу]] қайдан пайда болатынын анықтау.\nБір сұлбаны симуляторда және бұлттық құрылғыда іске қосып, нәтижелерді салыстыру."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand what [[термин:shots|shots]] are and how to read a histogram of results.\nFind out where [[термин:noise|noise]] on real devices comes from.\nRun the same circuit on a simulator and on a cloud device and compare the results."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Shots: почему схему запускают много раз",
+    "kk": "Shots: сұлбаны неге көп рет іске қосады",
+    "en": "Shots: why a circuit is run many times"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Одно [[термин:measurement|измерение]] даёт одну строку битов — например, 01. Вероятности по одному измерению не узнать. Поэтому схему выполняют много раз подряд; каждый запуск называется shot («выстрел»). Результат — таблица частот: сколько раз выпала каждая строка. Её рисуют в виде гистограммы."
+     },
+     {
+      "type": "paragraph",
+      "text": "Частоты лишь приближаются к вероятностям. Типичная статистическая погрешность — порядка 1/√N, где N — число shots. При 100 shots ошибка около 10%, при 10 000 — около 1%. Больше shots — точнее оценка, но дольше и дороже запуск на реальном устройстве."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бір [[термин:measurement|өлшеу]] бір биттер жолын береді — мысалы, 01. Бір өлшеу бойынша ықтималдықтарды білу мүмкін емес. Сондықтан сұлба қатарынан көп рет орындалады; әр іске қосу shot («ату») деп аталады. Нәтиже — жиіліктер кестесі: әр жол неше рет шыққаны. Оны гистограмма түрінде салады."
+     },
+     {
+      "type": "paragraph",
+      "text": "Жиіліктер ықтималдықтарға тек жақындайды. Әдеттегі статистикалық қателік шамамен 1/√N, мұндағы N — shots саны. 100 shots кезінде қателік шамамен 10%, 10 000 кезінде — шамамен 1%. Shots көп болса — баға дәлірек, бірақ нақты құрылғыда іске қосу ұзағырақ әрі қымбатырақ."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "One [[термин:measurement|measurement]] gives one bit string — for example, 01. Probabilities cannot be learned from a single measurement. So the circuit is executed many times in a row; each run is called a shot. The result is a frequency table: how many times each string appeared. It is drawn as a histogram."
+     },
+     {
+      "type": "paragraph",
+      "text": "Frequencies only approximate probabilities. The typical statistical error is about 1/√N, where N is the number of shots. With 100 shots the error is about 10%, with 10,000 about 1%. More shots give a better estimate but a longer and more expensive run on real hardware."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое shot?",
+    "kk": "Shot деген не?",
+    "en": "What is a shot?"
+   },
+   "explanation": {
+    "ru": "Вспомните, зачем схему повторяют много раз и как называется один повтор.",
+    "kk": "Схема не үшін көп рет қайталанатынын және бір қайталау қалай аталатынын еске түсіріңіз.",
+    "en": "Recall why a circuit is repeated many times and what one repetition is called."
+   },
+   "options": [
+    {
+     "ru": "Один вентиль схемы",
+     "kk": "Сұлбаның бір вентилі",
+     "en": "One gate in a circuit"
+    },
+    {
+     "ru": "Один полный запуск схемы с измерением",
+     "kk": "Сұлбаны өлшеумен бір рет толық іске қосу",
+     "en": "One complete run of a circuit with measurement"
+    },
+    {
+     "ru": "Ошибка измерения",
+     "kk": "Өлшеу қатесі",
+     "en": "A measurement error"
+    },
+    {
+     "ru": "Кубит на устройстве",
+     "kk": "Құрылғыдағы кубит",
+     "en": "A qubit on a device"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Как изменится погрешность оценки вероятности, если увеличить число shots в 100 раз?",
+    "kk": "Shots санын 100 есе арттырсақ, ықтималдықты бағалау қателігі қалай өзгереді?",
+    "en": "How does the error of a probability estimate change if the number of shots is multiplied by 100?"
+   },
+   "explanation": {
+    "ru": "Погрешность зависит не от самого N, а от корня из него.",
+    "kk": "Қателік N санының өзіне емес, оның түбіріне тәуелді.",
+    "en": "The error depends not on N itself but on its square root."
+   },
+   "options": [
+    {
+     "ru": "Уменьшится в 100 раз",
+     "kk": "100 есе азаяды",
+     "en": "It decreases 100 times"
+    },
+    {
+     "ru": "Уменьшится примерно в 10 раз",
+     "kk": "Шамамен 10 есе азаяды",
+     "en": "It decreases about 10 times"
+    },
+    {
+     "ru": "Не изменится",
+     "kk": "Өзгермейді",
+     "en": "It does not change"
+    },
+    {
+     "ru": "Увеличится",
+     "kk": "Артады",
+     "en": "It increases"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Состояние Белла: что ожидаем",
+    "kk": "Белл күйі: не күтеміз",
+    "en": "The Bell state: what we expect"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Возьмём схему из двух вентилей: H на q0 и CNOT. Она приготовит состояние Белла (|00⟩ + |11⟩)/√2 — подробно о нём в занятии 8. Идеальный результат: 00 и 11 по 50%, а 01 и 10 не выпадают никогда."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nfrom qiskit.visualization import plot_histogram\nqc = QuantumCircuit(2)\nqc.h(0)\nqc.cx(0, 1)\nqc.measure_all()\nsampler = StatevectorSampler()\nfor shots in [10, 100, 1000, 10000]:\n    counts = sampler.run([qc], shots=shots).result()[0].data.meas.get_counts()\n    share = {k: round(v / shots, 3) for k, v in sorted(counts.items())}\n    print(shots, share)\nplot_histogram(counts)   # в Colab нарисует гистограмму",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=2)\n@qml.qnode(dev)\ndef bell():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    return qml.probs(wires=[0, 1])\nprint(bell())   # [0.5 0.  0.  0.5] — порядок 00, 01, 10, 11"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Екі вентильден тұратын сұлба алайық: q0-дегі H және CNOT. Ол (|00⟩ + |11⟩)/√2 Белл күйін дайындайды — ол туралы толығырақ 8-сабақта. Мінсіз нәтиже: 00 мен 11 әрқайсысы 50%, ал 01 мен 10 ешқашан шықпайды."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nfrom qiskit.visualization import plot_histogram\nqc = QuantumCircuit(2)\nqc.h(0)\nqc.cx(0, 1)\nqc.measure_all()\nsampler = StatevectorSampler()\nfor shots in [10, 100, 1000, 10000]:\n    counts = sampler.run([qc], shots=shots).result()[0].data.meas.get_counts()\n    share = {k: round(v / shots, 3) for k, v in sorted(counts.items())}\n    print(shots, share)\nplot_histogram(counts)   # Colab-та гистограмма салады",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=2)\n@qml.qnode(dev)\ndef bell():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    return qml.probs(wires=[0, 1])\nprint(bell())   # [0.5 0.  0.  0.5] — реті 00, 01, 10, 11"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Take a circuit with two gates: H on q0 and a CNOT. It prepares the Bell state (|00⟩ + |11⟩)/√2 — more about it in Lesson 8. The ideal result: 00 and 11 at 50% each, while 01 and 10 never appear."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-measure"
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\nfrom qiskit.visualization import plot_histogram\nqc = QuantumCircuit(2)\nqc.h(0)\nqc.cx(0, 1)\nqc.measure_all()\nsampler = StatevectorSampler()\nfor shots in [10, 100, 1000, 10000]:\n    counts = sampler.run([qc], shots=shots).result()[0].data.meas.get_counts()\n    share = {k: round(v / shots, 3) for k, v in sorted(counts.items())}\n    print(shots, share)\nplot_histogram(counts)   # draws a histogram in Colab",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=2)\n@qml.qnode(dev)\ndef bell():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    return qml.probs(wires=[0, 1])\nprint(bell())   # [0.5 0.  0.  0.5] — order 00, 01, 10, 11"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Симулятор против реального устройства",
+    "kk": "Симулятор және нақты құрылғы",
+    "en": "Simulator versus real device"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Симулятор вычисляет состояние по формулам на обычном компьютере и даёт идеальный результат (с точностью до статистики shots). Реальное устройство выполняет схему на физических кубитах, и к результату добавляется шум. Его источники:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:decoherence|Декогеренция]]. [[термин:qubit|Кубит]] теряет состояние со временем. Время релаксации T1 показывает, как быстро |1⟩ «падает» в |0⟩; время T2 — как быстро теряется фаза.\nОшибки вентилей. Каждый вентиль выполняется с небольшой погрешностью: для однокубитных обычно доли процента, для двухкубитных — больше.\nОшибки считывания. Иногда прибор показывает 0 вместо 1 и наоборот.\nПерекрёстные помехи. Операция над одним кубитом слегка задевает соседние."
+     },
+     {
+      "type": "paragraph",
+      "text": "На реальном устройстве в схеме Белла появятся «запрещённые» результаты 01 и 10 — несколько процентов. Это и есть шум."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Симулятор күйді кәдімгі компьютерде формулалар бойынша есептейді және мінсіз нәтиже береді (shots статистикасының дәлдігімен). Нақты құрылғы сұлбаны физикалық кубиттерде орындайды, және нәтижеге шу қосылады. Оның көздері:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:decoherence|Декогеренция]]. [[термин:qubit|Кубит]] уақыт өте келе күйін жоғалтады. T1 релаксация уақыты |1⟩ күйі |0⟩-ге қаншалықты жылдам «түсетінін» көрсетеді; T2 уақыты — фазаның қаншалықты жылдам жоғалатынын.\nВентиль қателері. Әр вентиль шағын қателікпен орындалады: бір кубитті вентильдер үшін әдетте пайыздың үлесі, екі кубиттілер үшін — көбірек.\nОқу қателері. Кейде аспап 1-дің орнына 0 көрсетеді және керісінше.\nАйқас кедергілер. Бір кубитке жасалған операция көрші кубиттерге аздап әсер етеді."
+     },
+     {
+      "type": "paragraph",
+      "text": "Нақты құрылғыда Белл сұлбасында «тыйым салынған» 01 және 10 нәтижелері пайда болады — бірнеше пайыз. Бұл — шу."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "A simulator computes the state from formulas on an ordinary computer and gives an ideal result (up to shot statistics). A real device runs the circuit on physical qubits, and noise is added to the result. Its sources:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "[[термин:decoherence|Decoherence]]. A [[термин:qubit|qubit]] loses its state over time. The relaxation time T1 shows how quickly |1⟩ \"falls\" to |0⟩; the time T2 shows how quickly phase is lost.\nGate errors. Every gate is executed with a small error: usually a fraction of a percent for single-qubit gates, more for two-qubit gates.\nReadout errors. Sometimes the instrument shows 0 instead of 1 and vice versa.\nCrosstalk. An operation on one qubit slightly disturbs its neighbours."
+     },
+     {
+      "type": "paragraph",
+      "text": "On a real device the Bell circuit will produce \"forbidden\" results 01 and 10 — a few percent. That is noise."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Идеальная схема Белла даёт 00 и 11. На устройстве иногда выпадает 01. Почему?",
+    "kk": "Мінсіз Белл сұлбасы 00 мен 11 береді. Құрылғыда кейде 01 шығады. Неге?",
+    "en": "The ideal Bell circuit gives 00 and 11. On a device, 01 sometimes appears. Why?"
+   },
+   "explanation": {
+    "ru": "Сравните идеальную модель с реальным устройством: что есть только у второго?",
+    "kk": "Идеал модельді нақты құрылғымен салыстырыңыз: тек екіншісінде не бар?",
+    "en": "Compare the ideal model with a real device: what does only the latter have?"
+   },
+   "options": [
+    {
+     "ru": "Ошибка в схеме",
+     "kk": "Сұлбада қате бар",
+     "en": "There is a mistake in the circuit"
+    },
+    {
+     "ru": "Шум: ошибки вентилей, декогеренция, ошибки считывания",
+     "kk": "Шу: вентиль қателері, декогеренция, оқу қателері",
+     "en": "Noise: gate errors, decoherence, readout errors"
+    },
+    {
+     "ru": "Слишком мало shots",
+     "kk": "Shots тым аз",
+     "en": "Too few shots"
+    },
+    {
+     "ru": "Так работает запутанность",
+     "kk": "Шатасу солай жұмыс істейді",
+     "en": "That is how entanglement works"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что характеризует время T1?",
+    "kk": "T1 уақыты нені сипаттайды?",
+    "en": "What does the time T1 describe?"
+   },
+   "explanation": {
+    "ru": "Различайте время потери энергии и время потери фазы.",
+    "kk": "Энергияны жоғалту уақыты мен фазаны жоғалту уақытын ажыратыңыз.",
+    "en": "Distinguish the time for losing energy from the time for losing phase."
+   },
+   "options": [
+    {
+     "ru": "Время выполнения одного вентиля",
+     "kk": "Бір вентильдің орындалу уақытын",
+     "en": "The duration of one gate"
+    },
+    {
+     "ru": "Как быстро кубит самопроизвольно переходит из |1⟩ в |0⟩",
+     "kk": "Кубиттің |1⟩-ден |0⟩-ге өздігінен қаншалықты жылдам өтетінін",
+     "en": "How quickly a qubit spontaneously decays from |1⟩ to |0⟩"
+    },
+    {
+     "ru": "Время ожидания в очереди",
+     "kk": "Кезекте күту уақытын",
+     "en": "The waiting time in the queue"
+    },
+    {
+     "ru": "Число shots в секунду",
+     "kk": "Секундтағы shots санын",
+     "en": "The number of shots per second"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Как оценить качество",
+    "kk": "Сапаны қалай бағалауға болады",
+    "en": "How to judge quality"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Простая мера для схемы Белла — доля «правильных» исходов: P(00) + P(11). У симулятора она равна 1. У реального устройства — меньше; чем ближе к 1, тем лучше устройство справилось."
+     },
+     {
+      "type": "paragraph",
+      "text": "Смоделируем шум в PennyLane: после каждого вентиля добавим деполяризующий канал — с вероятностью p кубит теряет состояние."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.mixed\", wires=2)   # симулятор с шумом\n@qml.qnode(dev)\ndef noisy_bell(p):\n    qml.Hadamard(wires=0)\n    qml.DepolarizingChannel(p, wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.DepolarizingChannel(p, wires=0)\n    qml.DepolarizingChannel(p, wires=1)\n    return qml.probs(wires=[0, 1])\nfor p in [0.0, 0.02, 0.05, 0.1]:\n    probs = noisy_bell(p)\n    print(f\"p={p}: 00={probs[0]:.3f} 01={probs[1]:.3f} 10={probs[2]:.3f} 11={probs[3]:.3f}\"\n          f\"  верных={probs[0] + probs[3]:.3f}\")"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Белл сұлбасы үшін қарапайым өлшем — «дұрыс» нәтижелердің үлесі: P(00) + P(11). Симуляторда ол 1-ге тең. Нақты құрылғыда — азырақ; 1-ге неғұрлым жақын болса, құрылғы соғұрлым жақсы орындады."
+     },
+     {
+      "type": "paragraph",
+      "text": "PennyLane-да шуды модельдейік: әр вентильден кейін деполяризациялаушы арна қосамыз — p ықтималдықпен кубит күйін жоғалтады."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.mixed\", wires=2)   # шуы бар симулятор\n@qml.qnode(dev)\ndef noisy_bell(p):\n    qml.Hadamard(wires=0)\n    qml.DepolarizingChannel(p, wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.DepolarizingChannel(p, wires=0)\n    qml.DepolarizingChannel(p, wires=1)\n    return qml.probs(wires=[0, 1])\nfor p in [0.0, 0.02, 0.05, 0.1]:\n    probs = noisy_bell(p)\n    print(f\"p={p}: 00={probs[0]:.3f} 01={probs[1]:.3f} 10={probs[2]:.3f} 11={probs[3]:.3f}\"\n          f\"  дұрыс={probs[0] + probs[3]:.3f}\")"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "A simple measure for the Bell circuit is the share of \"correct\" outcomes: P(00) + P(11). For a simulator it equals 1. For a real device it is lower; the closer to 1, the better the device performed."
+     },
+     {
+      "type": "paragraph",
+      "text": "Let us model noise in PennyLane: after each gate we add a depolarising channel — with probability p the qubit loses its state."
+     },
+     {
+      "type": "code",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.mixed\", wires=2)   # simulator with noise\n@qml.qnode(dev)\ndef noisy_bell(p):\n    qml.Hadamard(wires=0)\n    qml.DepolarizingChannel(p, wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.DepolarizingChannel(p, wires=0)\n    qml.DepolarizingChannel(p, wires=1)\n    return qml.probs(wires=[0, 1])\nfor p in [0.0, 0.02, 0.05, 0.1]:\n    probs = noisy_bell(p)\n    print(f\"p={p}: 00={probs[0]:.3f} 01={probs[1]:.3f} 10={probs[2]:.3f} 11={probs[3]:.3f}\"\n          f\"  correct={probs[0] + probs[3]:.3f}\")"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Схема Белла на устройстве дала 00 — 46%, 11 — 47%, 01 — 4%, 10 — 3%. Какова доля верных исходов?",
+    "kk": "Құрылғыдағы Белл сұлбасы 00 — 46%, 11 — 47%, 01 — 4%, 10 — 3% берді. Дұрыс нәтижелердің үлесі қандай?",
+    "en": "A Bell circuit on a device gave 00 — 46%, 11 — 47%, 01 — 4%, 10 — 3%. What is the share of correct outcomes?"
+   },
+   "explanation": {
+    "ru": "Определите, какие строки возможны в идеальной схеме Белла, и сложите их доли.",
+    "kk": "Идеал Белл схемасында қандай жолдар мүмкін екенін анықтап, үлестерін қосыңыз.",
+    "en": "Decide which strings the ideal Bell circuit allows and add up their shares."
+   },
+   "options": [
+    {
+     "ru": "46%",
+     "kk": "46%",
+     "en": "46%"
+    },
+    {
+     "ru": "7%",
+     "kk": "7%",
+     "en": "7%"
+    },
+    {
+     "ru": "93%",
+     "kk": "93%",
+     "en": "93%"
+    },
+    {
+     "ru": "100%",
+     "kk": "100%",
+     "en": "100%"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Практика: запуск на облачном устройстве IBM",
+    "kk": "Тәжірибе: IBM бұлттық құрылғысында іске қосу",
+    "en": "Practice: running on an IBM cloud device"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Для запуска нужна бесплатная учётная запись IBM Quantum и ключ API. Схема транспилируется под конкретный процессор и отправляется в очередь. Ожидание может занять от минут до часов."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "# !pip install qiskit-ibm-runtime\nfrom qiskit import QuantumCircuit\nfrom qiskit.transpiler import generate_preset_pass_manager\nfrom qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2\n# один раз сохранить ключ: QiskitRuntimeService.save_account(token=\"ВАШ_КЛЮЧ\", ...)\nservice = QiskitRuntimeService()\nbackend = service.least_busy(operational=True, simulator=False)\nqc = QuantumCircuit(2)\nqc.h(0); qc.cx(0, 1); qc.measure_all()\npm = generate_preset_pass_manager(backend=backend, optimization_level=1)\nisa_circuit = pm.run(qc)               # схема в вентилях этого процессора\njob = SamplerV2(mode=backend).run([isa_circuit], shots=1000)\ncounts = job.result()[0].data.meas.get_counts()\nprint(backend.name, counts)"
+     },
+     {
+      "type": "paragraph",
+      "text": "То же самое можно сделать на учебном устройстве SpinQ в лаборатории — этому посвящена первая лабораторная работа."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Іске қосу үшін IBM Quantum тегін есептік жазбасы және API кілті қажет. Сұлба нақты процессорға транспиляцияланып, кезекке жіберіледі. Күту минуттардан сағаттарға дейін созылуы мүмкін."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "# !pip install qiskit-ibm-runtime\nfrom qiskit import QuantumCircuit\nfrom qiskit.transpiler import generate_preset_pass_manager\nfrom qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2\n# кілтті бір рет сақтау: QiskitRuntimeService.save_account(token=\"СІЗДІҢ_КІЛТІҢІЗ\", ...)\nservice = QiskitRuntimeService()\nbackend = service.least_busy(operational=True, simulator=False)\nqc = QuantumCircuit(2)\nqc.h(0); qc.cx(0, 1); qc.measure_all()\npm = generate_preset_pass_manager(backend=backend, optimization_level=1)\nisa_circuit = pm.run(qc)               # осы процессордың вентильдеріндегі сұлба\njob = SamplerV2(mode=backend).run([isa_circuit], shots=1000)\ncounts = job.result()[0].data.meas.get_counts()\nprint(backend.name, counts)"
+     },
+     {
+      "type": "paragraph",
+      "text": "Дәл осыны зертханадағы SpinQ оқу құрылғысында да жасауға болады — бірінші зертханалық жұмыс соған арналған."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "You need a free IBM Quantum account and an API key. The circuit is transpiled for a specific processor and submitted to a queue. Waiting can take from minutes to hours."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "# !pip install qiskit-ibm-runtime\nfrom qiskit import QuantumCircuit\nfrom qiskit.transpiler import generate_preset_pass_manager\nfrom qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2\n# save the key once: QiskitRuntimeService.save_account(token=\"YOUR_KEY\", ...)\nservice = QiskitRuntimeService()\nbackend = service.least_busy(operational=True, simulator=False)\nqc = QuantumCircuit(2)\nqc.h(0); qc.cx(0, 1); qc.measure_all()\npm = generate_preset_pass_manager(backend=backend, optimization_level=1)\nisa_circuit = pm.run(qc)               # the circuit in this processor's gates\njob = SamplerV2(mode=backend).run([isa_circuit], shots=1000)\ncounts = job.result()[0].data.meas.get_counts()\nprint(backend.name, counts)"
+     },
+     {
+      "type": "paragraph",
+      "text": "The same can be done on the SpinQ teaching device in the lab — this is the subject of the first lab assignment."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Закрепление",
+    "kk": "Бекіту",
+    "en": "Review"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Сравните результаты симулятора и устройства: посчитайте долю исходов 01 и 10 на устройстве. Запустите схему ещё раз через некоторое время — совпадут ли результаты? Почему?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Shot — один запуск схемы с измерением; результат — гистограмма частот.\nПогрешность оценки вероятности ≈ 1/√N; больше shots — точнее.\nСимулятор даёт идеальный результат, реальное устройство добавляет шум: декогеренция, ошибки вентилей и считывания, помехи.\nВ схеме Белла шум проявляется как «запрещённые» исходы 01 и 10.\nПеред запуском на устройстве схему транспилируют под его вентили и связи."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Симулятор мен құрылғының нәтижелерін салыстырыңыз: құрылғыдағы 01 және 10 нәтижелерінің үлесін есептеңіз. Сұлбаны біраз уақыттан кейін қайта іске қосыңыз — нәтижелер сәйкес келе ме? Неге?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Shot — сұлбаны өлшеумен бір рет іске қосу; нәтиже — жиіліктер гистограммасы.\nЫқтималдықты бағалау қателігі ≈ 1/√N; shots көп болса — дәлірек.\nСимулятор мінсіз нәтиже береді, нақты құрылғы шу қосады: декогеренция, вентиль мен оқу қателері, кедергілер.\nБелл сұлбасында шу «тыйым салынған» 01 және 10 нәтижелері ретінде көрінеді.\nҚұрылғыда іске қоспас бұрын сұлба оның вентильдері мен байланыстарына транспиляцияланады."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Compare the simulator and device results: compute the share of 01 and 10 outcomes on the device. Run the circuit again some time later — do the results match? Why?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "A shot is one run of a circuit with measurement; the result is a histogram of frequencies.\nThe error of a probability estimate is ≈ 1/√N; more shots give more accuracy.\nA simulator gives an ideal result; a real device adds noise: decoherence, gate and readout errors, crosstalk.\nIn the Bell circuit, noise shows up as \"forbidden\" outcomes 01 and 10.\nBefore running on a device, a circuit is transpiled to its gates and connections."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает симулятор?",
+    "kk": "Симулятор не істейді?",
+    "en": "What does a simulator do?"
+   },
+   "explanation": {
+    "ru": "Подумайте, где выполняются вычисления симулятора и есть ли там физический шум.",
+    "kk": "Симулятор есептеулері қайда орындалатынын және онда физикалық шу бар-жоғын ойлаңыз.",
+    "en": "Think about where a simulator runs and whether physical noise exists there."
+   },
+   "options": [
+    {
+     "ru": "Вычисляет состояние схемы на обычном компьютере без физического шума",
+     "kk": "Сұлбаның күйін кәдімгі компьютерде физикалық шусыз есептейді",
+     "en": "Computes the state of a circuit on an ordinary computer without physical noise"
+    },
+    {
+     "ru": "Запускает схему на настоящих кубитах",
+     "kk": "Сұлбаны нақты кубиттерде іске қосады",
+     "en": "Runs the circuit on real qubits"
+    },
+    {
+     "ru": "Исправляет ошибки устройства",
+     "kk": "Құрылғы қателерін түзетеді",
+     "en": "Corrects the device's errors"
+    },
+    {
+     "ru": "Ускоряет квантовый компьютер",
+     "kk": "Кванттық компьютерді жылдамдатады",
+     "en": "Speeds up a quantum computer"
+    }
+   ],
+   "correct": 0
+  }
+ ]
+}

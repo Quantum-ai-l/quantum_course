@@ -312,7 +312,7 @@
      },
      {
       "type": "code",
-      "code_qiskit": "!pip install qiskit pennylane"
+      "code_python": "!pip install qiskit pennylane"
      }
     ],
     "kk": [
@@ -322,7 +322,7 @@
      },
      {
       "type": "code",
-      "code_qiskit": "!pip install qiskit pennylane"
+      "code_python": "!pip install qiskit pennylane"
      }
     ],
     "en": [
@@ -332,7 +332,7 @@
      },
      {
       "type": "code",
-      "code_qiskit": "!pip install qiskit pennylane"
+      "code_python": "!pip install qiskit pennylane"
      }
     ]
    }

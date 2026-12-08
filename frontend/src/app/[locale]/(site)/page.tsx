@@ -1,36 +1,52 @@
-import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { CourseCard } from "@/components/home/CourseCard";
+import { CourseSearch } from "@/components/home/CourseSearch";
+import { DirectionTabs } from "@/components/home/DirectionTabs";
 import { BlochSphere } from "@/components/illustrations/BlochSphere";
 import { SpinqDevice } from "@/components/illustrations/SpinqDevice";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Link } from "@/i18n/routing";
-import { getCatalog, getDevicesApi } from "@/lib/content";
+import { type CatalogItem, getCatalog, getDirections } from "@/lib/content";
 
-export const revalidate = 300;
+// Поиск читает searchParams, страница рендерится на каждый запрос
+export const dynamic = "force-dynamic";
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+/** Значение параметра: при повторе в адресе (?q=a&q=b) берём первое. */
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+export default async function HomePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { locale } = await params;
+  const sp = await searchParams;
+  const values = { q: one(sp.q).trim(), lang: one(sp.lang), level: one(sp.level), spinq: one(sp.spinq) !== "" };
+  const direction = one(sp.direction);
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const c = await getTranslations("catalog");
-  const [disciplines, devices] = await Promise.all([getCatalog(locale), getDevicesApi()]);
-  const stats = {
-    lessons: disciplines.reduce((s, d) => s + d.lessons_count, 0),
-    labs: disciplines.reduce((s, d) => s + d.labs_count, 0),
-    maxQubits: Math.max(0, ...devices.map((d) => d.qubits)),
-  };
-
-  const numbers = [
-    { value: stats.lessons, label: t("statLessons", { count: stats.lessons }) },
-    { value: stats.labs, label: t("statLabs", { count: stats.labs }) },
-    { value: stats.maxQubits, label: t("statQubits", { count: stats.maxQubits }) },
-    { value: 2, label: t("statLibraries") },
-  ];
   const steps = ["theory", "simulator", "device"] as const;
+
+  const searching = Boolean(values.q || values.lang || values.level || values.spinq);
+  const [all, directions] = await Promise.all([getCatalog(locale), getDirections(locale)]);
+  const results = searching ? await getCatalog(locale, values) : [];
+
+  // вкладки: только направления с курсами; курсы без направления сюда не попадают
+  const byDirection: Record<string, CatalogItem[]> = {};
+  for (const d of all) if (d.direction) (byDirection[d.direction.slug] ??= []).push(d);
+  const tabs = directions.length
+    ? directions.filter((d) => d.courses_count > 0 && byDirection[d.slug]?.length).map(({ slug, title }) => ({ slug, title }))
+    : // запасной вариант, если /directions недоступен: направления из самих курсов
+      Object.values(byDirection).map((list) => list[0]!.direction!);
 
   return (
     <>
+      <CourseSearch values={values} />
+
       {/* Первый экран */}
       <section className="mx-auto grid max-w-page items-center gap-12 px-4 py-24 lg:grid-cols-split xl:px-0">
         <div className="flex flex-col gap-6">
@@ -50,19 +66,40 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </figure>
       </section>
 
-      {/* Числа */}
-      <section aria-label={t("statsLabel")} className="mx-auto max-w-page px-4 xl:px-0">
-        <dl className="grid grid-cols-2 border-y border-line md:grid-cols-4">
-          {numbers.map((n, i) => (
-            <div
-              key={i}
-              className={`flex flex-col-reverse gap-1 py-6 md:px-6 ${i > 0 ? "md:border-l md:border-line" : "md:pl-0"}`}
-            >
-              <dt className="text-muted">{n.label}</dt>
-              <dd className="font-mono text-h3 font-medium text-ink">{n.value}</dd>
+      {/* Курсы по направлениям или результаты поиска */}
+      <section id="courses" className="mx-auto flex max-w-page scroll-mt-24 flex-col gap-12 px-4 pb-24 xl:px-0">
+        <SectionHeading label={t("coursesLabel")} title={t("coursesTitle")} />
+        {searching ? (
+          <div className="flex flex-col gap-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+              <p aria-live="polite" className="font-mono text-code text-muted">
+                {t("found", { count: results.length })}
+              </p>
+              <Link href="/#courses" className="font-medium text-primary hover:underline">
+                {t("resetSearch")}
+              </Link>
             </div>
-          ))}
-        </dl>
+            {results.length === 0 ? (
+              <EmptyState title={t("notFoundTitle")} text={t("notFoundText")}>
+                <Link href="/#courses" className="font-medium text-primary hover:underline">
+                  {t("resetSearch")}
+                </Link>
+              </EmptyState>
+            ) : (
+              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {results.map((d) => (
+                  <li key={d.slug}>
+                    <CourseCard course={d} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : tabs.length > 0 ? (
+          <DirectionTabs tabs={tabs} initial={direction} courses={byDirection} label={t("coursesLabel")} />
+        ) : (
+          <EmptyState title={t("notFoundTitle")} />
+        )}
       </section>
 
       {/* Как устроено обучение */}
@@ -71,41 +108,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <ol className="grid gap-6 md:grid-cols-3">
           {steps.map((s, i) => (
             <li key={s} className="flex flex-col gap-2 border-t-2 border-ink pt-6">
-              <span className="font-mono text-code text-primary">0{i + 1}</span>
+              <span className="font-mono text-code text-muted">0{i + 1}</span>
               <h3 className="text-h4">{t(`step.${s}.title`)}</h3>
               <p className="text-muted">{t(`step.${s}.text`)}</p>
             </li>
           ))}
         </ol>
-      </section>
-
-      {/* Дисциплины */}
-      <section className="mx-auto flex max-w-page flex-col gap-12 px-4 pb-24 xl:px-0">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading label={t("disciplinesLabel")} title={t("disciplinesTitle")} />
-          <Link href="/disciplines" className="inline-flex items-center gap-2 font-medium text-primary hover:underline">
-            {t("allDisciplines")} <ArrowRight aria-hidden="true" size={16} strokeWidth={1.5} />
-          </Link>
-        </div>
-        <ul className="border-t border-line">
-          {disciplines.map((d) => (
-            <li key={d.slug} className="border-b border-line">
-              <Link
-                href={`/disciplines/${d.slug}`}
-                className="group grid gap-2 py-6 md:grid-cols-code md:items-baseline md:gap-6"
-              >
-                <span className="font-mono text-code font-medium text-ink">{d.code}</span>
-                <span className="font-serif text-h4 font-semibold text-ink group-hover:text-primary">
-                  {d.title}
-                </span>
-                <span className="font-mono text-code text-muted">
-                  {c("lessons", { count: d.lessons_count })}
-                  {d.credits ? <> · {c("credits", { count: d.credits })}</> : null}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
 
       {/* Лаборатория */}

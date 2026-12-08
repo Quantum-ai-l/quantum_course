@@ -2,6 +2,8 @@
 
 from app.db.base import Base
 from app.models.catalog import (
+    Direction,
+    DirectionTranslation,
     Discipline,
     DisciplineAuthor,
     DisciplineTranslation,
@@ -69,6 +71,8 @@ __all__ = [
     "Device",
     "DeviceRun",
     "DeviceSlot",
+    "Direction",
+    "DirectionTranslation",
     "Discipline",
     "DisciplineAuthor",
     "DisciplineTranslation",

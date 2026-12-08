@@ -105,7 +105,7 @@ export default async function MyLabsPage({ params }: { params: Promise<{ locale:
         </div>
       )}
 
-      <p className="max-w-lesson border-l-2 border-primary pl-4 text-muted">{t("method")}</p>
+      <p className="max-w-lesson border-l-2 border-ink pl-4 text-muted">{t("method")}</p>
     </>
   );
 }

@@ -22,7 +22,7 @@ export async function CourseRow({ course, withActions = false }: { course: Cours
     <div className="flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <span className="flex flex-wrap items-center gap-4">
-          <span className="font-mono text-label text-primary">{d.code}</span>
+          <span className="font-mono text-label text-muted">{d.code}</span>
           {course.status === "completed" && (
             <span className="inline-flex items-center gap-1 text-label uppercase text-success">
               <Check aria-hidden="true" size={14} strokeWidth={2} /> {tc("completedMark")}

@@ -34,7 +34,7 @@ export function LangTabs({ value, onChange, missing }: { value: Lang; onChange: 
           aria-selected={l === value}
           onClick={() => onChange(l)}
           className={`-mb-px flex h-11 items-center gap-2 border-b-2 font-mono text-code ${
-            l === value ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"
+            l === value ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"
           }`}
         >
           {LABEL[l]}
@@ -77,6 +77,48 @@ export function Field({
         {...rest}
       />
       {(error || hint) && <p className={`text-code ${error ? "text-danger" : "text-muted"}`}>{error ?? hint}</p>}
+    </div>
+  );
+}
+
+/** Выбор из списка в стиле Field; пустое значение — пункт `empty`. */
+export function Select({
+  label,
+  value,
+  onChange,
+  options,
+  empty,
+  error,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  empty: string;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-label uppercase text-muted">{label}</label>
+      <select
+        id={id}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        className={`h-11 ${fieldClass(error)}`}
+      >
+        <option value="">{empty}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {error && <p className="text-code text-danger">{error}</p>}
     </div>
   );
 }
@@ -185,14 +227,14 @@ export function ConfirmDialog({
 export function PublishDot({ status }: { status: "draft" | "published" }) {
   const t = useTranslations("admin.status");
   return (
-    <span className={`inline-flex items-center gap-2 text-label uppercase ${status === "published" ? "text-primary" : "text-muted"}`}>
+    <span className={`inline-flex items-center gap-2 text-label uppercase ${status === "published" ? "text-ink" : "text-muted"}`}>
       <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-current" />
       {t(status)}
     </span>
   );
 }
 
-const COURSE_TONE = { draft: "text-muted", review: "text-ink", returned: "text-ink", published: "text-primary", archived: "text-muted" } as const;
+const COURSE_TONE = { draft: "text-muted", review: "text-ink", returned: "text-ink", published: "text-ink", archived: "text-muted" } as const;
 
 /** Статус курса (1.7): Черновик / На проверке / Возвращён / Опубликован / В архиве — точка и текст. */
 export function CourseStatusMark({ status }: { status: keyof typeof COURSE_TONE }) {

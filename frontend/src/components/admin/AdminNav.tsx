@@ -35,13 +35,13 @@ export function AdminNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex h-11 items-center gap-2 whitespace-nowrap border-b-2 px-2 lg:border-b-0 lg:border-l-2 lg:px-6 ${
-                  active ? "border-primary font-medium text-primary lg:bg-white" : "border-transparent text-text hover:text-primary"
+                  active ? "border-primary font-medium text-ink lg:bg-white" : "border-transparent text-text hover:text-primary"
                 }`}
               >
                 <Icon aria-hidden="true" size={16} strokeWidth={1.5} />
                 {t(item.key === "disciplines" && isTeacher ? "myCourses" : item.key)}
                 {item.key === "disciplines" && !isTeacher && reviewCount > 0 && (
-                  <span className="font-mono text-code text-primary" aria-label={t("reviewCount", { count: reviewCount })}>
+                  <span className="font-mono text-code text-ink" aria-label={t("reviewCount", { count: reviewCount })}>
                     {reviewCount}
                   </span>
                 )}

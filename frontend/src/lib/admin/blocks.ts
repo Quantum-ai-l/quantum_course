@@ -12,7 +12,7 @@ export type Block =
   | { id: string; type: "list"; ordered: boolean; text: string }
   | { id: string; type: "callout"; kind: CalloutKind; text: string }
   | { id: string; type: "formula"; tex: string }
-  | { id: string; type: "code"; qiskit: string; pennylane: string }
+  | { id: string; type: "code"; python: string; qiskit: string; pennylane: string }
   | { id: string; type: "figure"; src: string; alt: string; caption: string }
   | { id: string; type: "circuit"; circuitId: string }
   | { id: string; type: "table"; text: string; caption: string };
@@ -35,7 +35,7 @@ export function emptyBlock(type: BlockType): Block {
     case "list": return { id, type, ordered: false, text: "" };
     case "callout": return { id, type, kind: "note", text: "" };
     case "formula": return { id, type, tex: "" };
-    case "code": return { id, type, qiskit: "", pennylane: "" };
+    case "code": return { id, type, python: "", qiskit: "", pennylane: "" };
     case "figure": return { id, type, src: "", alt: "", caption: "" };
     case "circuit": return { id, type, circuitId: "" };
     case "table": return { id, type, text: "", caption: "" };
@@ -158,7 +158,7 @@ export function validate(blocks: Block[], knownTerms: Set<string>): BlockError[]
         required(b.tex);
         break;
       case "code":
-        if (!b.qiskit.trim() && !b.pennylane.trim()) errors.push({ id: b.id, code: "required" });
+        if (!b.python.trim() && !b.qiskit.trim() && !b.pennylane.trim()) errors.push({ id: b.id, code: "required" });
         break;
       case "figure":
         required(fileIdOf(b.src) ?? "");
@@ -223,6 +223,7 @@ export function buildLesson(blocks: Block[]) {
           return `<div class="math display">${esc(b.tex)}</div>`;
         case "code": {
           const panes = [
+            b.python.trim() && `<pre data-lib="python">${esc(b.python)}</pre>`,
             b.qiskit.trim() && `<pre data-lib="qiskit">${esc(b.qiskit)}</pre>`,
             b.pennylane.trim() && `<pre data-lib="pennylane">${esc(b.pennylane)}</pre>`,
           ].filter(Boolean);

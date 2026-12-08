@@ -1,20 +1,21 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ClipboardCheck, FlaskConical, GripVertical, Plus, Save, Trash2 } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Link, useRouter } from "@/i18n/routing";
 import { ApiError } from "@/lib/api";
-import { courseApi, type CourseStructure, type Texts } from "@/lib/admin/courseApi";
+import { COURSE_LEVELS, courseApi, type CourseLevel, type CourseStructure, type Texts } from "@/lib/admin/courseApi";
 import { useAdmin } from "./AdminContext";
-import { AdminHeader, Area, CommentDialog, ConfirmDialog, CourseStatusMark, Field, LangTabs, PublishDot, Toggle, type Lang } from "./ui";
+import { AdminHeader, Area, CommentDialog, ConfirmDialog, CourseStatusMark, Field, LangTabs, PublishDot, Select, Toggle, type Lang } from "./ui";
 
 const DRAG = "application/x-qq-lesson";
 const missing = (...fields: Texts[]) => (["kk", "ru", "en"] as const).filter((l) => fields.some((f) => !f[l].trim()));
 
-type Card = { code: string; slug: string; credits: number; semester: number; titles: Texts; summaries: Texts };
+/** direction — slug, level — значение или "" (не выбрано) */
+type Card = { code: string; slug: string; titles: Texts; summaries: Texts; direction: string; level: CourseLevel | "" };
 
 /**
  * Редактор дисциплины (ТЗ фронтенда, 5.7) на API: дерево модулей и занятий (перетаскивание
@@ -37,13 +38,24 @@ export function DisciplineEditor({ id }: { id: string }) {
   const [moduleTitles, setModuleTitles] = useState<Texts | null>(null);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string; items?: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const locale = useLocale();
+  const [directions, setDirections] = useState<{ slug: string; title: string }[]>([]);
+  /** Ошибки проверки по полям карточки (publish / submit-review) */
+  const [fieldErrors, setFieldErrors] = useState<{ direction?: boolean; level?: boolean }>({});
   const [confirmDelete, setConfirmDelete] = useState<{ kind: "module" | "lesson"; id: string; count?: number; title?: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
       const c = await courseApi.get(id);
       setCourse(c);
-      setCard({ code: c.code, slug: c.slug, credits: c.credits ?? 5, semester: c.semester ?? 1, titles: c.titles, summaries: c.summaries });
+      setCard({
+        code: c.code,
+        slug: c.slug,
+        titles: c.titles,
+        summaries: c.summaries,
+        direction: c.direction ?? "",
+        level: c.level ?? "",
+      });
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof ApiError ? e.code : e instanceof Error ? e.message : "NETWORK_ERROR");
@@ -54,6 +66,10 @@ export function DisciplineEditor({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    courseApi.directions(locale).then(setDirections, () => setDirections([]));
+  }, [locale]);
+
   const mod = course?.modules.find((m) => m.id === selectedModule) ?? null;
   useEffect(() => setModuleTitles(mod ? { ...mod.titles } : null), [mod]);
 
@@ -61,6 +77,7 @@ export function DisciplineEditor({ id }: { id: string }) {
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
     setNotice(null);
+    setFieldErrors({});
     try {
       await fn();
       await load();
@@ -68,8 +85,17 @@ export function DisciplineEditor({ id }: { id: string }) {
       if (ok) setNotice({ kind: "success", text: ok });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "NETWORK_ERROR";
+      // ошибки по полям направления и уровня показываем у самих полей
+      const errs = e instanceof ApiError ? e.errors : [];
+      const onField = { direction: errs.some((x) => x.field === "direction"), level: errs.some((x) => x.field === "level") };
+      setFieldErrors(onField);
+      const rest = errs.filter((x) => x.field !== "direction" && x.field !== "level");
       // ошибки проверки перед публикацией и отправкой на проверку — списком
-      const items = e instanceof ApiError && code === "PUBLISH_MISSING_RU" ? [...new Set(e.errors.map((x) => t(`problem.${x.code}`)))] : [];
+      const items = e instanceof ApiError && code === "PUBLISH_MISSING_RU" ? [...new Set(rest.map((x) => t(`problem.${x.code}`)))] : [];
+      if (!items.length && (onField.direction || onField.level)) {
+        setNotice({ kind: "error", text: t("problemsTitle") });
+        return;
+      }
       setNotice(items.length ? { kind: "error", text: t("problemsTitle"), items } : { kind: "error", text: te.has(code) ? te(code) : t("actionError", { code }) });
     } finally {
       setBusy(false);
@@ -133,7 +159,7 @@ export function DisciplineEditor({ id }: { id: string }) {
 
   const cardDirty =
     JSON.stringify(card) !==
-    JSON.stringify({ code: course.code, slug: course.slug, credits: course.credits ?? 5, semester: course.semester ?? 1, titles: course.titles, summaries: course.summaries });
+    JSON.stringify({ code: course.code, slug: course.slug, titles: course.titles, summaries: course.summaries, direction: course.direction ?? "", level: course.level ?? "" });
 
   return (
     <>
@@ -377,11 +403,26 @@ export function DisciplineEditor({ id }: { id: string }) {
               <div className="grid gap-6 md:grid-cols-2">
                 <Field label={t("code")} value={card.code} onChange={(v) => setCard({ ...card, code: v })} mono />
                 <Field label={t("slug")} value={card.slug} onChange={(v) => setCard({ ...card, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, "") })} mono hint={t("slugHint")} />
-                <Field label={t("credits")} type="number" min={1} max={30} value={String(card.credits)} onChange={(v) => setCard({ ...card, credits: Number(v) || 0 })} />
-                <Field label={t("semester")} type="number" min={1} max={12} value={String(card.semester)} onChange={(v) => setCard({ ...card, semester: Number(v) || 0 })} />
+                <Select
+                  label={t("direction")}
+                  value={card.direction}
+                  onChange={(v) => setCard({ ...card, direction: v })}
+                  options={directions.map((d) => ({ value: d.slug, label: d.title }))}
+                  empty={t("notChosen")}
+                  error={fieldErrors.direction && !card.direction ? t("directionRequired") : undefined}
+                />
+                <Select
+                  label={t("level")}
+                  value={card.level}
+                  onChange={(v) => setCard({ ...card, level: v as CourseLevel | "" })}
+                  options={COURSE_LEVELS.map((l) => ({ value: l, label: t(`levels.${l}`) }))}
+                  empty={t("notChosen")}
+                  error={fieldErrors.level && !card.level ? t("levelRequired") : undefined}
+                />
               </div>
               <div>
-                <Button onClick={() => run(() => courseApi.patch(course.id, card), t("saved"))} disabled={busy || !cardDirty || !card.titles.ru.trim()}>
+                <Button
+                  onClick={() => run(() => courseApi.patch(course.id, { ...card, direction: card.direction || null, level: card.level || null }), t("saved"))} disabled={busy || !cardDirty || !card.titles.ru.trim()}>
                   <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
                 </Button>
               </div>

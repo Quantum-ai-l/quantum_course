@@ -174,7 +174,7 @@ export function QuestionStep({ step, locale }: { step: QuestionStepData; locale:
         </div>
       )}
 
-      {!step.can_answer && <p className="border-l-2 border-primary pl-4 text-muted">{ls("answerNeedsEnroll")}</p>}
+      {!step.can_answer && <p className="border-l-2 border-ink pl-4 text-muted">{ls("answerNeedsEnroll")}</p>}
       {step.can_answer && !shown && q.kind === "single" && <p className="text-code text-muted">{t("keysHint")}</p>}
       {error && (
         <p role="alert" className="text-danger">

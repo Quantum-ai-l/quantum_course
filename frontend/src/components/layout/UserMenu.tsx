@@ -63,7 +63,7 @@ export function UserMenu() {
           <div className="flex flex-col border-b border-line px-4 pb-2">
             <span className="font-medium text-ink">{user.name}</span>
             <span className="truncate text-label text-muted">{user.email}</span>
-            {isAdmin && <span className="pt-1 text-label uppercase text-primary">{t("admin")}</span>}
+            {isAdmin && <span className="pt-1 text-label uppercase text-ink">{t("admin")}</span>}
           </div>
           <Link href="/dashboard" onClick={close} className={menuItemClass}>
             {t("dashboard")}

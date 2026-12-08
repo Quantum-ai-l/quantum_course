@@ -1,0 +1,665 @@
+{
+ "discipline": "QC 101",
+ "number": 9,
+ "slug": "09-teleportation",
+ "module": 2,
+ "duration_min": 40,
+ "title": {
+  "ru": "Квантовая телепортация",
+  "kk": "Кванттық телепортация",
+  "en": "Quantum teleportation"
+ },
+ "terms": {
+  "quantum-teleportation": {
+   "ru": {
+    "term": "Квантовая телепортация",
+    "definition": "Протокол передачи неизвестного состояния кубита с помощью запутанной пары и двух классических битов."
+   },
+   "kk": {
+    "term": "Кванттық телепортация",
+    "definition": "Шатасқан жұп пен екі классикалық бит арқылы кубиттің белгісіз күйін беру хаттамасы."
+   },
+   "en": {
+    "term": "Quantum teleportation",
+    "definition": "A protocol that transfers an unknown qubit state using an entangled pair and two classical bits."
+   }
+  },
+  "no-cloning": {
+   "ru": {
+    "term": "Запрет клонирования",
+    "definition": "Теорема, согласно которой неизвестное квантовое состояние нельзя скопировать."
+   },
+   "kk": {
+    "term": "Клондауға тыйым салу",
+    "definition": "Белгісіз кванттық күйді көшіруге болмайтынын айтатын теорема."
+   },
+   "en": {
+    "term": "No-cloning theorem",
+    "definition": "The theorem stating that an unknown quantum state cannot be copied."
+   }
+  }
+ },
+ "circuits": {
+  "teleportation": {
+   "title": "Телепортация кубита (отложенное измерение)",
+   "definition": {
+    "version": 1,
+    "num_qubits": 3,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       1.1
+      ]
+     },
+     {
+      "gate": "rz",
+      "targets": [
+       0
+      ],
+      "params": [
+       0.7
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       1
+      ],
+      "targets": [
+       2
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       1
+      ],
+      "targets": [
+       2
+      ]
+     },
+     {
+      "gate": "cz",
+      "controls": [
+       0
+      ],
+      "targets": [
+       2
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0,
+       2
+      ],
+      [
+       1
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       7
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять, что именно передаётся при квантовой телепортации и что не передаётся.\nПошагово разобрать схему телепортации.\nПроверить в коде, что состояние кубита оказалось у получателя."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Кванттық телепортацияда нақты не берілетінін және не берілмейтінін түсіну.\nТелепортация сұлбасын қадам бойынша талдау.\nКубиттің күйі алушыға жеткенін кодта тексеру."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand what is and is not transmitted in quantum teleportation.\nWalk through the teleportation circuit step by step.\nCheck in code that the qubit's state ends up with the receiver."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Что такое телепортация",
+    "kk": "Телепортация деген не",
+    "en": "What teleportation is"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Алиса хочет передать Бобу неизвестное ей состояние [[термин:qubit|кубита]] |ψ⟩ = α|0⟩ + β|1⟩. Скопировать его нельзя ([[термин:no-cloning|теорема о запрете клонирования]]), измерить — тоже: измерение даст один бит и разрушит амплитуды. [[термин:quantum-teleportation|Квантовая телепортация]] решает задачу так:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "заранее Алиса и Боб делят между собой пару [[термин:entanglement|запутанных]] кубитов;\nАлиса выполняет совместную операцию над своим кубитом |ψ⟩ и своей половиной пары и измеряет оба;\nАлиса по обычной связи сообщает Бобу два классических бита;\nв зависимости от этих битов Боб применяет к своему кубиту X и/или Z — и получает |ψ⟩."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Телепортируется состояние, а не вещество: никакая частица никуда не перемещается. Скорость света не нарушается — без двух классических битов от Алисы кубит Боба совершенно случаен. А исходное состояние у Алисы разрушается, так что копии не возникает."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Алиса Бобқа өзіне белгісіз |ψ⟩ = α|0⟩ + β|1⟩ [[термин:qubit|кубит]] күйін жібергісі келеді. Оны көшіру мүмкін емес ([[термин:no-cloning|клондауға тыйым салу теоремасы]]), өлшеу де мүмкін емес: өлшеу бір бит беріп, амплитудаларды бұзады. [[термин:quantum-teleportation|Кванттық телепортация]] есепті былай шешеді:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Алиса мен Боб алдын ала [[термин:entanglement|шатасқан]] кубиттер жұбын бөлісіп алады;\nАлиса өзінің |ψ⟩ кубиті мен жұптың өзіндегі жартысына ортақ операция жасап, екеуін де өлшейді;\nАлиса кәдімгі байланыс арқылы Бобқа екі классикалық бит хабарлайды;\nосы биттерге байланысты Боб өз кубитіне X және/немесе Z қолданады — және |ψ⟩ алады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Зат емес, күй телепортацияланады: ешқандай бөлшек ешқайда орын ауыстырмайды. Жарық жылдамдығы бұзылмайды — Алисадан екі классикалық бит келмейінше, Бобтың кубиті толығымен кездейсоқ. Ал Алисадағы бастапқы күй бұзылады, сондықтан көшірме пайда болмайды."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Alice wants to send Bob a [[термин:qubit|qubit]] state |ψ⟩ = α|0⟩ + β|1⟩ that she does not know. She cannot copy it (the [[термин:no-cloning|no-cloning theorem]]), nor measure it: measurement would give one bit and destroy the amplitudes. [[термин:quantum-teleportation|Quantum teleportation]] solves the problem like this:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "in advance, Alice and Bob share a pair of [[термин:entanglement|entangled]] qubits;\nAlice performs a joint operation on her qubit |ψ⟩ and her half of the pair and measures both;\nover an ordinary channel, Alice tells Bob two classical bits;\ndepending on these bits, Bob applies X and/or Z to his qubit — and obtains |ψ⟩."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "What is teleported is a state, not matter: no particle moves anywhere. The speed of light is not exceeded — without Alice's two classical bits, Bob's qubit is completely random. And the original state at Alice's side is destroyed, so no copy is created."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что передаётся при квантовой телепортации?",
+    "kk": "Кванттық телепортацияда не беріледі?",
+    "en": "What is transmitted in quantum teleportation?"
+   },
+   "explanation": {
+    "ru": "Различайте перенос самой частицы и перенос её состояния.",
+    "kk": "Бөлшектің өзін жеткізу мен оның күйін жеткізуді ажыратыңыз.",
+    "en": "Distinguish moving the particle itself from moving its state."
+   },
+   "options": [
+    {
+     "ru": "Сама частица",
+     "kk": "Бөлшектің өзі",
+     "en": "The particle itself"
+    },
+    {
+     "ru": "Квантовое состояние кубита",
+     "kk": "Кубиттің кванттық күйі",
+     "en": "The quantum state of a qubit"
+    },
+    {
+     "ru": "Копия состояния, оригинал остаётся",
+     "kk": "Күйдің көшірмесі, түпнұсқа қалады",
+     "en": "A copy of the state, while the original stays"
+    },
+    {
+     "ru": "Энергия",
+     "kk": "Энергия",
+     "en": "Energy"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Схема по шагам",
+    "kk": "Сұлба қадам бойынша",
+    "en": "The circuit step by step"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Кубиты: q0 — состояние |ψ⟩ у Алисы, q1 — половина пары у Алисы, q2 — половина пары у Боба."
+     },
+     {
+      "type": "circuit",
+      "circuit": "teleportation"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**Готовим |ψ⟩.** Для примера — поворотами RY(1,1) и RZ(0,7) на q0. Это произвольное состояние, которое Боб должен получить.\n**Создаём пару Белла.** H на q1 и CNOT(q1 → q2) — запутанная пара, q1 у Алисы, q2 у Боба.\n**Алиса «связывает» |ψ⟩ с парой.** CNOT(q0 → q1), затем H на q0. После этого информация об α и β «размазана» по трём кубитам.\n**Измерение и исправление.** Алиса измеряет q0 и q1 и получает два бита m0, m1. Если m1 = 1, Боб применяет X; если m0 = 1 — Z. В схеме выше измерения заменены управляемыми вентилями CNOT(q1 → q2) и CZ(q0 → q2) — это принцип отложенного измерения: результат тот же, но схему проще смоделировать."
+     },
+     {
+      "type": "paragraph",
+      "text": "После шага 4 кубит Боба q2 находится ровно в состоянии |ψ⟩ — при любых результатах измерения Алисы."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Кубиттер: q0 — Алисадағы |ψ⟩ күйі, q1 — жұптың Алисадағы жартысы, q2 — жұптың Бобтағы жартысы."
+     },
+     {
+      "type": "circuit",
+      "circuit": "teleportation"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**|ψ⟩ дайындаймыз.** Мысал үшін — q0-де RY(1,1) және RZ(0,7) бұрылыстарымен. Бұл Боб алуы тиіс кез келген күй.\n**Белл жұбын жасаймыз.** q1-де H және CNOT(q1 → q2) — шатасқан жұп, q1 Алисада, q2 Бобта.\n**Алиса |ψ⟩-ді жұппен «байланыстырады».** CNOT(q0 → q1), содан кейін q0-де H. Осыдан кейін α мен β туралы ақпарат үш кубитке «таралады».\n**Өлшеу және түзету.** Алиса q0 мен q1-ді өлшеп, m0, m1 екі битін алады. m1 = 1 болса, Боб X қолданады; m0 = 1 болса — Z. Жоғарыдағы сұлбада өлшеулер CNOT(q1 → q2) және CZ(q0 → q2) басқарылатын вентильдерімен алмастырылған — бұл кейінге қалдырылған өлшеу принципі: нәтиже сол, бірақ сұлбаны модельдеу оңайырақ."
+     },
+     {
+      "type": "paragraph",
+      "text": "4-қадамнан кейін Бобтың q2 кубиті Алисаның өлшеу нәтижелері қандай болса да, дәл |ψ⟩ күйінде болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Qubits: q0 — Alice's state |ψ⟩, q1 — Alice's half of the pair, q2 — Bob's half of the pair."
+     },
+     {
+      "type": "circuit",
+      "circuit": "teleportation"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "**Prepare |ψ⟩.** As an example, with the rotations RY(1.1) and RZ(0.7) on q0. This is an arbitrary state that Bob must receive.\n**Create a Bell pair.** H on q1 and CNOT(q1 → q2) — an entangled pair, q1 with Alice, q2 with Bob.\n**Alice \"links\" |ψ⟩ to the pair.** CNOT(q0 → q1), then H on q0. After this, the information about α and β is \"spread\" over three qubits.\n**Measurement and correction.** Alice measures q0 and q1 and gets two bits m0, m1. If m1 = 1, Bob applies X; if m0 = 1, Z. In the circuit above, the measurements are replaced by the controlled gates CNOT(q1 → q2) and CZ(q0 → q2) — this is the principle of deferred measurement: the result is the same, but the circuit is easier to simulate."
+     },
+     {
+      "type": "paragraph",
+      "text": "After step 4 Bob's qubit q2 is exactly in the state |ψ⟩ — whatever Alice's measurement results."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Почему это работает (коротко)",
+    "kk": "Бұл неге жұмыс істейді (қысқаша)",
+    "en": "Why it works (briefly)"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Перед измерением состояние трёх кубитов можно переписать так, что для каждой из четырёх пар результатов (m0, m1) кубит Боба оказывается в одном из четырёх вариантов: |ψ⟩, X|ψ⟩, Z|ψ⟩ или XZ|ψ⟩. Два бита сообщают, какой вариант получился, и Боб «отменяет» лишнее. Подробную выкладку можно найти в любом учебнике, например у Нильсена и Чанга."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Өлшеуге дейін үш кубиттің күйін (m0, m1) нәтижелерінің төрт жұбының әрқайсысы үшін Бобтың кубиті төрт нұсқаның бірінде болатындай етіп қайта жазуға болады: |ψ⟩, X|ψ⟩, Z|ψ⟩ немесе XZ|ψ⟩. Екі бит қай нұсқа шыққанын хабарлайды, ал Боб артығын «жояды». Толық қорытып шығаруды кез келген оқулықтан, мысалы Нильсен мен Чангтан табуға болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Before measurement, the three-qubit state can be rewritten so that for each of the four result pairs (m0, m1) Bob's qubit is in one of four variants: |ψ⟩, X|ψ⟩, Z|ψ⟩ or XZ|ψ⟩. The two bits tell which variant occurred, and Bob \"undoes\" the extra gate. A detailed derivation can be found in any textbook, for example Nielsen and Chuang."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько классических битов должна отправить Алиса?",
+    "kk": "Алиса қанша классикалық бит жіберуі керек?",
+    "en": "How many classical bits must Alice send?"
+   },
+   "explanation": {
+    "ru": "Посчитайте, сколько кубитов измеряет Алиса и сколько результатов это даёт.",
+    "kk": "Алиса неше кубитті өлшейтінін және одан неше нәтиже шығатынын есептеңіз.",
+    "en": "Count how many qubits Alice measures and how many results that gives."
+   },
+   "options": [
+    {
+     "ru": "0",
+     "kk": "0",
+     "en": "0"
+    },
+    {
+     "ru": "1",
+     "kk": "1",
+     "en": "1"
+    },
+    {
+     "ru": "2",
+     "kk": "2",
+     "en": "2"
+    },
+    {
+     "ru": "Столько, сколько амплитуд у состояния",
+     "kk": "Күйдің амплитудалары қанша болса, сонша",
+     "en": "As many as the state has amplitudes"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: проверяем телепортацию",
+    "kk": "Код: телепортацияны тексереміз",
+    "en": "Code: checking teleportation"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Сравним состояние q2 в конце со состоянием |ψ⟩ в начале. Мера совпадения — точность (fidelity): 1 означает полное совпадение."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, partial_trace, state_fidelity\n# состояние, которое передаём\npsi = QuantumCircuit(1)\npsi.ry(1.1, 0); psi.rz(0.7, 0)\ntarget = Statevector(psi)\nqc = QuantumCircuit(3)\nqc.ry(1.1, 0); qc.rz(0.7, 0)    # 1. |ψ⟩ на q0\nqc.h(1); qc.cx(1, 2)            # 2. пара Белла q1–q2\nqc.cx(0, 1); qc.h(0)            # 3. операции Алисы\nqc.cx(1, 2); qc.cz(0, 2)        # 4. исправление у Боба (отложенное измерение)\nbob = partial_trace(Statevector(qc), [0, 1])   # оставить только q2\nprint(\"точность:\", round(state_fidelity(bob, target), 6))   # 1.0",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\ndef prepare(wire):\n    qml.RY(1.1, wires=wire); qml.RZ(0.7, wires=wire)\n@qml.qnode(dev)\ndef teleport():\n    prepare(0)\n    qml.Hadamard(wires=1); qml.CNOT(wires=[1, 2])\n    qml.CNOT(wires=[0, 1]); qml.Hadamard(wires=0)\n    qml.CNOT(wires=[1, 2]); qml.CZ(wires=[0, 2])\n    return qml.density_matrix(wires=2)\n@qml.qnode(dev)\ndef original():\n    prepare(0)\n    return qml.density_matrix(wires=0)\nprint(\"точность:\", round(float(qml.math.fidelity(teleport(), original())), 6))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Уберите из схемы последний вентиль CZ. Какой станет точность? А если убрать оба исправляющих вентиля? Объясните результат."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Соңындағы q2 күйін бастапқы |ψ⟩ күйімен салыстырайық. Сәйкестік өлшемі — дәлдік (fidelity): 1 толық сәйкестікті білдіреді."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, partial_trace, state_fidelity\n# жіберетін күй\npsi = QuantumCircuit(1)\npsi.ry(1.1, 0); psi.rz(0.7, 0)\ntarget = Statevector(psi)\nqc = QuantumCircuit(3)\nqc.ry(1.1, 0); qc.rz(0.7, 0)    # 1. q0-де |ψ⟩\nqc.h(1); qc.cx(1, 2)            # 2. q1–q2 Белл жұбы\nqc.cx(0, 1); qc.h(0)            # 3. Алисаның операциялары\nqc.cx(1, 2); qc.cz(0, 2)        # 4. Бобтағы түзету (кейінге қалдырылған өлшеу)\nbob = partial_trace(Statevector(qc), [0, 1])   # тек q2 қалдыру\nprint(\"дәлдік:\", round(state_fidelity(bob, target), 6))   # 1.0",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\ndef prepare(wire):\n    qml.RY(1.1, wires=wire); qml.RZ(0.7, wires=wire)\n@qml.qnode(dev)\ndef teleport():\n    prepare(0)\n    qml.Hadamard(wires=1); qml.CNOT(wires=[1, 2])\n    qml.CNOT(wires=[0, 1]); qml.Hadamard(wires=0)\n    qml.CNOT(wires=[1, 2]); qml.CZ(wires=[0, 2])\n    return qml.density_matrix(wires=2)\n@qml.qnode(dev)\ndef original():\n    prepare(0)\n    return qml.density_matrix(wires=0)\nprint(\"дәлдік:\", round(float(qml.math.fidelity(teleport(), original())), 6))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Сұлбадан соңғы CZ вентилін алып тастаңыз. Дәлдік қандай болады? Ал екі түзетуші вентильді де алып тастасаңыз ше? Нәтижені түсіндіріңіз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "We compare the final state of q2 with the initial state |ψ⟩. The measure of agreement is the fidelity: 1 means a perfect match."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, partial_trace, state_fidelity\n# the state we send\npsi = QuantumCircuit(1)\npsi.ry(1.1, 0); psi.rz(0.7, 0)\ntarget = Statevector(psi)\nqc = QuantumCircuit(3)\nqc.ry(1.1, 0); qc.rz(0.7, 0)    # 1. |ψ⟩ on q0\nqc.h(1); qc.cx(1, 2)            # 2. Bell pair q1–q2\nqc.cx(0, 1); qc.h(0)            # 3. Alice's operations\nqc.cx(1, 2); qc.cz(0, 2)        # 4. Bob's correction (deferred measurement)\nbob = partial_trace(Statevector(qc), [0, 1])   # keep only q2\nprint(\"fidelity:\", round(state_fidelity(bob, target), 6))   # 1.0",
+      "code_pennylane": "import pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\ndef prepare(wire):\n    qml.RY(1.1, wires=wire); qml.RZ(0.7, wires=wire)\n@qml.qnode(dev)\ndef teleport():\n    prepare(0)\n    qml.Hadamard(wires=1); qml.CNOT(wires=[1, 2])\n    qml.CNOT(wires=[0, 1]); qml.Hadamard(wires=0)\n    qml.CNOT(wires=[1, 2]); qml.CZ(wires=[0, 2])\n    return qml.density_matrix(wires=2)\n@qml.qnode(dev)\ndef original():\n    prepare(0)\n    return qml.density_matrix(wires=0)\nprint(\"fidelity:\", round(float(qml.math.fidelity(teleport(), original())), 6))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Remove the last CZ gate from the circuit. What does the fidelity become? And if you remove both correcting gates? Explain the result."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Где это используется",
+    "kk": "Бұл қайда қолданылады",
+    "en": "Where it is used"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Телепортация — базовый протокол квантовых сетей: так передают состояния между удалёнными квантовыми процессорами. Её экспериментально выполняли на расстояниях в сотни километров, в том числе с участием спутника (китайский эксперимент Micius, 2017). Внутри квантовых компьютеров похожие приёмы используют, чтобы «перемещать» состояния между далёкими кубитами."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Телепортация — кванттық желілердің базалық хаттамасы: күйлер алыстағы кванттық процессорлар арасында осылай беріледі. Ол жүздеген километр қашықтықта, соның ішінде спутниктің қатысуымен (Қытайдың Micius эксперименті, 2017) эксперименттік түрде орындалған. Кванттық компьютерлердің ішінде ұқсас тәсілдер күйлерді алыс кубиттер арасында «жылжыту» үшін қолданылады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Teleportation is the basic protocol of quantum networks: it is how states are transferred between distant quantum processors. It has been demonstrated over hundreds of kilometres, including with a satellite (China's Micius experiment, 2017). Inside quantum computers, similar techniques are used to \"move\" states between distant qubits."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему телепортация не позволяет передать информацию быстрее света?",
+    "kk": "Телепортация неге ақпаратты жарықтан жылдам беруге мүмкіндік бермейді?",
+    "en": "Why can't teleportation transmit information faster than light?"
+   },
+   "explanation": {
+    "ru": "Подумайте, что знает Боб о своём кубите до получения сообщения от Алисы.",
+    "kk": "Алисаның хабарын алғанға дейін Боб өз кубиті туралы не білетінін ойлаңыз.",
+    "en": "Think about what Bob knows about his qubit before Alice's message arrives."
+   },
+   "options": [
+    {
+     "ru": "Запутанность распространяется со скоростью света",
+     "kk": "Шатасу жарық жылдамдығымен таралады",
+     "en": "Entanglement spreads at the speed of light"
+    },
+    {
+     "ru": "Без двух классических битов кубит Боба случаен, а биты идут по обычному каналу",
+     "kk": "Екі классикалық битсіз Бобтың кубиті кездейсоқ, ал биттер кәдімгі арнамен жүреді",
+     "en": "Without the two classical bits Bob's qubit is random, and the bits travel over an ordinary channel"
+    },
+    {
+     "ru": "Телепортация работает только на малых расстояниях",
+     "kk": "Телепортация тек шағын қашықтықта жұмыс істейді",
+     "en": "Teleportation only works over short distances"
+    },
+    {
+     "ru": "Боб не может измерить свой кубит",
+     "kk": "Боб өз кубитін өлшей алмайды",
+     "en": "Bob cannot measure his qubit"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какие вентили применяет Боб для исправления?",
+    "kk": "Боб түзету үшін қандай вентильдерді қолданады?",
+    "en": "Which gates does Bob apply as a correction?"
+   },
+   "explanation": {
+    "ru": "Вспомните таблицу поправок: каждый бит Алисы отвечает за свой вентиль.",
+    "kk": "Түзетулер кестесін еске түсіріңіз: Алисаның әр биті өз вентиліне жауап береді.",
+    "en": "Recall the correction table: each of Alice's bits controls its own gate."
+   },
+   "options": [
+    {
+     "ru": "H и CNOT",
+     "kk": "H және CNOT",
+     "en": "H and CNOT"
+    },
+    {
+     "ru": "X и/или Z в зависимости от битов Алисы",
+     "kk": "Алисаның биттеріне байланысты X және/немесе Z",
+     "en": "X and/or Z depending on Alice's bits"
+    },
+    {
+     "ru": "Только H",
+     "kk": "Тек H",
+     "en": "Only H"
+    },
+    {
+     "ru": "Toffoli",
+     "kk": "Toffoli",
+     "en": "Toffoli"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что нужно Алисе и Бобу заранее?",
+    "kk": "Алиса мен Бобқа алдын ала не қажет?",
+    "en": "What do Alice and Bob need in advance?"
+   },
+   "explanation": {
+    "ru": "Вспомните, какой ресурс участники готовят до начала протокола.",
+    "kk": "Хаттама басталғанға дейін қатысушылар қандай ресурс дайындайтынын еске түсіріңіз.",
+    "en": "Recall which resource the parties prepare before the protocol starts."
+   },
+   "options": [
+    {
+     "ru": "Копия состояния |ψ⟩",
+     "kk": "|ψ⟩ күйінің көшірмесі",
+     "en": "A copy of the state |ψ⟩"
+    },
+    {
+     "ru": "Общая пара запутанных кубитов",
+     "kk": "Шатасқан кубиттердің ортақ жұбы",
+     "en": "A shared pair of entangled qubits"
+    },
+    {
+     "ru": "Квантовый канал между ними во время передачи",
+     "kk": "Беру кезінде олардың арасындағы кванттық арна",
+     "en": "A quantum channel between them during the transfer"
+    },
+    {
+     "ru": "Знание амплитуд α и β",
+     "kk": "α мен β амплитудаларын білу",
+     "en": "Knowledge of the amplitudes α and β"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Что важно запомнить",
+    "kk": "Есте сақтаңыз",
+    "en": "Key points"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Телепортация передаёт состояние кубита, используя запутанную пару и два классических бита.\nИсходное состояние у отправителя разрушается — копии не возникает.\nБез классических битов результат у получателя случаен, поэтому быстрее света передать ничего нельзя.\nСхема: пара Белла → CNOT и H у Алисы → измерение → X и/или Z у Боба.\nИзмерения можно заменить управляемыми вентилями (отложенное измерение)."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Телепортация шатасқан жұп пен екі классикалық бит арқылы кубит күйін береді.\nЖіберушідегі бастапқы күй бұзылады — көшірме пайда болмайды.\nКлассикалық биттерсіз алушыдағы нәтиже кездейсоқ, сондықтан жарықтан жылдам ештеңе беру мүмкін емес.\nСұлба: Белл жұбы → Алисадағы CNOT және H → өлшеу → Бобтағы X және/немесе Z.\nӨлшеулерді басқарылатын вентильдермен алмастыруға болады (кейінге қалдырылған өлшеу)."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Teleportation transfers a qubit's state using an entangled pair and two classical bits.\nThe original state at the sender is destroyed — no copy is created.\nWithout the classical bits the receiver's result is random, so nothing travels faster than light.\nCircuit: Bell pair → CNOT and H at Alice → measurement → X and/or Z at Bob.\nMeasurements can be replaced by controlled gates (deferred measurement)."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что означает точность (fidelity) 1 в нашем коде?",
+    "kk": "Біздің кодтағы 1-ге тең дәлдік (fidelity) нені білдіреді?",
+    "en": "What does a fidelity of 1 mean in our code?"
+   },
+   "explanation": {
+    "ru": "Fidelity измеряет сходство двух состояний. Что означает максимальное значение?",
+    "kk": "Fidelity екі күйдің ұқсастығын өлшейді. Оның ең үлкен мәні нені білдіреді?",
+    "en": "Fidelity measures how alike two states are. What does its maximum mean?"
+   },
+   "options": [
+    {
+     "ru": "Схема содержит одну ошибку",
+     "kk": "Сұлбада бір қате бар",
+     "en": "The circuit contains one error"
+    },
+    {
+     "ru": "Состояние кубита Боба полностью совпадает с исходным |ψ⟩",
+     "kk": "Бобтың кубитінің күйі бастапқы |ψ⟩ күйімен толық сәйкес келеді",
+     "en": "Bob's qubit state exactly matches the original |ψ⟩"
+    },
+    {
+     "ru": "Телепортация удалась в 1% случаев",
+     "kk": "Телепортация 1% жағдайда сәтті болды",
+     "en": "Teleportation succeeded in 1% of cases"
+    },
+    {
+     "ru": "Кубит находится в |1⟩",
+     "kk": "Кубит |1⟩ күйінде",
+     "en": "The qubit is in |1⟩"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

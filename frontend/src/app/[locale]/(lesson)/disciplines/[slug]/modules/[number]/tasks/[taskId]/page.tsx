@@ -65,7 +65,7 @@ export default async function ModuleTaskPage({ params }: { params: Params }) {
             { label: syl("module", { number: mod.number }) },
           ]}
         />
-        <p className="text-label uppercase text-primary">
+        <p className="text-label uppercase text-muted">
           {t("controlTitle")} · {syl("module", { number: mod.number })}
         </p>
         <h1 className="text-h3">{task.title}</h1>

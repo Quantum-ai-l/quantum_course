@@ -91,7 +91,7 @@ export function ExportDialog({
               aria-selected={f === format}
               data-autofocus={i === 0 ? true : undefined}
               onClick={() => setFormat(f)}
-              className={`-mb-px h-11 border-b-2 ${f === format ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"}`}
+              className={`-mb-px h-11 border-b-2 ${f === format ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
             >
               {t(f)}
             </button>

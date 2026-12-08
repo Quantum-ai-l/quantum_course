@@ -9,10 +9,10 @@ export type CalloutKind = "goals" | "analogy" | "note" | "try" | "remember";
  * как в спецификации экрана 7; фон серый у аналогии и «Попробуйте».
  */
 const LOOK: Record<CalloutKind, { line: string; bg: string; Icon: typeof Target }> = {
-  goals: { line: "border-primary", bg: "", Icon: Target },
+  goals: { line: "border-ink", bg: "", Icon: Target },
   analogy: { line: "border-quantum", bg: "bg-surface", Icon: Lightbulb },
   note: { line: "border-muted", bg: "", Icon: NotebookPen },
-  try: { line: "border-primary", bg: "bg-surface", Icon: ListChecks },
+  try: { line: "border-ink", bg: "bg-surface", Icon: ListChecks },
   remember: { line: "border-ink", bg: "", Icon: Bookmark },
 };
 

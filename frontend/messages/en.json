@@ -26,13 +26,27 @@
     "title": "Quantum computing: from theory to a real qubit",
     "lead": "An open platform for learning quantum computing: theory, an in-browser simulator and lab work on real SpinQ devices.",
     "ctaCatalog": "Course catalog",
-    "ctaAbout": "About the lab",
+    "ctaAbout": "About the platform",
     "figure": "The Bloch sphere: qubit state |ψ⟩",
-    "statsLabel": "The platform in numbers",
-    "statLessons": "{count, plural, one {lesson} other {lessons}} in the core course",
-    "statLabs": "{count, plural, one {lab assignment} other {lab assignments}}",
-    "statQubits": "{count, plural, one {qubit} other {qubits}} on a SpinQ device",
-    "statLibraries": "libraries: Qiskit and PennyLane",
+    "searchLabel": "Search",
+    "searchPlaceholder": "Course title, author or direction",
+    "language": "Course language",
+    "anyLanguage": "Any language",
+    "levelLabel": "Level",
+    "anyLevel": "Any level",
+    "level": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "spinq": "With SpinQ practice",
+    "searchSubmit": "Search",
+    "coursesLabel": "Directions",
+    "coursesTitle": "Courses",
+    "found": "Courses found: {count}",
+    "resetSearch": "Reset search",
+    "notFoundTitle": "No courses found",
+    "notFoundText": "Try changing the query or filters.",
     "methodLabel": "Method",
     "methodTitle": "How learning works",
     "step": {
@@ -49,9 +63,6 @@
         "text": "Lab work on a real NMR quantum computer, compared with simulation."
       }
     },
-    "disciplinesLabel": "Curriculum",
-    "disciplinesTitle": "Courses",
-    "allDisciplines": "All courses",
     "labLabel": "Hardware practice",
     "labTitle": "The SpinQ quantum lab",
     "labText": "The lab has SpinQ desktop quantum computers based on nuclear magnetic resonance. They run at room temperature without cryogenic cooling, so a circuit from a lesson can be run on real qubits and compared with the simulator.",
@@ -174,10 +185,8 @@
     "open": "Open",
     "lessonsLabel": "Lessons",
     "labsLabel": "Labs",
-    "creditsLabel": "Credits",
     "lessons": "{count, plural, one {# lesson} other {# lessons}}",
-    "labs": "{count, plural, one {# lab} other {# labs}}",
-    "credits": "{count, plural, one {# credit} other {# credits}}"
+    "labs": "{count, plural, one {# lab} other {# labs}}"
   },
   "syllabus": {
     "breadcrumbs": "Breadcrumbs",
@@ -191,6 +200,7 @@
     "open": "open",
     "part": {
       "theory": "theory",
+      "python": "Python",
       "qiskit": "Qiskit",
       "pennylane": "PennyLane",
       "quiz": "quiz",
@@ -204,10 +214,8 @@
     "progress": "Course progress",
     "progressValue": "{done} of {total} lessons",
     "start": "Start learning",
-    "credits": "Credits",
     "duration": "Duration",
     "hours": "≈ {count} h",
-    "semester": "Semester",
     "language": "Language",
     "versions": "Versions",
     "updated": "Updated",
@@ -468,6 +476,7 @@
     },
     "code": {
       "label": "Library",
+      "python": "Python",
       "qiskit": "Qiskit",
       "pennylane": "PennyLane",
       "copy": "Copy",
@@ -868,8 +877,6 @@
       "code": "Code",
       "slug": "Address (slug)",
       "slugHint": "Latin letters, digits and hyphens: /disciplines/…",
-      "credits": "Credits",
-      "semester": "Semester",
       "autosave": "Changes are saved immediately (in this browser until the API exists).",
       "loading": "Loading the course…",
       "loadError": "Could not load the course ({code}).",
@@ -908,7 +915,17 @@
       "deleteCourse": "Delete course",
       "deleteCourseTitle": "Delete the course?",
       "deleteCourseText": "The course «{title}» will be deleted together with its modules and lessons.",
-      "deleteForbidden": "This course has been published before, so only an administrator can delete it."
+      "deleteForbidden": "This course has been published before, so only an administrator can delete it.",
+      "direction": "Direction",
+      "level": "Level",
+      "notChosen": "Not selected",
+      "levels": {
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced"
+      },
+      "directionRequired": "Choose the course direction.",
+      "levelRequired": "Choose the course level."
     },
     "lesson": {
       "notFound": "Lesson not found.",
@@ -994,6 +1011,8 @@
       "figureReplace": "Replace figure",
       "alt": "Description for screen readers (alt)",
       "altHint": "Required: what the figure shows.",
+      "codeEmpty": "empty",
+      "codeLangs": "Code variant",
       "caption": "Caption",
       "tableRows": "Table rows: one row per line, cells separated by |",
       "tableHint": "The first row holds the column headings. Separate cells with |; to type a literal | inside a cell, write \\|. {min} to {max} columns, the same number in every row. Regular inline markup works in cells.",

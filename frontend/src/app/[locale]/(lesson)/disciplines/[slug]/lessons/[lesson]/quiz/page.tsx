@@ -61,7 +61,7 @@ export default async function QuizPage({ params }: { params: Params }) {
             { label: title },
           ]}
         />
-        <p className="text-label uppercase text-primary">
+        <p className="text-label uppercase text-muted">
           {title} · {lt("lessonN", { number: lesson.number })}
         </p>
         <h1 className="text-h3">{lesson.title}</h1>

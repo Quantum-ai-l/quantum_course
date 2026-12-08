@@ -65,6 +65,12 @@ class PublishStatus(enum.StrEnum):
     archived = "archived"
 
 
+class CourseLevel(enum.StrEnum):
+    beginner = "beginner"
+    intermediate = "intermediate"
+    advanced = "advanced"
+
+
 class ProgressStatus(enum.StrEnum):
     not_started = "not_started"
     in_progress = "in_progress"
@@ -146,6 +152,7 @@ class LibraryKind(enum.StrEnum):
 ALL_ENUMS: list[tuple[type[enum.Enum], str]] = [
     (UserRole, "user_role"),
     (PublishStatus, "publish_status"),
+    (CourseLevel, "course_level"),
     (ProgressStatus, "progress_status"),
     (EnrollmentStatus, "enrollment_status"),
     (SubmissionStatus, "submission_status"),

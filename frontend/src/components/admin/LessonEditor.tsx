@@ -440,7 +440,7 @@ export function LessonEditor({
 
         <div role="tablist" aria-label={t("sections")} className="flex gap-6 border-b border-line">
           {(["steps", "quiz", "settings"] as const).map((k) => (
-            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px h-11 border-b-2 ${tab === k ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"}`}>
+            <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`-mb-px h-11 border-b-2 ${tab === k ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
               {t(`tab.${k}`)}
             </button>
           ))}

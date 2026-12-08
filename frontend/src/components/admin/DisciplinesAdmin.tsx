@@ -87,7 +87,7 @@ export function DisciplinesAdmin() {
         {!isTeacher && (
           <div role="tablist" aria-label={t("filter")} className="flex gap-6 border-b border-line">
             {(["all", "review"] as const).map((k) => (
-              <button key={k} role="tab" type="button" aria-selected={filter === k} onClick={() => setFilter(k)} className={`-mb-px h-11 border-b-2 ${filter === k ? "border-primary font-medium text-primary" : "border-transparent text-muted hover:text-ink"}`}>
+              <button key={k} role="tab" type="button" aria-selected={filter === k} onClick={() => setFilter(k)} className={`-mb-px h-11 border-b-2 ${filter === k ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
                 {k === "review" ? t("filterReview", { count: reviewCount }) : t("filterAll")}
               </button>
             ))}
@@ -129,7 +129,7 @@ export function DisciplinesAdmin() {
               <tbody>
                 {courses.map((c) => (
                   <tr key={c.id} className="border-b border-line">
-                    <td className="py-4 pr-4 font-mono text-code text-primary">{c.code}</td>
+                    <td className="py-4 pr-4 font-mono text-code text-muted">{c.code}</td>
                     <th scope="row" className="py-4 pr-4 font-medium">
                       <Link href={`/admin/disciplines/${c.id}`} className="text-ink hover:text-primary">
                         {c.titles[locale] || c.titles.ru}

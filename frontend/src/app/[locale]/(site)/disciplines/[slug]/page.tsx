@@ -84,7 +84,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
           <ol className="border-t border-line">
             {d.outcomes.map((o, i) => (
               <li key={i} className="grid grid-cols-num border-b border-line py-4">
-                <span className="font-mono text-code text-primary">[{String(i + 1).padStart(2, "0")}]</span>
+                <span className="font-mono text-code text-muted">[{String(i + 1).padStart(2, "0")}]</span>
                 <span>{o}</span>
               </li>
             ))}
@@ -108,9 +108,11 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                   <header className="flex flex-col gap-2 border-b border-line bg-surface px-4 py-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="flex items-baseline gap-4 text-h4">
-                        <span className="font-mono text-code font-normal text-muted">
-                          {t("module", { number: String(m.number).padStart(2, "0") })}
+                        {/* номер модуля крупно и жирно, слово «Модуль» — только для экранных дикторов */}
+                        <span aria-hidden="true" className="shrink-0 font-serif text-h3 font-bold tabular-nums text-ink">
+                          {m.number}
                         </span>
+                        <span className="sr-only">{t("module", { number: m.number })}</span>
                         {m.title}
                       </h3>
                       <span className="font-mono text-label text-muted">
@@ -118,7 +120,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                       </span>
                     </div>
                     {/* состояние модуля — иконкой и текстом, не только цветом */}
-                    {state === "preview" && <span className="text-label uppercase text-primary">{t("modulePreview")}</span>}
+                    {state === "preview" && <span className="text-label uppercase text-ink">{t("modulePreview")}</span>}
                     {state === "completed" && (
                       <span className="inline-flex items-center gap-1 text-label uppercase text-success">
                         <Check aria-hidden="true" size={14} strokeWidth={2} /> {t("moduleDone")}
@@ -286,9 +288,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
           )}
           <dl className="flex flex-col border-t border-line">
             {[
-              [t("credits"), d.credits ? c("credits", { count: d.credits }) : "—"],
               [t("duration"), t("hours", { count: Math.round(totalMin / 60) })],
-              [t("semester"), d.semester ? String(d.semester) : "—"],
               [t("language"), d.languages.map((l) => langName(l)).join(", ")],
               [t("versions"), `Qiskit ${LIBRARY_VERSIONS.qiskit}, PennyLane ${LIBRARY_VERSIONS.pennylane}`],
               [t("updated"), format.dateTime(new Date(d.updated_at), { dateStyle: "short" })],
@@ -300,7 +300,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
             ))}
           </dl>
           {d.labs.some((l) => l.requires_device) && (
-            <p className="border-l-2 border-primary pl-4 text-muted">{t("deviceNote")}</p>
+            <p className="border-l-2 border-ink pl-4 text-muted">{t("deviceNote")}</p>
           )}
         </div>
       </aside>

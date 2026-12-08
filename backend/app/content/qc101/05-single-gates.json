@@ -1,0 +1,841 @@
+{
+ "discipline": "QC 101",
+ "number": 5,
+ "slug": "05-single-gates",
+ "module": 2,
+ "duration_min": 35,
+ "title": {
+  "ru": "Однокубитные вентили",
+  "kk": "Бір кубитті вентильдер",
+  "en": "Single-qubit gates"
+ },
+ "module_title": {
+  "ru": "Квантовые вентили и схемы",
+  "kk": "Кванттық вентильдер және сұлбалар",
+  "en": "Quantum gates and circuits"
+ },
+ "terms": {
+  "quantum-gate": {
+   "ru": {
+    "term": "Квантовый вентиль",
+    "definition": "Обратимое преобразование состояния кубита, которое поворачивает его стрелку на сфере Блоха."
+   },
+   "kk": {
+    "term": "Кванттық вентиль",
+    "definition": "Кубит күйінің қайтымды түрлендіруі, ол Блох сферасындағы бағыттаушыны бұрады."
+   },
+   "en": {
+    "term": "Quantum gate",
+    "definition": "A reversible transformation of a qubit state that rotates its arrow on the Bloch sphere."
+   }
+  },
+  "phase": {
+   "ru": {
+    "term": "Фаза",
+    "definition": "Знак или угол комплексной амплитуды: она не меняет вероятности измерения, но отличает состояния |+⟩ и |−⟩."
+   },
+   "kk": {
+    "term": "Фаза",
+    "definition": "Кешенді амплитуданың таңбасы немесе бұрышы: ол өлшеу ықтималдығын өзгертпейді, бірақ |+⟩ және |−⟩ күйлерін ажыратады."
+   },
+   "en": {
+    "term": "Phase",
+    "definition": "The sign or angle of a complex amplitude: it does not change measurement probabilities but distinguishes the states |+⟩ and |−⟩."
+   }
+  },
+  "rotation-gate": {
+   "ru": {
+    "term": "Поворотный вентиль",
+    "definition": "Вентиль RX, RY или RZ, который поворачивает состояние кубита вокруг оси на произвольный угол θ."
+   },
+   "kk": {
+    "term": "Бұрылыс вентилі",
+    "definition": "Кубит күйін ось айнала кез келген θ бұрышына бұратын RX, RY немесе RZ вентилі."
+   },
+   "en": {
+    "term": "Rotation gate",
+    "definition": "An RX, RY or RZ gate that rotates the qubit state about an axis by an arbitrary angle θ."
+   }
+  }
+ },
+ "circuits": {
+  "xhzh": {
+   "title": "X · H · Z · H на одном кубите",
+   "definition": {
+    "version": 1,
+    "num_qubits": 1,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "x",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "z",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ]
+     ]
+    }
+   }
+  },
+  "rotations": {
+   "title": "Rx(π/2) · Ry(π/3) · Rz(π/4) на одном кубите",
+   "definition": {
+    "version": 1,
+    "num_qubits": 1,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "rx",
+      "targets": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "gate": "ry",
+      "targets": [
+       0
+      ],
+      "params": [
+       1.0471975511965976
+      ]
+     },
+     {
+      "gate": "rz",
+      "targets": [
+       0
+      ],
+      "params": [
+       0.7853981633974483
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Познакомиться с основными однокубитными вентилями X, H, Z, а также Y, S, T.\nПонимать вентиль как поворот стрелки на [[термин:bloch-sphere|сфере Блоха]].\nОсвоить [[термин:rotation-gate|поворотные вентили]] RX, RY, RZ — основу квантовых нейросетей из модуля 4."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Негізгі бір кубитті X, H, Z вентильдерімен, сондай-ақ Y, S, T вентильдерімен танысу.\nВентильді [[термин:bloch-sphere|Блох сферасындағы]] бағыттаушының бұрылысы ретінде түсіну.\nRX, RY, RZ [[термин:rotation-gate|бұрылыс вентильдерін]] меңгеру — 4-модульдегі кванттық нейрондық желілердің негізі."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Learn the main single-qubit gates X, H and Z, as well as Y, S and T.\nUnderstand a gate as a rotation of the arrow on the [[термин:bloch-sphere|Bloch sphere]].\nMaster the [[термин:rotation-gate|rotation gates]] RX, RY and RZ — the basis of the quantum neural networks in Module 4."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Вентиль — это поворот",
+    "kk": "Вентиль — бұл бұрылыс",
+    "en": "A gate is a rotation"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В классической схеме вентиль переключает биты. В квантовой схеме вентиль преобразует состояние кубита: поворачивает стрелку на сфере Блоха. Важное отличие: любой [[термин:quantum-gate|квантовый вентиль]] обратим — по результату всегда можно восстановить исходное состояние, применив обратный поворот."
+     },
+     {
+      "type": "paragraph",
+      "text": "Математически вентиль — это матрица 2×2, которая умножается на столбец амплитуд (α, β). Матрицы мы приводим для справки: чтобы пользоваться вентилями, достаточно помнить, что каждый из них делает."
+     },
+     {
+      "type": "paragraph",
+      "text": "X меняет местами |0⟩ и |1⟩: X|0⟩ = |1⟩, X|1⟩ = |0⟩. Для суперпозиции он меняет местами амплитуды: X(α|0⟩ + β|1⟩) = β|0⟩ + α|1⟩. На сфере Блоха это поворот на 180° вокруг оси X."
+     },
+     {
+      "type": "formula",
+      "tex": "X = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Классикалық сұлбада вентиль биттерді ауыстырып қосады. Кванттық сұлбада вентиль кубиттің күйін түрлендіреді: Блох сферасындағы бағыттаушыны бұрады. Маңызды айырмашылық: кез келген [[термин:quantum-gate|кванттық вентиль]] қайтымды — кері бұрылысты қолданып, нәтижеден бастапқы күйді әрқашан қалпына келтіруге болады."
+     },
+     {
+      "type": "paragraph",
+      "text": "Математикалық тұрғыдан вентиль — амплитудалар бағанына (α, β) көбейтілетін 2×2 матрица. Матрицаларды анықтама үшін береміз: вентильдерді қолдану үшін олардың әрқайсысы не істейтінін есте сақтау жеткілікті."
+     },
+     {
+      "type": "paragraph",
+      "text": "X |0⟩ мен |1⟩ күйлерінің орнын ауыстырады: X|0⟩ = |1⟩, X|1⟩ = |0⟩. Суперпозиция үшін ол амплитудалардың орнын ауыстырады: X(α|0⟩ + β|1⟩) = β|0⟩ + α|1⟩. Блох сферасында бұл X осін айнала 180°-қа бұрылу."
+     },
+     {
+      "type": "formula",
+      "tex": "X = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In a classical circuit a gate switches bits. In a quantum circuit a gate transforms the state of a qubit: it rotates the arrow on the Bloch sphere. One important difference: every [[термин:quantum-gate|quantum gate]] is reversible — the original state can always be recovered by applying the inverse rotation."
+     },
+     {
+      "type": "paragraph",
+      "text": "Mathematically a gate is a 2×2 matrix that multiplies the column of amplitudes (α, β). We give the matrices for reference; to use the gates it is enough to remember what each one does."
+     },
+     {
+      "type": "paragraph",
+      "text": "X swaps |0⟩ and |1⟩: X|0⟩ = |1⟩, X|1⟩ = |0⟩. For a superposition it swaps the amplitudes: X(α|0⟩ + β|1⟩) = β|0⟩ + α|1⟩. On the Bloch sphere this is a 180° rotation about the X axis."
+     },
+     {
+      "type": "formula",
+      "tex": "X = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что даёт вентиль X, применённый к |1⟩?",
+    "kk": "|1⟩ күйіне қолданылған X вентилі не береді?",
+    "en": "What does the X gate give when applied to |1⟩?"
+   },
+   "explanation": {
+    "ru": "X — квантовый аналог НЕ. Примените его к заданному состоянию.",
+    "kk": "X — ЕМЕС амалының кванттық баламасы. Оны берілген күйге қолданыңыз.",
+    "en": "X is the quantum counterpart of NOT. Apply it to the given state."
+   },
+   "options": [
+    {
+     "ru": "|0⟩",
+     "kk": "|0⟩",
+     "en": "|0⟩"
+    },
+    {
+     "ru": "|1⟩",
+     "kk": "|1⟩",
+     "en": "|1⟩"
+    },
+    {
+     "ru": "(|0⟩ + |1⟩)/√2",
+     "kk": "(|0⟩ + |1⟩)/√2",
+     "en": "(|0⟩ + |1⟩)/√2"
+    },
+    {
+     "ru": "−|1⟩",
+     "kk": "−|1⟩",
+     "en": "−|1⟩"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Вентиль H — вентиль Адамара",
+    "kk": "H вентилі — Адамар вентилі",
+    "en": "The H gate — the Hadamard gate"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "H создаёт суперпозицию из базового состояния и возвращает обратно:"
+     },
+     {
+      "type": "formula",
+      "tex": "H|0\\rangle = \\frac{|0\\rangle + |1\\rangle}{\\sqrt{2}} = |+\\rangle, \\quad H|1\\rangle = \\frac{|0\\rangle - |1\\rangle}{\\sqrt{2}} = |-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Состояния |+⟩ и |−⟩ дают при измерении одинаковые вероятности 50/50 — они отличаются только знаком амплитуды, то есть [[термин:phase|фазой]]. Если применить H ещё раз, получим обратно |0⟩ и |1⟩: H·H = I (тождественное преобразование). Это и есть ответ на задание из занятия 4: после X и H кубит в состоянии |−⟩ — вероятности те же, но состояние другое."
+     },
+     {
+      "type": "formula",
+      "tex": "H = \\frac{1}{\\sqrt{2}} \\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "H базалық күйден суперпозиция жасайды және кері қайтарады:"
+     },
+     {
+      "type": "formula",
+      "tex": "H|0\\rangle = \\frac{|0\\rangle + |1\\rangle}{\\sqrt{2}} = |+\\rangle, \\quad H|1\\rangle = \\frac{|0\\rangle - |1\\rangle}{\\sqrt{2}} = |-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "|+⟩ және |−⟩ күйлері өлшегенде бірдей 50/50 ықтималдық береді — олар тек амплитуданың таңбасымен, яғни [[термин:phase|фазасымен]] ерекшеленеді. H-ты тағы бір рет қолдансақ, |0⟩ және |1⟩ күйлеріне қайта ораламыз: H·H = I (тепе-тең түрлендіру). Бұл 4-сабақтағы тапсырманың жауабы: X пен H-тан кейін кубит |−⟩ күйінде болады — ықтималдықтар сол, бірақ күй басқа."
+     },
+     {
+      "type": "formula",
+      "tex": "H = \\frac{1}{\\sqrt{2}} \\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "H creates a superposition from a basis state and turns it back again:"
+     },
+     {
+      "type": "formula",
+      "tex": "H|0\\rangle = \\frac{|0\\rangle + |1\\rangle}{\\sqrt{2}} = |+\\rangle, \\quad H|1\\rangle = \\frac{|0\\rangle - |1\\rangle}{\\sqrt{2}} = |-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "The states |+⟩ and |−⟩ give the same 50/50 probabilities when measured — they differ only in the sign of an amplitude, that is, in [[термин:phase|phase]]. Applying H again gives back |0⟩ and |1⟩: H·H = I (the identity). This answers the exercise from Lesson 4: after X and H the qubit is in the state |−⟩ — same probabilities, different state."
+     },
+     {
+      "type": "formula",
+      "tex": "H = \\frac{1}{\\sqrt{2}} \\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix}"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что получится, если дважды применить H к |0⟩?",
+    "kk": "|0⟩ күйіне H-ты екі рет қолдансақ не шығады?",
+    "en": "What do you get by applying H twice to |0⟩?"
+   },
+   "explanation": {
+    "ru": "Примените H два раза подряд и следите за знаками амплитуд.",
+    "kk": "H вентилін қатарынан екі рет қолданып, амплитудалардың таңбаларын қадағалаңыз.",
+    "en": "Apply H twice in a row and keep track of the amplitude signs."
+   },
+   "options": [
+    {
+     "ru": "|1⟩",
+     "kk": "|1⟩",
+     "en": "|1⟩"
+    },
+    {
+     "ru": "|0⟩",
+     "kk": "|0⟩",
+     "en": "|0⟩"
+    },
+    {
+     "ru": "|+⟩",
+     "kk": "|+⟩",
+     "en": "|+⟩"
+    },
+    {
+     "ru": "Случайный результат",
+     "kk": "Кездейсоқ нәтиже",
+     "en": "A random result"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Состояния |+⟩ и |−⟩ при измерении дают:",
+    "kk": "|+⟩ және |−⟩ күйлері өлшегенде:",
+    "en": "When measured, the states |+⟩ and |−⟩ give:"
+   },
+   "explanation": {
+    "ru": "Выпишите амплитуды обоих состояний и возведите их модули в квадрат.",
+    "kk": "Екі күйдің амплитудаларын жазып, модульдерін квадраттаңыз.",
+    "en": "Write out the amplitudes of both states and square their magnitudes."
+   },
+   "options": [
+    {
+     "ru": "|+⟩ всегда 0, |−⟩ всегда 1",
+     "kk": "|+⟩ әрқашан 0, |−⟩ әрқашан 1 береді",
+     "en": "|+⟩ always 0, |−⟩ always 1"
+    },
+    {
+     "ru": "Одинаковые вероятности 50/50; они отличаются только фазой",
+     "kk": "Бірдей 50/50 ықтималдық береді; олар тек фазасымен ерекшеленеді",
+     "en": "The same 50/50 probabilities; they differ only in phase"
+    },
+    {
+     "ru": "Разные вероятности",
+     "kk": "Әртүрлі ықтималдық береді",
+     "en": "Different probabilities"
+    },
+    {
+     "ru": "Ошибку измерения",
+     "kk": "Өлшеу қатесін береді",
+     "en": "A measurement error"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Вентиль Z — смена фазы",
+    "kk": "Z вентилі — фазаны өзгерту",
+    "en": "The Z gate — a phase flip"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Z не трогает |0⟩, а у |1⟩ меняет знак: Z|1⟩ = −|1⟩. Значит, Z|+⟩ = |−⟩. Вероятности после Z не меняются, но меняется фаза — поворот на 180° вокруг вертикальной оси Z."
+     },
+     {
+      "type": "paragraph",
+      "text": "Фазу можно «проявить» с помощью H: H·Z·H = X. Схема ниже показывает это на практике: X переводит |0⟩ в |1⟩, затем H·Z·H действует как ещё один X и возвращает |0⟩."
+     },
+     {
+      "type": "circuit",
+      "circuit": "xhzh"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Z |0⟩-ге тиіспейді, ал |1⟩-дің таңбасын өзгертеді: Z|1⟩ = −|1⟩. Демек, Z|+⟩ = |−⟩. Z-тен кейін ықтималдықтар өзгермейді, бірақ фаза өзгереді — тік Z осін айнала 180°-қа бұрылу."
+     },
+     {
+      "type": "paragraph",
+      "text": "Фазаны H көмегімен «айқындауға» болады: H·Z·H = X. Төмендегі сұлба мұны іс жүзінде көрсетеді: X |0⟩-ді |1⟩-ге өткізеді, содан кейін H·Z·H тағы бір X ретінде әрекет етіп, |0⟩-ді қайтарады."
+     },
+     {
+      "type": "circuit",
+      "circuit": "xhzh"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Z leaves |0⟩ unchanged and flips the sign of |1⟩: Z|1⟩ = −|1⟩. Hence Z|+⟩ = |−⟩. Probabilities do not change after Z, but the phase does — a 180° rotation about the vertical Z axis."
+     },
+     {
+      "type": "paragraph",
+      "text": "Phase can be \"revealed\" using H: H·Z·H = X. The circuit below shows this in practice: X takes |0⟩ to |1⟩, then H·Z·H acts as another X and returns |0⟩."
+     },
+     {
+      "type": "circuit",
+      "circuit": "xhzh"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой вентиль меняет только фазу, не меняя вероятностей?",
+    "kk": "Қай вентиль ықтималдықтарды өзгертпей, тек фазаны өзгертеді?",
+    "en": "Which gate changes only the phase without changing the probabilities?"
+   },
+   "explanation": {
+    "ru": "Ищите вентиль, который меняет знак одной амплитуды, но не её модуль.",
+    "kk": "Амплитуданың модулін емес, тек таңбасын өзгертетін вентильді іздеңіз.",
+    "en": "Look for the gate that changes the sign of an amplitude but not its magnitude."
+   },
+   "options": [
+    {
+     "ru": "X",
+     "kk": "X",
+     "en": "X"
+    },
+    {
+     "ru": "H",
+     "kk": "H",
+     "en": "H"
+    },
+    {
+     "ru": "Z",
+     "kk": "Z",
+     "en": "Z"
+    },
+    {
+     "ru": "RY",
+     "kk": "RY",
+     "en": "RY"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Вентили Y, S и T",
+    "kk": "Y, S және T вентильдері",
+    "en": "The Y, S and T gates"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Y — поворот на 180° вокруг оси Y; сочетает действие X и Z: Y|0⟩ = i|1⟩, Y|1⟩ = −i|0⟩.\nS — поворот фазы на 90°: S|1⟩ = i|1⟩. Два вентиля S дают Z.\nT — поворот фазы на 45°: T|1⟩ = $e^{i\\pi/4}$|1⟩. Два вентиля T дают S."
+     },
+     {
+      "type": "paragraph",
+      "text": "Вентили H и T вместе с CNOT (занятие 6) образуют универсальный набор: из них можно с любой точностью собрать любую квантовую схему."
+     },
+     {
+      "type": "table",
+      "text": "Вентиль | Действие на сфере Блоха | Что делает с \\|0⟩ и \\|1⟩\n**X** | 180° вокруг оси X | меняет \\|0⟩ и \\|1⟩\n**Y** | 180° вокруг оси Y | меняет и добавляет фазу ±i\n**Z** | 180° вокруг оси Z | меняет знак \\|1⟩\n**H** | 180° вокруг диагонали X+Z | \\|0⟩ → \\|+⟩, \\|1⟩ → \\|−⟩\n**S** | 90° вокруг оси Z | \\|1⟩ → i\\|1⟩\n**T** | 45° вокруг оси Z | \\|1⟩ → $e^{i\\pi/4}$\\|1⟩"
+     }
+    ],
+    "kk": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Y — Y осін айнала 180°-қа бұрылу; X пен Z әрекетін біріктіреді: Y|0⟩ = i|1⟩, Y|1⟩ = −i|0⟩.\nS — фазаны 90°-қа бұру: S|1⟩ = i|1⟩. Екі S вентилі Z береді.\nT — фазаны 45°-қа бұру: T|1⟩ = $e^{i\\pi/4}$|1⟩. Екі T вентилі S береді."
+     },
+     {
+      "type": "paragraph",
+      "text": "H және T вентильдері CNOT-пен (6-сабақ) бірге әмбебап жиын құрайды: олардан кез келген кванттық сұлбаны кез келген дәлдікпен құрастыруға болады."
+     },
+     {
+      "type": "table",
+      "text": "Вентиль | Блох сферасындағы әрекеті | \\|0⟩ және \\|1⟩ күйлерімен не істейді\n**X** | X осін айнала 180° | \\|0⟩ мен \\|1⟩ орнын ауыстырады\n**Y** | Y осін айнала 180° | орнын ауыстырып, ±i фазасын қосады\n**Z** | Z осін айнала 180° | \\|1⟩ таңбасын өзгертеді\n**H** | X+Z диагоналін айнала 180° | \\|0⟩ → \\|+⟩, \\|1⟩ → \\|−⟩\n**S** | Z осін айнала 90° | \\|1⟩ → i\\|1⟩\n**T** | Z осін айнала 45° | \\|1⟩ → $e^{i\\pi/4}$\\|1⟩"
+     }
+    ],
+    "en": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Y — a 180° rotation about the Y axis; it combines the action of X and Z: Y|0⟩ = i|1⟩, Y|1⟩ = −i|0⟩.\nS — a 90° phase rotation: S|1⟩ = i|1⟩. Two S gates make a Z.\nT — a 45° phase rotation: T|1⟩ = $e^{i\\pi/4}$|1⟩. Two T gates make an S."
+     },
+     {
+      "type": "paragraph",
+      "text": "Together with CNOT (Lesson 6), the H and T gates form a universal set: any quantum circuit can be built from them to any desired accuracy."
+     },
+     {
+      "type": "table",
+      "text": "Gate | Action on the Bloch sphere | Effect on \\|0⟩ and \\|1⟩\n**X** | 180° about the X axis | swaps \\|0⟩ and \\|1⟩\n**Y** | 180° about the Y axis | swaps and adds a phase ±i\n**Z** | 180° about the Z axis | flips the sign of \\|1⟩\n**H** | 180° about the X+Z diagonal | \\|0⟩ → \\|+⟩, \\|1⟩ → \\|−⟩\n**S** | 90° about the Z axis | \\|1⟩ → i\\|1⟩\n**T** | 45° about the Z axis | \\|1⟩ → $e^{i\\pi/4}$\\|1⟩"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Поворотные вентили RX, RY, RZ",
+    "kk": "RX, RY, RZ бұрылыс вентильдері",
+    "en": "The rotation gates RX, RY, RZ"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "X, Y, Z поворачивают стрелку ровно на 180°. Поворотные вентили делают то же самое на любой угол θ:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "RX(θ) — поворот на угол θ вокруг оси X;\nRY(θ) — поворот вокруг оси Y;\nRZ(θ) — поворот вокруг оси Z (меняет только фазу)."
+     },
+     {
+      "type": "paragraph",
+      "text": "Для RY есть простая формула, которой мы уже пользовались в занятии 2:"
+     },
+     {
+      "type": "formula",
+      "tex": "R_Y(\\theta)|0\\rangle = \\cos\\frac{\\theta}{2}|0\\rangle + \\sin\\frac{\\theta}{2}|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "При θ = 0 состояние не меняется, при θ = π получаем |1⟩, при θ = π/2 — равную суперпозицию."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Поворотный вентиль — как ручка регулятора громкости, а X — как переключатель «вкл/выкл». Угол θ — это параметр, который можно плавно менять. В модуле 4 именно такие углы будут «весами» квантовой нейросети, и компьютер будет подбирать их при обучении."
+     },
+     {
+      "type": "circuit",
+      "circuit": "rotations"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "X, Y, Z бағыттаушыны дәл 180°-қа бұрады. Бұрылыс вентильдері дәл осыны кез келген θ бұрышына жасайды:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "RX(θ) — X осін айнала θ бұрышына бұрылу;\nRY(θ) — Y осін айнала бұрылу;\nRZ(θ) — Z осін айнала бұрылу (тек фазаны өзгертеді)."
+     },
+     {
+      "type": "paragraph",
+      "text": "RY үшін 2-сабақта қолданған қарапайым формула бар:"
+     },
+     {
+      "type": "formula",
+      "tex": "R_Y(\\theta)|0\\rangle = \\cos\\frac{\\theta}{2}|0\\rangle + \\sin\\frac{\\theta}{2}|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "θ = 0 болғанда күй өзгермейді, θ = π болғанда |1⟩ аламыз, θ = π/2 болғанда — тең суперпозиция."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Бұрылыс вентилі — дыбыс қаттылығын реттейтін тұтқа сияқты, ал X — «қосу/өшіру» ажыратқышы сияқты. θ бұрышы — бірқалыпты өзгертуге болатын параметр. 4-модульде дәл осындай бұрыштар кванттық нейрондық желінің «салмақтары» болады, ал компьютер оларды оқыту кезінде іріктеп табады."
+     },
+     {
+      "type": "circuit",
+      "circuit": "rotations"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "X, Y and Z rotate the arrow by exactly 180°. Rotation gates do the same by any angle θ:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "RX(θ) — a rotation by θ about the X axis;\nRY(θ) — a rotation about the Y axis;\nRZ(θ) — a rotation about the Z axis (changes only the phase)."
+     },
+     {
+      "type": "paragraph",
+      "text": "RY has a simple formula that we already used in Lesson 2:"
+     },
+     {
+      "type": "formula",
+      "tex": "R_Y(\\theta)|0\\rangle = \\cos\\frac{\\theta}{2}|0\\rangle + \\sin\\frac{\\theta}{2}|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "For θ = 0 the state does not change, θ = π gives |1⟩, and θ = π/2 gives an equal superposition."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "A rotation gate is like a volume knob, while X is like an on/off switch. The angle θ is a parameter that can be changed smoothly. In Module 4 exactly these angles will be the \"weights\" of a quantum neural network, and the computer will tune them during training."
+     },
+     {
+      "type": "circuit",
+      "circuit": "rotations"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Чему равна вероятность получить 1 после RY(π/2)|0⟩?",
+    "kk": "RY(π/2)|0⟩-ден кейін 1 алу ықтималдығы қандай?",
+    "en": "What is the probability of getting 1 after RY(π/2)|0⟩?"
+   },
+   "explanation": {
+    "ru": "Используйте формулу вероятности для RY(θ): в неё входит половина угла.",
+    "kk": "RY(θ) үшін ықтималдық формуласын қолданыңыз: онда бұрыштың жартысы алынады.",
+    "en": "Use the probability formula for RY(θ): it involves half the angle."
+   },
+   "options": [
+    {
+     "ru": "0",
+     "kk": "0",
+     "en": "0"
+    },
+    {
+     "ru": "25%",
+     "kk": "25%",
+     "en": "25%"
+    },
+    {
+     "ru": "50%",
+     "kk": "50%",
+     "en": "50%"
+    },
+    {
+     "ru": "100%",
+     "kk": "100%",
+     "en": "100%"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: вентили в действии",
+    "kk": "Код: вентильдер әрекетте",
+    "en": "Code: gates in action"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Проверим, что делает каждый вентиль с |0⟩, и убедимся, что H·Z·H = X."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\nfor name in [\"x\", \"h\", \"y\", \"s\", \"t\"]:\n    qc = QuantumCircuit(1)\n    getattr(qc, name)(0)            # применить вентиль по имени\n    print(name.upper(), np.round(Statevector(qc).data, 3))\n# H·Z·H действует как X\nhzh = QuantumCircuit(1)\nhzh.h(0); hzh.z(0); hzh.h(0)\nprint(\"HZH = X:\", Operator(hzh).equiv(Operator.from_label(\"X\")))\n# RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩\nfor theta in [0, np.pi / 2, np.pi]:\n    qc = QuantumCircuit(1)\n    qc.ry(theta, 0)\n    print(f\"RY({theta:.2f})\", np.round(Statevector(qc).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef apply(gate):\n    gate(wires=0)\n    return qml.state()\nfor gate in [qml.PauliX, qml.Hadamard, qml.PauliY, qml.S, qml.T]:\n    print(gate.__name__, np.round(apply(gate), 3))\n@qml.qnode(dev)\ndef ry(theta):\n    qml.RY(theta, wires=0)\n    return qml.probs(wires=0)\nfor theta in [0, np.pi / 2, np.pi]:\n    print(f\"RY({theta:.2f})\", np.round(ry(theta), 3))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Обратите внимание: S и T не меняют |0⟩ — они поворачивают только фазу |1⟩. Их действие станет заметно, если сначала создать суперпозицию вентилем H."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Подберите угол θ, при котором RY(θ)|0⟩ даёт 1 с вероятностью 25%. Подсказка: sin²(θ/2) = 0,25."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Квантовый вентиль — поворот стрелки на сфере Блоха; все вентили обратимы.\nX меняет |0⟩ и |1⟩, H создаёт суперпозицию |±⟩, Z меняет фазу (знак |1⟩).\nФазу не видно в одном измерении, но её «проявляет» H: H·Z·H = X.\nS и T — повороты фазы на 90° и 45°; H, T и CNOT образуют универсальный набор.\nRX, RY, RZ поворачивают на любой угол θ; RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Әр вентильдің |0⟩-мен не істейтінін тексеріп, H·Z·H = X екеніне көз жеткізейік."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\nfor name in [\"x\", \"h\", \"y\", \"s\", \"t\"]:\n    qc = QuantumCircuit(1)\n    getattr(qc, name)(0)            # вентильді атауы бойынша қолдану\n    print(name.upper(), np.round(Statevector(qc).data, 3))\n# H·Z·H X сияқты әрекет етеді\nhzh = QuantumCircuit(1)\nhzh.h(0); hzh.z(0); hzh.h(0)\nprint(\"HZH = X:\", Operator(hzh).equiv(Operator.from_label(\"X\")))\n# RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩\nfor theta in [0, np.pi / 2, np.pi]:\n    qc = QuantumCircuit(1)\n    qc.ry(theta, 0)\n    print(f\"RY({theta:.2f})\", np.round(Statevector(qc).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef apply(gate):\n    gate(wires=0)\n    return qml.state()\nfor gate in [qml.PauliX, qml.Hadamard, qml.PauliY, qml.S, qml.T]:\n    print(gate.__name__, np.round(apply(gate), 3))\n@qml.qnode(dev)\ndef ry(theta):\n    qml.RY(theta, wires=0)\n    return qml.probs(wires=0)\nfor theta in [0, np.pi / 2, np.pi]:\n    print(f\"RY({theta:.2f})\", np.round(ry(theta), 3))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Назар аударыңыз: S және T |0⟩-ді өзгертпейді — олар тек |1⟩-дің фазасын бұрады. Олардың әрекеті алдымен H вентилімен суперпозиция жасасаңыз байқалады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "RY(θ)|0⟩ 25% ықтималдықпен 1 беретін θ бұрышын табыңыз. Кеңес: sin²(θ/2) = 0,25."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кванттық вентиль — Блох сферасындағы бағыттаушының бұрылысы; барлық вентиль қайтымды.\nX |0⟩ мен |1⟩ орнын ауыстырады, H |±⟩ суперпозициясын жасайды, Z фазаны (|1⟩ таңбасын) өзгертеді.\nФаза бір өлшеуде көрінбейді, бірақ оны H «айқындайды»: H·Z·H = X.\nS және T — фазаны 90° және 45°-қа бұру; H, T және CNOT әмбебап жиын құрайды.\nRX, RY, RZ кез келген θ бұрышына бұрады; RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Let us check what each gate does to |0⟩ and confirm that H·Z·H = X."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\nfor name in [\"x\", \"h\", \"y\", \"s\", \"t\"]:\n    qc = QuantumCircuit(1)\n    getattr(qc, name)(0)            # apply the gate by name\n    print(name.upper(), np.round(Statevector(qc).data, 3))\n# H·Z·H acts as X\nhzh = QuantumCircuit(1)\nhzh.h(0); hzh.z(0); hzh.h(0)\nprint(\"HZH = X:\", Operator(hzh).equiv(Operator.from_label(\"X\")))\n# RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩\nfor theta in [0, np.pi / 2, np.pi]:\n    qc = QuantumCircuit(1)\n    qc.ry(theta, 0)\n    print(f\"RY({theta:.2f})\", np.round(Statevector(qc).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=1)\n@qml.qnode(dev)\ndef apply(gate):\n    gate(wires=0)\n    return qml.state()\nfor gate in [qml.PauliX, qml.Hadamard, qml.PauliY, qml.S, qml.T]:\n    print(gate.__name__, np.round(apply(gate), 3))\n@qml.qnode(dev)\ndef ry(theta):\n    qml.RY(theta, wires=0)\n    return qml.probs(wires=0)\nfor theta in [0, np.pi / 2, np.pi]:\n    print(f\"RY({theta:.2f})\", np.round(ry(theta), 3))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Note that S and T do not change |0⟩ — they only rotate the phase of |1⟩. Their effect becomes visible if you first create a superposition with an H gate."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Find the angle θ for which RY(θ)|0⟩ gives 1 with probability 25%. Hint: sin²(θ/2) = 0.25."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "A quantum gate is a rotation of the arrow on the Bloch sphere; all gates are reversible.\nX swaps |0⟩ and |1⟩, H creates the superpositions |±⟩, Z changes the phase (the sign of |1⟩).\nPhase is invisible in a single measurement, but H reveals it: H·Z·H = X.\nS and T are phase rotations by 90° and 45°; H, T and CNOT form a universal set.\nRX, RY, RZ rotate by any angle θ; RY(θ)|0⟩ = cos(θ/2)|0⟩ + sin(θ/2)|1⟩."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько вентилей T нужно, чтобы получить Z?",
+    "kk": "Z алу үшін қанша T вентилі қажет?",
+    "en": "How many T gates are needed to make a Z?"
+   },
+   "explanation": {
+    "ru": "Сравните углы поворота вентилей T, S и Z вокруг оси.",
+    "kk": "T, S және Z вентильдерінің ось бойынша бұрылу бұрыштарын салыстырыңыз.",
+    "en": "Compare the rotation angles of the T, S and Z gates."
+   },
+   "options": [
+    {
+     "ru": "2",
+     "kk": "2",
+     "en": "2"
+    },
+    {
+     "ru": "4",
+     "kk": "4",
+     "en": "4"
+    },
+    {
+     "ru": "8",
+     "kk": "8",
+     "en": "8"
+    },
+    {
+     "ru": "Из T нельзя получить Z",
+     "kk": "T-дан Z алу мүмкін емес",
+     "en": "Z cannot be made from T"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

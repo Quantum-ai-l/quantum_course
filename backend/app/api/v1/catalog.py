@@ -20,6 +20,8 @@ from app.db.session import SessionDep
 from app.models import (
     Device,
     DeviceRun,
+    Direction,
+    DirectionTranslation,
     Discipline,
     DisciplineAuthor,
     DisciplineTranslation,
@@ -41,9 +43,10 @@ from app.models import (
     QuizQuestion,
     Term,
     TermTranslation,
+    User,
 )
 from app.models.circuits import Circuit
-from app.models.common import BlockType, PublishStatus, StepKind
+from app.models.common import BlockType, CourseLevel, PublishStatus, StepKind, UserRole
 from app.models.learning import StepProgress as StepProgressModel
 from app.services import course_access as ca
 from app.services import learning
@@ -97,19 +100,26 @@ async def _lessons(session: AsyncSession, discipline_id: uuid.UUID) -> list[Less
 
 
 async def _parts(session: AsyncSession, lessons: list[Lesson]) -> dict[uuid.UUID, list[str]]:
-    """Части занятия для программы курса: теория, Qiskit, PennyLane, тест, SpinQ."""
+    """Части занятия для программы курса: теория, Python, Qiskit, PennyLane, тест, SpinQ."""
     ids = [lesson.id for lesson in lessons]
     parts: dict[uuid.UUID, list[str]] = {i: ["theory"] for i in ids}
     if not ids:
         return parts
     code = await session.execute(
-        sa.select(LessonBlock.lesson_id, LessonBlock.code_qiskit, LessonBlock.code_pennylane).where(
+        sa.select(
+            LessonBlock.lesson_id,
+            LessonBlock.code_python,
+            LessonBlock.code_qiskit,
+            LessonBlock.code_pennylane,
+        ).where(
             LessonBlock.lesson_id.in_(ids),
             LessonBlock.type == BlockType.code,
             LessonBlock.locale == "ru",
         )
     )
-    for lesson_id, q, p in code:
+    for lesson_id, py, q, p in code:
+        if py and "python" not in parts[lesson_id]:
+            parts[lesson_id].append("python")
         if q and "qiskit" not in parts[lesson_id]:
             parts[lesson_id].append("qiskit")
         if p and "pennylane" not in parts[lesson_id]:
@@ -152,18 +162,85 @@ async def _content_locales(session: AsyncSession, lesson_ids: list[uuid.UUID]) -
     return sorted(set(rows), key=order.index)
 
 
+@router.get("/directions")
+async def list_directions(session: SessionDep, locale: Locale = "ru") -> list[dict[str, Any]]:
+    """Направления по порядку; courses_count — опубликованные неудалённые курсы."""
+    directions = list(await session.scalars(sa.select(Direction).order_by(Direction.position)))
+    tr = await _translations(
+        session, DirectionTranslation, "direction_id", [x.id for x in directions]
+    )
+    counts = {
+        did: n
+        for did, n in (
+            await session.execute(
+                sa.select(Discipline.direction_id, sa.func.count())
+                .where(
+                    Discipline.status == PublishStatus.published,
+                    Discipline.deleted_at.is_(None),
+                    Discipline.direction_id.is_not(None),
+                )
+                .group_by(Discipline.direction_id)
+            )
+        )
+    }
+    return [
+        {
+            "slug": x.slug,
+            "title": pick(tr[x.id], locale).title,
+            "courses_count": counts.get(x.id, 0),
+        }
+        for x in directions
+    ]
+
+
 @router.get("/disciplines")
 async def list_disciplines(
-    session: SessionDep, locale: Locale = "ru", q: str = "", lang: str = ""
+    session: SessionDep,
+    locale: Locale = "ru",
+    q: str = "",
+    lang: str = "",
+    level: CourseLevel | None = None,
+    direction: str = "",
+    spinq: bool = False,
 ) -> list[dict[str, Any]]:
-    ds = list(
-        await session.scalars(
-            sa.select(Discipline)
-            .where(Discipline.status == PublishStatus.published, Discipline.deleted_at.is_(None))
-            .order_by(Discipline.code)
-        )
+    query = sa.select(Discipline).where(
+        Discipline.status == PublishStatus.published, Discipline.deleted_at.is_(None)
     )
-    tr = await _translations(session, DisciplineTranslation, "discipline_id", [d.id for d in ds])
+    if level is not None:
+        query = query.where(Discipline.level == level)
+    if direction:
+        query = query.where(
+            Discipline.direction_id
+            == sa.select(Direction.id).where(Direction.slug == direction).scalar_subquery()
+        )
+    ds = list(await session.scalars(query.order_by(Discipline.code)))
+    ids = [d.id for d in ds]
+    tr = await _translations(session, DisciplineTranslation, "discipline_id", ids)
+    dir_ids = {d.direction_id for d in ds if d.direction_id}
+    dirs = (
+        {
+            x.id: x
+            for x in await session.scalars(sa.select(Direction).where(Direction.id.in_(dir_ids)))
+        }
+        if dir_ids
+        else {}
+    )
+    dir_tr = await _translations(session, DirectionTranslation, "direction_id", list(dirs))
+    owner_ids = {d.owner_id for d in ds if d.owner_id}
+    owners = (
+        {u.id: u for u in await session.scalars(sa.select(User).where(User.id.in_(owner_ids)))}
+        if owner_ids
+        else {}
+    )
+    authors_by: dict[uuid.UUID, list[str]] = defaultdict(list)
+    if ids:
+        for did, name in await session.execute(
+            sa.select(DisciplineAuthor.discipline_id, DisciplineAuthor.display_name)
+            .where(DisciplineAuthor.discipline_id.in_(ids))
+            .order_by(DisciplineAuthor.position)
+        ):
+            authors_by[did].append(name)
+    needle = q.strip().lower()
     out = []
     for d in ds:
         lessons = await _lessons(session, d.id)
@@ -174,28 +251,46 @@ async def list_disciplines(
                 )
             )
         )
-        langs = await _content_locales(session, [lesson.id for lesson in lessons])
-        t = pick(tr[d.id], locale)
-        item = {
-            "code": d.code,
-            "slug": d.slug,
-            "credits": d.credits,
-            "semester": d.semester,
-            "title": t.title,
-            "summary": t.summary or "",
-            "languages": langs,
-            "lessons_count": len(lessons),
-            "labs_count": len(labs),
-            "uses_spinq": any(lab.requires_device for lab in labs),
-        }
-        needle = q.strip().lower()
-        if needle and not any(
-            needle in s.lower() for s in (d.code, item["title"], item["summary"])
-        ):
+        uses_spinq = any(lab.requires_device for lab in labs)
+        if spinq and not uses_spinq:
             continue
+        langs = await _content_locales(session, [lesson.id for lesson in lessons])
         if lang and lang not in langs:
             continue
-        out.append(item)
+        t = pick(tr[d.id], locale)
+        owner = owners.get(d.owner_id) if d.owner_id else None
+        authors = authors_by.get(d.id) or (
+            [owner.full_name] if owner and owner.role != UserRole.admin else []
+        )
+        dir_item = None
+        if d.direction_id and d.direction_id in dirs:
+            dir_item = {
+                "slug": dirs[d.direction_id].slug,
+                "title": pick(dir_tr[d.direction_id], locale).title,
+            }
+        if needle:
+            haystack = [d.code, t.title, t.summary or "", *authors_by.get(d.id, [])]
+            if owner:
+                haystack.append(owner.full_name)
+            if dir_item:
+                haystack.append(dir_item["title"])
+            if not any(needle in s.lower() for s in haystack):
+                continue
+        out.append(
+            {
+                "code": d.code,
+                "slug": d.slug,
+                "title": t.title,
+                "summary": t.summary or "",
+                "languages": langs,
+                "lessons_count": len(lessons),
+                "labs_count": len(labs),
+                "uses_spinq": uses_spinq,
+                "level": d.level.value if d.level else None,
+                "direction": dir_item,
+                "authors": authors,
+            }
+        )
     return out
 
 
@@ -263,8 +358,6 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
         "sequential": d.sequential,
         "code": d.code,
         "slug": d.slug,
-        "credits": d.credits,
-        "semester": d.semester,
         "updated_at": d.updated_at.isoformat(),
         "title": dtr.title,
         "summary": dtr.summary or "",

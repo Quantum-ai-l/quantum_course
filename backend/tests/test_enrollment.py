@@ -40,6 +40,10 @@ async def _course(c: Client, modules: int = 2) -> dict[str, Any]:
         r = await h.put(f"{API}/admin/steps/{step}/blocks?locale=ru", json={"blocks": blocks})
         assert r.status_code == 200, r.text
         await h.put(f"{API}/admin/lessons/{lid}/status", json={"status": "published"})
+    r = await h.patch(
+        f"{API}/admin/disciplines/{cid}", json={"direction": "fundamentals", "level": "beginner"}
+    )
+    assert r.status_code == 200, r.text
     assert (await h.post(f"{API}/admin/disciplines/{cid}/publish")).status_code == 200
     return (await h.get(f"{API}/admin/disciplines/{cid}")).json()
 

@@ -34,7 +34,7 @@ from app.models import (
 )
 from app.models.circuits import Circuit
 from app.models.common import BlockType, CalloutKind, StepKind
-from app.services import audit
+from app.services import audit, learning
 
 LOCALES = ("kk", "ru", "en")
 MAX_STEPS = 100
@@ -49,6 +49,7 @@ def row_to_block(b: LessonBlock) -> BlockIn:
         list_ordered=b.list_ordered,
         callout_kind=b.callout_kind.value if b.callout_kind else None,
         tex=b.tex,
+        code_python=b.code_python,
         code_qiskit=b.code_qiskit,
         code_pennylane=b.code_pennylane,
         # рисунок отдаёт GET /files/{id}; во фронтенде /api/v1 проксируется на бэкенд
@@ -311,6 +312,9 @@ async def replace_steps(
     await session.flush()
     if removed:
         await sync_terms(session, lesson.id)
+    if removed or any(s.id is None for s in steps):
+        # появились или исчезли шаги — «пройдено» должно соответствовать новому составу
+        await learning.recheck_completed(session, lesson.id)
     await rebuild_search(session, lesson.id)
     await audit.record(
         session, "edit_lesson", actor_id, "lesson", lesson.id, {"steps": len(steps)}, ip
@@ -436,6 +440,7 @@ async def replace_blocks(
                 list_ordered=bool(b.list_ordered) if b.type == "list" else None,
                 callout_kind=CalloutKind(b.callout_kind or "note") if b.type == "callout" else None,
                 tex=b.tex if b.type == "formula" else None,
+                code_python=(b.code_python or None) if b.type == "code" else None,
                 code_qiskit=(b.code_qiskit or None) if b.type == "code" else None,
                 code_pennylane=(b.code_pennylane or None) if b.type == "code" else None,
                 circuit_id=circuit_ids.get(pos - 1),

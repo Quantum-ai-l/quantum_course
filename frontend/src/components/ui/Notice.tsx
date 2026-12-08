@@ -6,7 +6,7 @@ export function Notice({
   kind: "error" | "success" | "info";
   children: React.ReactNode;
 }) {
-  const border = { error: "border-danger", success: "border-success", info: "border-primary" }[kind];
+  const border = { error: "border-danger", success: "border-success", info: "border-ink" }[kind];
   return (
     <div
       role={kind === "error" ? "alert" : "status"}

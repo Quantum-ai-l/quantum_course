@@ -41,6 +41,11 @@ async def _published_course(c: Client) -> dict[str, Any]:
     assert r.status_code == 200, r.text
     r = await h.put(f"{API}/admin/lessons/{lesson_id}/status", json={"status": "published"})
     assert r.status_code == 200, r.text
+    r = await h.patch(
+        f"{API}/admin/disciplines/{course['id']}",
+        json={"direction": "fundamentals", "level": "beginner"},
+    )
+    assert r.status_code == 200, r.text
     assert (await h.post(f"{API}/admin/disciplines/{course['id']}/publish")).status_code == 200
     course = (await h.get(f"{API}/admin/disciplines/{course['id']}")).json()
     return {

@@ -20,7 +20,7 @@ export function LanguageSwitch() {
           lang={l}
           aria-pressed={l === locale}
           onClick={() => router.replace(pathname, { locale: l })}
-          className={`px-2 py-1 ${l === locale ? "font-medium text-primary" : "text-muted hover:text-ink"}`}
+          className={`px-2 py-1 ${l === locale ? "font-medium text-ink" : "text-muted hover:text-ink"}`}
         >
           {LABELS[l]}
         </button>

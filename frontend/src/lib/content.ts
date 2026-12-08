@@ -41,7 +41,7 @@ async function get<T>(path: string, { withUser = false, private: isPrivate = fal
   return (await res.json()) as T;
 }
 
-export type Part = "theory" | "qiskit" | "pennylane" | "quiz" | "device";
+export type Part = "theory" | "python" | "qiskit" | "pennylane" | "quiz" | "device";
 
 /** Контрольное задание модуля: отдельное задание или контрольный тест занятия. */
 export type ControlTask = {
@@ -67,8 +67,6 @@ export type Syllabus = {
   id: string;
   code: string;
   slug: string;
-  credits: number;
-  semester: number;
   updated_at: string;
   title: string;
   summary: string;
@@ -194,18 +192,40 @@ export const getTermApi = (slug: string, locale: string) => get<TermEntryApi>(`/
 export type CatalogItem = {
   code: string;
   slug: string;
-  credits: number | null;
-  semester: number | null;
   title: string;
   summary: string;
   languages: ("kk" | "ru" | "en")[];
   lessons_count: number;
   labs_count: number;
   uses_spinq: boolean;
+  /** 1.8: поля могут отсутствовать, пока бэкенд их не отдаёт */
+  level?: CourseLevel | null;
+  direction?: { slug: string; title: string } | null;
+  authors?: string[];
 };
 
-export const getCatalog = async (locale: string, filter: { q?: string; lang?: string } = {}) =>
-  (await get<CatalogItem[]>(`/disciplines?${q({ locale, q: filter.q ?? "", lang: filter.lang ?? "" })}`)) ?? [];
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+
+export type CatalogFilter = { q?: string; lang?: string; level?: string; direction?: string; spinq?: boolean };
+
+export const getCatalog = async (locale: string, filter: CatalogFilter = {}) => {
+  const params: Record<string, string> = { locale, q: filter.q ?? "", lang: filter.lang ?? "" };
+  if (filter.level) params.level = filter.level;
+  if (filter.direction) params.direction = filter.direction;
+  if (filter.spinq) params.spinq = "true";
+  return (await get<CatalogItem[]>(`/disciplines?${q(params)}`)) ?? [];
+};
+
+export type DirectionInfo = { slug: string; title: string; courses_count: number };
+
+/** Сбой /directions не роняет главную: вкладки тогда строятся по курсам. */
+export const getDirections = async (locale: string): Promise<DirectionInfo[]> => {
+  try {
+    return (await get<DirectionInfo[]>(`/directions?${q({ locale })}`)) ?? [];
+  } catch {
+    return [];
+  }
+};
 
 export type DeviceInfo = {
   id: string;

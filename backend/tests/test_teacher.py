@@ -24,7 +24,12 @@ async def _new_course(c: Client) -> str:
         f"{API}/admin/disciplines", json={"code": code, "slug": code.lower(), "title_ru": "Курс"}
     )
     assert r.status_code == 201, r.text
-    return str(r.json()["id"])
+    cid = str(r.json()["id"])
+    r = await c.http.patch(
+        f"{API}/admin/disciplines/{cid}", json={"direction": "fundamentals", "level": "beginner"}
+    )
+    assert r.status_code == 200, r.text
+    return cid
 
 
 async def _lesson(c: Client, course: str) -> dict[str, str]:
@@ -167,7 +172,7 @@ async def test_review_flow(client: Client) -> None:
     # на проверке: чтение можно, правка — 409
     assert (await h.get(f"{API}/admin/lessons/{ids['lesson']}/steps")).status_code == 200
     for r in [
-        await h.patch(f"{API}/admin/disciplines/{course}", json={"credits": 3}),
+        await h.patch(f"{API}/admin/disciplines/{course}", json={"sequential": False}),
         await h.patch(f"{API}/admin/lessons/{ids['lesson']}", json={"duration_min": 5}),
         await h.put(f"{API}/admin/steps/{ids['step']}/blocks", json={"blocks": []}),
         await h.post(f"{API}/admin/disciplines/{course}/submit-review"),
@@ -190,7 +195,7 @@ async def test_review_flow(client: Client) -> None:
     client.act_as(teacher)
     d = (await h.get(f"{API}/admin/disciplines/{course}")).json()
     assert (d["list_status"], d["review_comment"]) == ("returned", "Дополните")
-    r = await h.patch(f"{API}/admin/disciplines/{course}", json={"credits": 3})
+    r = await h.patch(f"{API}/admin/disciplines/{course}", json={"sequential": False})
     assert r.status_code == 200, r.text
     # повторная отправка очищает комментарий
     assert (await h.post(f"{API}/admin/disciplines/{course}/submit-review")).status_code == 200

@@ -46,6 +46,7 @@ class BlockPayload(BaseModel):
     ordered: bool | None = None
     kind: Literal["goals", "analogy", "note", "try", "remember"] | None = None
     tex: str | None = Field(default=None, max_length=5_000)
+    python: str | None = Field(default=None, max_length=20_000)
     qiskit: str | None = Field(default=None, max_length=20_000)
     pennylane: str | None = Field(default=None, max_length=20_000)
     alt: str | None = None
@@ -62,6 +63,7 @@ class BlockPayload(BaseModel):
             list_ordered=self.ordered,
             callout_kind=self.kind,
             tex=self.tex,
+            code_python=self.python,
             code_qiskit=self.qiskit,
             code_pennylane=self.pennylane,
             alt=self.alt,
@@ -85,6 +87,7 @@ def block_out(b: BlockIn) -> dict[str, Any]:
         "ordered": b.list_ordered,
         "kind": b.callout_kind,
         "tex": b.tex,
+        "python": b.code_python,
         "qiskit": b.code_qiskit,
         "pennylane": b.code_pennylane,
         "alt": b.alt,

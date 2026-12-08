@@ -52,7 +52,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       {cont && (
         <section aria-labelledby="continue" className="flex flex-col gap-6 rounded border border-line p-6 md:flex-row md:items-end md:justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <p className="text-label uppercase text-primary">
+            <p className="text-label uppercase text-muted">
               {t("continueLabel")} · <span className="font-mono">{cont.discipline.code}</span> · {t("module", { number: cont.module.number })}
             </p>
             <h2 id="continue" className="text-h4">

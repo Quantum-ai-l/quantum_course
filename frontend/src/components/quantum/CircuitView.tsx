@@ -42,10 +42,10 @@ function Gate({ op, x, y }: { op: CircuitOp; x: number; y: (q: number) => number
       <g>
         <line x1={x} y1={top} x2={x} y2={bottom} className="stroke-ink" />
         {op.controls.map((c) => (
-          <circle key={c} cx={x} cy={y(c)} r="5" className="fill-primary" />
+          <circle key={c} cx={x} cy={y(c)} r="5" className="fill-ink" />
         ))}
         {op.gate === "cz" ? (
-          <circle cx={x} cy={cy} r="5" className="fill-primary" />
+          <circle cx={x} cy={cy} r="5" className="fill-ink" />
         ) : (
           <g>
             <circle cx={x} cy={cy} r="12" className="fill-white stroke-ink" />

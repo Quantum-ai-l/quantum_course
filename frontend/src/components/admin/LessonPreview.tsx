@@ -9,10 +9,10 @@ import { CircuitView } from "@/components/quantum/CircuitView";
 import type { CircuitDef } from "@/lib/demo";
 
 const LOOK = {
-  goals: { line: "border-primary", bg: "", Icon: Target },
+  goals: { line: "border-ink", bg: "", Icon: Target },
   analogy: { line: "border-quantum", bg: "bg-surface", Icon: Lightbulb },
   note: { line: "border-muted", bg: "", Icon: NotebookPen },
-  try: { line: "border-primary", bg: "bg-surface", Icon: ListChecks },
+  try: { line: "border-ink", bg: "bg-surface", Icon: ListChecks },
   remember: { line: "border-ink", bg: "", Icon: Bookmark },
 } as const;
 
@@ -79,7 +79,7 @@ export function LessonPreview({
           .map((pre) => {
             const code = textOf(pre.children as DOMNode[]);
             return {
-              lib: (pre.attribs["data-lib"] === "pennylane" ? "pennylane" : "qiskit") as "qiskit" | "pennylane",
+              lib: (["python", "pennylane"].includes(pre.attribs["data-lib"] ?? "") ? pre.attribs["data-lib"] : "qiskit") as "python" | "qiskit" | "pennylane",
               code,
               html: `<pre><code>${code.split("\n").map((l) => `<span class="line">${esc(l)}</span>`).join("\n")}</code></pre>`,
             };

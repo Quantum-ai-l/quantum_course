@@ -3,7 +3,9 @@ import { api } from "@/lib/api";
 
 /** Ответы API редактора дисциплины (backend/app/api/v1/admin_courses.py). */
 export type Texts = { kk: string; ru: string; en: string };
-export type Status = "draft" | "published" | "archived";
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+export const COURSE_LEVELS: CourseLevel[] = ["beginner", "intermediate", "advanced"];
+export type Status ="draft" | "published" | "archived";
 /** Статус курса (1.7): добавлены «На проверке» и «Возвращён». */
 export type CourseStatus = "draft" | "review" | "returned" | "published" | "archived";
 
@@ -16,9 +18,10 @@ export type CourseStructure = ReviewInfo & {
   id: string;
   code: string;
   slug: string;
-  credits: number | null;
-  semester: number | null;
   status: Status;
+  /** 1.8: slug направления и уровень; null / нет поля — не выбрано */
+  direction?: string | null;
+  level?: CourseLevel | null;
   /** «Модули по порядку» */
   sequential: boolean;
   titles: Texts;
@@ -55,9 +58,19 @@ export const courseApi = {
   remove: (id: string) => api(`/admin/disciplines/${id}`, { method: "DELETE" }),
   patch: (
     id: string,
-    body: Partial<{ code: string; slug: string; credits: number; semester: number; sequential: boolean; titles: Texts; summaries: Texts }>,
+    body: Partial<{
+      code: string;
+      slug: string;
+      sequential: boolean;
+      titles: Texts;
+      summaries: Texts;
+      direction: string | null;
+      level: CourseLevel | null;
+    }>,
   ) =>
     api(`/admin/disciplines/${id}`, { method: "PATCH", body }),
+  /** Направления для выбора в карточке курса (публичный GET, без токена). */
+  directions: (locale: string) => api<{ slug: string; title: string }[]>(`/directions?locale=${locale}`, { auth: false }),
   publish: (id: string) => api(`/admin/disciplines/${id}/publish`, { method: "POST" }),
   /** 1.7: преподаватель отправляет свой курс на проверку. */
   submitReview: (id: string) => api(`/admin/disciplines/${id}/submit-review`, { method: "POST" }),

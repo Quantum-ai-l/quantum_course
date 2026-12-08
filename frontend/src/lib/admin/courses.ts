@@ -29,8 +29,6 @@ export type AdminCourse = {
   id: string;
   code: string;
   slug: string;
-  credits: number;
-  semester: number;
   status: Status;
   title: L10n;
   summary: L10n;
@@ -61,8 +59,6 @@ export function initialCourses(): AdminCourse[] {
     id: d.slug,
     code: d.code,
     slug: d.slug,
-    credits: d.credits,
-    semester: d.semester,
     status: "published",
     title: l10n(d.title),
     summary: l10n(d.summary),

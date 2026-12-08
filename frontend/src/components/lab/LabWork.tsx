@@ -272,7 +272,7 @@ export function LabWork({
       <main id="content" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <div className={`flex flex-col gap-6 px-4 py-6 md:px-12 ${key === "circuit" && !readOnly ? "" : "mx-auto w-full max-w-240"}`}>
           <header className="flex flex-col gap-2">
-            <p className="text-label uppercase text-primary">
+            <p className="text-label uppercase text-muted">
               {t("stepOf", { n: step, total: steps.length })} · {t(`step.${key}`)}
             </p>
             <h1 className="text-h3">{title}</h1>
@@ -286,7 +286,7 @@ export function LabWork({
 
           {key === "goal" && (
             <section className="flex max-w-lesson flex-col gap-4 text-lesson">
-              <p className="border-l-2 border-primary pl-6 font-medium text-ink">{goal}</p>
+              <p className="border-l-2 border-ink pl-6 font-medium text-ink">{goal}</p>
               <p>{theory}</p>
               {lessons.length > 0 && (
                 <div className="flex flex-col gap-2 text-base">
@@ -363,7 +363,7 @@ export function LabWork({
               ) : labAccess ? (
                 <>
                   {draft.booking ? (
-                    <p className="border-l-2 border-primary pl-4">
+                    <p className="border-l-2 border-ink pl-4">
                       {t("device.booked", { when: format.dateTime(new Date(draft.booking), { dateStyle: "full", timeStyle: "short" }) })}
                     </p>
                   ) : (

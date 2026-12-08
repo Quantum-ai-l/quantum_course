@@ -17,7 +17,7 @@ export type DemoLesson = {
   durationMin: number;
   title: Tr;
   isPreview: boolean;
-  parts: ("theory" | "qiskit" | "pennylane" | "quiz" | "device")[];
+  parts: ("theory" | "python" | "qiskit" | "pennylane" | "quiz" | "device")[];
 };
 
 export type DemoModule = { number: number; title: Tr };
@@ -36,8 +36,6 @@ export type DemoLab = {
 export type DemoDiscipline = {
   code: string;
   slug: string;
-  credits: number;
-  semester: number;
   updatedAt: string;
   languages: Locale[];
   libraries: { qiskit: string; pennylane: string };
@@ -84,8 +82,6 @@ export const DISCIPLINES: DemoDiscipline[] = [
   {
     code: "QC 101",
     slug: "qc101",
-    credits: 5,
-    semester: 1,
     updatedAt: "2026-11-13",
     languages: ["ru"],
     libraries: { qiskit: "2.6", pennylane: "0.45" },

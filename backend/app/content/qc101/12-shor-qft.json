@@ -1,0 +1,617 @@
+{
+ "discipline": "QC 101",
+ "number": 12,
+ "slug": "12-shor-qft",
+ "module": 3,
+ "duration_min": 35,
+ "title": {
+  "ru": "Алгоритм Шора и квантовое преобразование Фурье (обзор)",
+  "kk": "Шор алгоритмі және кванттық Фурье түрлендіруі (шолу)",
+  "en": "Shor's algorithm and the quantum Fourier transform (overview)"
+ },
+ "terms": {
+  "shor-algorithm": {
+   "ru": {
+    "term": "Алгоритм Шора",
+    "definition": "Квантовый алгоритм разложения чисел на множители, который сводит задачу к поиску периода функции aˣ mod n."
+   },
+   "kk": {
+    "term": "Шор алгоритмі",
+    "definition": "Сандарды көбейткіштерге жіктеуді aˣ mod n функциясының периодын іздеуге келтіретін кванттық алгоритм."
+   },
+   "en": {
+    "term": "Shor's algorithm",
+    "definition": "A quantum algorithm for factoring integers that reduces the problem to finding the period of the function aˣ mod n."
+   }
+  },
+  "qft": {
+   "ru": {
+    "term": "Квантовое преобразование Фурье",
+    "definition": "Квантовый аналог преобразования Фурье, который превращает периодичность амплитуд в пики вероятности."
+   },
+   "kk": {
+    "term": "Кванттық Фурье түрлендіруі",
+    "definition": "Амплитудалардың периодтылығын ықтималдық шыңдарына айналдыратын Фурье түрлендіруінің кванттық аналогы."
+   },
+   "en": {
+    "term": "Quantum Fourier transform",
+    "definition": "The quantum analogue of the Fourier transform, which turns periodicity of amplitudes into probability peaks."
+   }
+  },
+  "post-quantum-cryptography": {
+   "ru": {
+    "term": "Постквантовая криптография",
+    "definition": "Классические криптографические алгоритмы для обычных компьютеров, стойкие к атакам квантовых компьютеров."
+   },
+   "kk": {
+    "term": "Посткванттық криптография",
+    "definition": "Кәдімгі компьютерлерге арналған, кванттық компьютер шабуылдарына төзімді классикалық криптографиялық алгоритмдер."
+   },
+   "en": {
+    "term": "Post-quantum cryptography",
+    "definition": "Classical cryptographic algorithms for ordinary computers that resist attacks by quantum computers."
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять, на чём основана безопасность RSA и почему [[термин:shor-algorithm|алгоритм Шора]] ей угрожает.\nПолучить общее представление о квантовом преобразовании Фурье, без математики.\nУзнать, что такое [[термин:post-quantum-cryptography|постквантовая криптография]] и как к ней переходят."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "RSA қауіпсіздігі неге негізделетінін және [[термин:shor-algorithm|Шор алгоритмі]] оған неге қауіп төндіретінін түсіну.\nКванттық Фурье түрлендіруі туралы математикасыз жалпы түсінік алу.\n[[термин:post-quantum-cryptography|Посткванттық криптография]] деген не және оған қалай көшіп жатқанын білу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand what the security of RSA rests on and why [[термин:shor-algorithm|Shor's algorithm]] threatens it.\nGet a general idea of the quantum Fourier transform, without the mathematics.\nLearn what [[термин:post-quantum-cryptography|post-quantum cryptography]] is and how the transition to it is happening."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "RSA и разложение на множители",
+    "kk": "RSA және көбейткіштерге жіктеу",
+    "en": "RSA and factoring"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Когда вы открываете сайт по https или подписываете документ ЭЦП, работает криптография с открытым ключом. Одна из самых распространённых её схем — RSA. Её безопасность держится на простом факте: перемножить два больших простых числа легко, а разложить их произведение обратно на множители — очень трудно."
+     },
+     {
+      "type": "paragraph",
+      "text": "Открытый ключ RSA содержит число n = p · q длиной 2048 бит (около 617 десятичных цифр). Тот, кто знает p и q, может расшифровывать сообщения. Лучшим известным классическим алгоритмам на разложение такого числа потребовались бы миллиарды лет."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Сайтты https арқылы ашқанда немесе құжатқа ЭЦҚ қойғанда ашық кілтті криптография жұмыс істейді. Оның ең кең таралған сұлбаларының бірі — RSA. Оның қауіпсіздігі қарапайым фактіге негізделген: екі үлкен жай санды көбейту оңай, ал олардың көбейтіндісін қайтадан көбейткіштерге жіктеу өте қиын."
+     },
+     {
+      "type": "paragraph",
+      "text": "RSA ашық кілтінде ұзындығы 2048 бит (шамамен 617 ондық цифр) болатын n = p · q саны бар. p мен q-ді білетін адам хабарларды шифрдан аша алады. Белгілі ең үздік классикалық алгоритмдерге мұндай санды жіктеу үшін миллиардтаған жыл қажет болар еді."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "When you open a website over https or sign a document digitally, public-key cryptography is at work. One of its most widely used schemes is RSA. Its security rests on a simple fact: multiplying two large prime numbers is easy, but factoring their product back is very hard."
+     },
+     {
+      "type": "paragraph",
+      "text": "An RSA public key contains a number n = p · q that is 2048 bits long (about 617 decimal digits). Whoever knows p and q can decrypt messages. The best known classical algorithms would need billions of years to factor such a number."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "На трудности какой задачи основана безопасность RSA?",
+    "kk": "RSA қауіпсіздігі қай есептің қиындығына негізделген?",
+    "en": "The security of RSA rests on the difficulty of which problem?"
+   },
+   "explanation": {
+    "ru": "Сравните, какое действие с простыми числами легко, а какое обратное ему очень трудно.",
+    "kk": "Жай сандармен қай амал оңай, ал оған кері амал өте қиын екенін салыстырыңыз.",
+    "en": "Compare which operation on primes is easy and which reverse operation is very hard."
+   },
+   "options": [
+    {
+     "ru": "Поиска в базе данных",
+     "kk": "Дерекқорда іздеу",
+     "en": "Searching a database"
+    },
+    {
+     "ru": "Разложения большого числа на простые множители",
+     "kk": "Үлкен санды жай көбейткіштерге жіктеу",
+     "en": "Factoring a large number into primes"
+    },
+    {
+     "ru": "Сортировки",
+     "kk": "Сұрыптау",
+     "en": "Sorting"
+    },
+    {
+     "ru": "Вычисления степени",
+     "kk": "Дәрежені есептеу",
+     "en": "Computing a power"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Что делает алгоритм Шора",
+    "kk": "Шор алгоритмі не істейді",
+    "en": "What Shor's algorithm does"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В 1994 году Питер Шор показал, что квантовый компьютер раскладывает числа на множители за полиномиальное время — экспоненциально быстрее известных классических методов. Алгоритм состоит из двух частей:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Классическая часть сводит разложение к поиску периода. Берём случайное число a и смотрим на последовательность a¹, a², a³, … по модулю n. Она повторяется с некоторым периодом r. Зная r, множители n часто находят обычным вычислением наибольшего общего делителя.\nКвантовая часть находит период. Схема вычисляет $a^x \\bmod n$ сразу для [[термин:superposition|суперпозиции]] всех x, а затем квантовое преобразование Фурье «проявляет» периодичность — так же, как интерференция в алгоритме Дойча проявляла свойство функции."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "1994 жылы Питер Шор кванттық компьютер сандарды көбейткіштерге полиномдық уақытта — белгілі классикалық әдістерден экспоненциалды түрде жылдам жіктейтінін көрсетті. Алгоритм екі бөліктен тұрады:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Классикалық бөлік жіктеуді периодты іздеуге келтіреді. Кездейсоқ a санын алып, n модулі бойынша a¹, a², a³, … тізбегіне қараймыз. Ол қандай да бір r периодымен қайталанады. r-ді білсек, n-нің көбейткіштерін көбіне ең үлкен ортақ бөлгішті кәдімгі есептеу арқылы табады.\nКванттық бөлік периодты табады. Сұлба $a^x \\bmod n$ мәнін барлық x-тің [[термин:superposition|суперпозициясы]] үшін бірден есептейді, содан кейін кванттық Фурье түрлендіруі периодтылықты «айқындайды» — Дойч алгоритміндегі интерференция функцияның қасиетін айқындағандай."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In 1994 Peter Shor showed that a quantum computer can factor numbers in polynomial time — exponentially faster than known classical methods. The algorithm has two parts:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "The classical part reduces factoring to finding a period. Take a random number a and look at the sequence a¹, a², a³, … modulo n. It repeats with some period r. Knowing r, the factors of n can often be found with an ordinary greatest common divisor calculation.\nThe quantum part finds the period. The circuit computes $a^x \\bmod n$ for a [[термин:superposition|superposition]] of all x at once, and then the quantum Fourier transform \"reveals\" the periodicity — just as interference in the Deutsch algorithm revealed a property of the function."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Пример: разложим 15",
+    "kk": "Мысал: 15-ті жіктейміз",
+    "en": "Example: factoring 15"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Возьмём n = 15 и a = 7. Степени 7 по модулю 15:"
+     },
+     {
+      "type": "table",
+      "text": "x | 1 | 2 | 3 | 4 | 5\n$7^x \\bmod 15$ | 7 | 4 | 13 | 1 | 7"
+     },
+     {
+      "type": "paragraph",
+      "text": "Последовательность повторяется через 4 шага: период r = 4. Дальше — классика: вычисляем $7^{r/2}$ = 7² = 49 и находим НОД(49 − 1, 15) = НОД(48, 15) = 3 и НОД(49 + 1, 15) = НОД(50, 15) = 5. Получили 15 = 3 · 5. Для 15 период легко найти перебором, но для числа из 617 цифр период может быть астрономически большим — тут и нужен квантовый компьютер."
+     },
+     {
+      "type": "code",
+      "code_python": "from math import gcd\ndef find_period(a, n):\n    \"\"\"Период a^x mod n — перебором (это делает квантовая часть).\"\"\"\n    x, value = 1, a % n\n    while value != 1:\n        x += 1\n        value = (value * a) % n\n    return x\nn, a = 15, 7\nr = find_period(a, n)\nprint(\"период r =\", r)\nif r % 2 == 0:\n    half = pow(a, r // 2, n)\n    print(\"множители:\", gcd(half - 1, n), \"и\", gcd(half + 1, n))"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "n = 15 және a = 7 алайық. 7-нің 15 модулі бойынша дәрежелері:"
+     },
+     {
+      "type": "table",
+      "text": "x | 1 | 2 | 3 | 4 | 5\n$7^x \\bmod 15$ | 7 | 4 | 13 | 1 | 7"
+     },
+     {
+      "type": "paragraph",
+      "text": "Тізбек 4 қадам сайын қайталанады: период r = 4. Әрі қарай — классика: $7^{r/2}$ = 7² = 49 есептеп, ЕҮОБ(49 − 1, 15) = ЕҮОБ(48, 15) = 3 және ЕҮОБ(49 + 1, 15) = ЕҮОБ(50, 15) = 5 табамыз. 15 = 3 · 5 шықты. 15 үшін периодты іріктеу арқылы табу оңай, бірақ 617 цифрлы сан үшін период астрономиялық үлкен болуы мүмкін — міне, осы жерде кванттық компьютер қажет."
+     },
+     {
+      "type": "code",
+      "code_python": "from math import gcd\ndef find_period(a, n):\n    \"\"\"a^x mod n периоды — іріктеу арқылы (мұны кванттық бөлік істейді).\"\"\"\n    x, value = 1, a % n\n    while value != 1:\n        x += 1\n        value = (value * a) % n\n    return x\nn, a = 15, 7\nr = find_period(a, n)\nprint(\"период r =\", r)\nif r % 2 == 0:\n    half = pow(a, r // 2, n)\n    print(\"көбейткіштер:\", gcd(half - 1, n), \"және\", gcd(half + 1, n))"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Take n = 15 and a = 7. The powers of 7 modulo 15:"
+     },
+     {
+      "type": "table",
+      "text": "x | 1 | 2 | 3 | 4 | 5\n$7^x \\bmod 15$ | 7 | 4 | 13 | 1 | 7"
+     },
+     {
+      "type": "paragraph",
+      "text": "The sequence repeats every 4 steps: the period is r = 4. The rest is classical: compute $7^{r/2}$ = 7² = 49 and find gcd(49 − 1, 15) = gcd(48, 15) = 3 and gcd(49 + 1, 15) = gcd(50, 15) = 5. We get 15 = 3 · 5. For 15 the period is easy to find by trial, but for a 617-digit number the period can be astronomically large — this is where a quantum computer is needed."
+     },
+     {
+      "type": "code",
+      "code_python": "from math import gcd\ndef find_period(a, n):\n    \"\"\"Period of a^x mod n by trial (this is what the quantum part does).\"\"\"\n    x, value = 1, a % n\n    while value != 1:\n        x += 1\n        value = (value * a) % n\n    return x\nn, a = 15, 7\nr = find_period(a, n)\nprint(\"period r =\", r)\nif r % 2 == 0:\n    half = pow(a, r // 2, n)\n    print(\"factors:\", gcd(half - 1, n), \"and\", gcd(half + 1, n))"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какую задачу на самом деле решает квантовая часть алгоритма Шора?",
+    "kk": "Шор алгоритмінің кванттық бөлігі шын мәнінде қай есепті шешеді?",
+    "en": "Which problem does the quantum part of Shor's algorithm actually solve?"
+   },
+   "explanation": {
+    "ru": "Вспомните, к какой задаче сводят разложение на множители и где работает QFT.",
+    "kk": "Көбейткіштерге жіктеу қандай есепке келтірілетінін және QFT қайда жұмыс істейтінін еске түсіріңіз.",
+    "en": "Recall what problem factoring is reduced to and where the QFT is used."
+   },
+   "options": [
+    {
+     "ru": "Перебирает все делители",
+     "kk": "Барлық бөлгішті іріктейді",
+     "en": "It tries all divisors"
+    },
+    {
+     "ru": "Находит период функции aˣ mod n",
+     "kk": "aˣ mod n функциясының периодын табады",
+     "en": "It finds the period of the function aˣ mod n"
+    },
+    {
+     "ru": "Проверяет, простое ли число",
+     "kk": "Санның жай екенін тексереді",
+     "en": "It tests whether a number is prime"
+    },
+    {
+     "ru": "Шифрует сообщение",
+     "kk": "Хабарды шифрлайды",
+     "en": "It encrypts a message"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Квантовое преобразование Фурье: идея",
+    "kk": "Кванттық Фурье түрлендіруі: идеясы",
+    "en": "The quantum Fourier transform: the idea"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Преобразование Фурье раскладывает сигнал на частоты: так музыкальный анализатор показывает, какие ноты звучат в аккорде. [[термин:qft|Квантовое преобразование Фурье]] (QFT) делает то же с [[термин:amplitude|амплитудами]] кубитов: если амплитуды повторяются с периодом r, после QFT вероятность сосредоточится на значениях, кратных N/r. Измерив их, узнаём период."
+     },
+     {
+      "type": "paragraph",
+      "text": "QFT на n кубитах собирается из H и управляемых поворотов фазы — примерно n²/2 вентилей. Классическое быстрое преобразование Фурье для 2ⁿ чисел требует порядка n·2ⁿ операций. Здесь и прячется экспоненциальный выигрыш. Правда, результат QFT нельзя просто «прочитать» — его можно только измерить, поэтому QFT полезно лишь внутри алгоритмов вроде Шора."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Фурье түрлендіруі сигналды жиіліктерге жіктейді: музыкалық анализатор аккордта қандай ноталар естілетінін осылай көрсетеді. [[термин:qft|Кванттық Фурье түрлендіруі]] (QFT) кубиттердің [[термин:amplitude|амплитудаларымен]] де соны істейді: амплитудалар r периодымен қайталанса, QFT-дан кейін ықтималдық N/r-ге еселі мәндерге шоғырланады. Оларды өлшеп, периодты білеміз."
+     },
+     {
+      "type": "paragraph",
+      "text": "n кубиттегі QFT H және басқарылатын фазалық бұрылыстардан құралады — шамамен n²/2 вентиль. 2ⁿ сан үшін классикалық жылдам Фурье түрлендіруіне шамамен n·2ⁿ операция қажет. Экспоненциалды ұтыс осында жасырынған. Алайда QFT нәтижесін жай ғана «оқу» мүмкін емес — оны тек өлшеуге болады, сондықтан QFT тек Шор сияқты алгоритмдердің ішінде пайдалы."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "The Fourier transform breaks a signal into frequencies: this is how a music analyser shows which notes are in a chord. The [[термин:qft|quantum Fourier transform]] (QFT) does the same with qubit [[термин:amplitude|amplitudes]]: if the amplitudes repeat with period r, after the QFT the probability concentrates on values that are multiples of N/r. Measuring them reveals the period."
+     },
+     {
+      "type": "paragraph",
+      "text": "A QFT on n qubits is built from H and controlled phase rotations — about n²/2 gates. A classical fast Fourier transform on 2ⁿ numbers needs on the order of n·2ⁿ operations. This is where the exponential advantage hides. However, the output of a QFT cannot simply be \"read\" — it can only be measured, so the QFT is useful only inside algorithms such as Shor's."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: QFT «видит» период",
+    "kk": "Код: QFT периодты «көреді»",
+    "en": "Code: the QFT \"sees\" a period"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Приготовим на 3 кубитах (8 значений) состояние (|0⟩ + |4⟩)/√2 — амплитуды повторяются с периодом 4. После QFT пики должны оказаться на значениях, кратных 8/4 = 2: на 0, 2, 4, 6."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit.library import QFTGate\nfrom qiskit.quantum_info import Statevector\nqc = QuantumCircuit(3)\nqc.h(2)                              # (|0⟩ + |4⟩)/√2: период 4\nqc.append(QFTGate(3), [0, 1, 2])\nprobs = Statevector(qc).probabilities()\nfor value, p in enumerate(probs):\n    print(value, round(float(p), 3))  # пики на 0, 2, 4, 6",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef qft_demo():\n    qml.Hadamard(wires=0)           # в PennyLane wire 0 — старший бит: (|0⟩ + |4⟩)/√2\n    qml.QFT(wires=[0, 1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(np.round(qft_demo(), 3))       # пики на 0, 2, 4, 6"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "3 кубитте (8 мән) (|0⟩ + |4⟩)/√2 күйін дайындаймыз — амплитудалар 4 периодымен қайталанады. QFT-дан кейін шыңдар 8/4 = 2-ге еселі мәндерде: 0, 2, 4, 6-да болуы тиіс."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit.library import QFTGate\nfrom qiskit.quantum_info import Statevector\nqc = QuantumCircuit(3)\nqc.h(2)                              # (|0⟩ + |4⟩)/√2: период 4\nqc.append(QFTGate(3), [0, 1, 2])\nprobs = Statevector(qc).probabilities()\nfor value, p in enumerate(probs):\n    print(value, round(float(p), 3))  # шыңдар 0, 2, 4, 6-да",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef qft_demo():\n    qml.Hadamard(wires=0)           # PennyLane-да 0-сым — үлкен бит: (|0⟩ + |4⟩)/√2\n    qml.QFT(wires=[0, 1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(np.round(qft_demo(), 3))       # шыңдар 0, 2, 4, 6-да"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "On 3 qubits (8 values) we prepare the state (|0⟩ + |4⟩)/√2 — its amplitudes repeat with period 4. After the QFT the peaks should be at multiples of 8/4 = 2: at 0, 2, 4, 6."
+     },
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.circuit.library import QFTGate\nfrom qiskit.quantum_info import Statevector\nqc = QuantumCircuit(3)\nqc.h(2)                              # (|0⟩ + |4⟩)/√2: period 4\nqc.append(QFTGate(3), [0, 1, 2])\nprobs = Statevector(qc).probabilities()\nfor value, p in enumerate(probs):\n    print(value, round(float(p), 3))  # peaks at 0, 2, 4, 6",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef qft_demo():\n    qml.Hadamard(wires=0)           # in PennyLane wire 0 is the most significant bit: (|0⟩ + |4⟩)/√2\n    qml.QFT(wires=[0, 1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(np.round(qft_demo(), 3))       # peaks at 0, 2, 4, 6"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "n = 15, a = 7, период r = 4. Какие множители даёт НОД(7² ± 1, 15)?",
+    "kk": "n = 15, a = 7, период r = 4. ЕҮОБ(7² ± 1, 15) қандай көбейткіштер береді?",
+    "en": "n = 15, a = 7, period r = 4. Which factors does gcd(7² ± 1, 15) give?"
+   },
+   "explanation": {
+    "ru": "Вычислите 7² − 1 и 7² + 1 и найдите НОД каждого числа с 15.",
+    "kk": "7² − 1 және 7² + 1 мәндерін есептеп, әрқайсысының 15-пен ЕҮОБ-ын табыңыз.",
+    "en": "Compute 7² − 1 and 7² + 1 and find the gcd of each with 15."
+   },
+   "options": [
+    {
+     "ru": "1 и 15",
+     "kk": "1 және 15",
+     "en": "1 and 15"
+    },
+    {
+     "ru": "3 и 5",
+     "kk": "3 және 5",
+     "en": "3 and 5"
+    },
+    {
+     "ru": "7 и 2",
+     "kk": "7 және 2",
+     "en": "7 and 2"
+    },
+    {
+     "ru": "4 и 4",
+     "kk": "4 және 4",
+     "en": "4 and 4"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает квантовое преобразование Фурье с периодическим состоянием?",
+    "kk": "Кванттық Фурье түрлендіруі периодты күймен не істейді?",
+    "en": "What does the quantum Fourier transform do with a periodic state?"
+   },
+   "explanation": {
+    "ru": "Подумайте, как периодичность состояния отражается в том, какие значения измеряются чаще.",
+    "kk": "Күйдің периодтылығы қай мәндердің жиі өлшенетініне қалай әсер ететінін ойлаңыз.",
+    "en": "Think how the periodicity of a state shows up in which values are measured most often."
+   },
+   "options": [
+    {
+     "ru": "Сосредотачивает вероятность на значениях, кратных N/r",
+     "kk": "Ықтималдықты N/r-ге еселі мәндерге шоғырландырады",
+     "en": "It concentrates probability on values that are multiples of N/r"
+    },
+    {
+     "ru": "Удаляет периодичность",
+     "kk": "Периодтылықты жояды",
+     "en": "It removes the periodicity"
+    },
+    {
+     "ru": "Удваивает число кубитов",
+     "kk": "Кубиттер санын екі есе арттырады",
+     "en": "It doubles the number of qubits"
+    },
+    {
+     "ru": "Измеряет все амплитуды",
+     "kk": "Барлық амплитуданы өлшейді",
+     "en": "It measures all the amplitudes"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что такое постквантовая криптография?",
+    "kk": "Посткванттық криптография деген не?",
+    "en": "What is post-quantum cryptography?"
+   },
+   "explanation": {
+    "ru": "Обратите внимание, на каких компьютерах эти алгоритмы работают и от кого защищают.",
+    "kk": "Бұл алгоритмдер қандай компьютерлерде жұмыс істейтініне және кімнен қорғайтынына назар аударыңыз.",
+    "en": "Notice which computers run these algorithms and whom they protect against."
+   },
+   "options": [
+    {
+     "ru": "Шифрование с помощью квантового компьютера",
+     "kk": "Кванттық компьютер көмегімен шифрлау",
+     "en": "Encryption using a quantum computer"
+    },
+    {
+     "ru": "Классические алгоритмы, стойкие к атакам квантовых компьютеров",
+     "kk": "Кванттық компьютерлердің шабуылдарына төзімді классикалық алгоритмдер",
+     "en": "Classical algorithms resistant to attacks by quantum computers"
+    },
+    {
+     "ru": "Передача ключей фотонами",
+     "kk": "Кілттерді фотондармен беру",
+     "en": "Sending keys with photons"
+    },
+    {
+     "ru": "Криптография после изобретения квантового компьютера, которая больше не нужна",
+     "kk": "Кванттық компьютер ойлап табылғаннан кейін енді қажет емес криптография",
+     "en": "Cryptography that is no longer needed once quantum computers exist"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Угроза и постквантовая криптография",
+    "kk": "Қауіп және посткванттық криптография",
+    "en": "The threat and post-quantum cryptography"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Для разложения RSA-2048 нужны надёжные логические кубиты и очень длинные схемы. Оценки ресурсов постепенно снижаются: в 2019 году говорили о 20 млн физических кубитов и 8 часах работы, в 2025 году — о менее чем миллионе шумных кубитов и примерно неделе. Сегодняшние устройства имеют сотни — около тысячи физических кубитов без полной коррекции ошибок. На практике квантовым компьютерам удавалось разложить только очень маленькие числа вроде 15 и 21."
+     },
+     {
+      "type": "paragraph",
+      "text": "Но угрозу воспринимают серьёзно уже сейчас: зашифрованные данные можно перехватить сегодня и расшифровать через 10–15 лет («собрать сейчас — расшифровать потом»). Для медицинских, государственных, банковских данных это неприемлемо."
+     },
+     {
+      "type": "paragraph",
+      "text": "Постквантовая криптография — это классические алгоритмы, которые работают на обычных компьютерах, но основаны на задачах, трудных и для квантовых машин (например, задачах на решётках). В 2024 году американский институт стандартов NIST утвердил первые стандарты: ML-KEM (FIPS 203) для обмена ключами, ML-DSA (FIPS 204) и SLH-DSA (FIPS 205) для цифровой подписи. Браузеры, мессенджеры и операционные системы уже начали их внедрять."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Не путайте постквантовую криптографию с квантовой криптографией (квантовым распределением ключей). Первая — новые математические алгоритмы для обычных компьютеров. Вторая — передача ключей через квантовые состояния фотонов, требует специального оборудования.\nСимметричные шифры (например, AES) Шор не ломает. Против них работает только Гровер, который сокращает перебор квадратично, — поэтому достаточно перейти на ключи длиной 256 бит."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "RSA держится на трудности разложения больших чисел на множители.\nАлгоритм Шора сводит разложение к поиску периода; период находит квантовая часть с помощью QFT.\nQFT переводит периодичность амплитуд в пики вероятности; это экспоненциально быстрее классического преобразования, но работает только внутри алгоритмов.\nВзлом RSA-2048 требует сотен тысяч — миллионов физических кубитов; сегодня это недоступно, но угроза «собрать сейчас — расшифровать потом» реальна.\nПостквантовые стандарты NIST (2024): ML-KEM, ML-DSA, SLH-DSA; для AES достаточно 256-битных ключей."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "RSA-2048-ді жіктеу үшін сенімді логикалық кубиттер және өте ұзын сұлбалар қажет. Ресурстарды бағалау біртіндеп төмендеп келеді: 2019 жылы 20 млн физикалық кубит және 8 сағат жұмыс туралы айтылды, 2025 жылы — миллионнан аз шулы кубит және шамамен бір апта туралы. Бүгінгі құрылғыларда қателерді толық түзетусіз жүздеген — шамамен мың физикалық кубит бар. Іс жүзінде кванттық компьютерлер тек 15 және 21 сияқты өте кіші сандарды жіктей алды."
+     },
+     {
+      "type": "paragraph",
+      "text": "Бірақ қауіпті қазірдің өзінде байыпты қабылдайды: шифрланған деректерді бүгін ұстап алып, 10–15 жылдан кейін шифрын ашуға болады («қазір жинап — кейін шифрын ашу»). Медициналық, мемлекеттік, банктік деректер үшін бұл жол берілмейді."
+     },
+     {
+      "type": "paragraph",
+      "text": "Посткванттық криптография — кәдімгі компьютерлерде жұмыс істейтін, бірақ кванттық машиналар үшін де қиын есептерге (мысалы, торлардағы есептерге) негізделген классикалық алгоритмдер. 2024 жылы АҚШ-тың NIST стандарттар институты алғашқы стандарттарды бекітті: кілт алмасуға арналған ML-KEM (FIPS 203), цифрлық қолтаңбаға арналған ML-DSA (FIPS 204) және SLH-DSA (FIPS 205). Браузерлер, мессенджерлер және операциялық жүйелер оларды енгізе бастады."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Посткванттық криптографияны кванттық криптографиямен (кванттық кілт таратумен) шатастырмаңыз. Біріншісі — кәдімгі компьютерлерге арналған жаңа математикалық алгоритмдер. Екіншісі — кілттерді фотондардың кванттық күйлері арқылы беру, арнайы жабдықты қажет етеді.\nСимметриялық шифрларды (мысалы, AES) Шор бұзбайды. Оларға қарсы тек іріктеуді квадраттық түрде қысқартатын Гровер жұмыс істейді — сондықтан ұзындығы 256 бит кілттерге көшу жеткілікті."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "RSA үлкен сандарды көбейткіштерге жіктеудің қиындығына негізделген.\nШор алгоритмі жіктеуді периодты іздеуге келтіреді; периодты QFT көмегімен кванттық бөлік табады.\nQFT амплитудалардың периодтылығын ықтималдық шыңдарына айналдырады; бұл классикалық түрлендіруден экспоненциалды жылдам, бірақ тек алгоритмдердің ішінде жұмыс істейді.\nRSA-2048-ді бұзу үшін жүздеген мыңнан миллиондарға дейін физикалық кубит қажет; бүгін бұл қолжетімсіз, бірақ «қазір жинап — кейін шифрын ашу» қаупі нақты.\nNIST посткванттық стандарттары (2024): ML-KEM, ML-DSA, SLH-DSA; AES үшін 256 биттік кілттер жеткілікті."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Factoring RSA-2048 needs reliable logical qubits and very long circuits. Resource estimates keep falling: in 2019 they spoke of 20 million physical qubits and 8 hours of running time; in 2025, of fewer than a million noisy qubits and about a week. Today's devices have hundreds to about a thousand physical qubits without full error correction. In practice, quantum computers have factored only very small numbers such as 15 and 21."
+     },
+     {
+      "type": "paragraph",
+      "text": "Still, the threat is taken seriously already: encrypted data can be intercepted today and decrypted in 10–15 years (\"harvest now, decrypt later\"). For medical, government and banking data this is unacceptable."
+     },
+     {
+      "type": "paragraph",
+      "text": "Post-quantum cryptography consists of classical algorithms that run on ordinary computers but rest on problems that are hard for quantum machines too (for example, lattice problems). In 2024 the US National Institute of Standards and Technology (NIST) approved the first standards: ML-KEM (FIPS 203) for key exchange, and ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) for digital signatures. Browsers, messengers and operating systems have already started adopting them."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Do not confuse post-quantum cryptography with quantum cryptography (quantum key distribution). The former is new mathematical algorithms for ordinary computers. The latter transmits keys through quantum states of photons and requires special equipment.\nShor's algorithm does not break symmetric ciphers (such as AES). Only Grover works against them, reducing a brute-force search quadratically — so moving to 256-bit keys is enough."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "RSA relies on the difficulty of factoring large numbers.\nShor's algorithm reduces factoring to period finding; the quantum part finds the period using the QFT.\nThe QFT turns the periodicity of amplitudes into probability peaks; it is exponentially faster than the classical transform but works only inside algorithms.\nBreaking RSA-2048 requires hundreds of thousands to millions of physical qubits; this is out of reach today, but the \"harvest now, decrypt later\" threat is real.\nNIST post-quantum standards (2024): ML-KEM, ML-DSA, SLH-DSA; for AES, 256-bit keys are enough."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему переходить на постквантовые алгоритмы нужно уже сейчас?",
+    "kk": "Посткванттық алгоритмдерге неге қазірдің өзінде көшу керек?",
+    "en": "Why should the move to post-quantum algorithms happen now?"
+   },
+   "explanation": {
+    "ru": "Подумайте о данных, которые должны оставаться тайными долгие годы.",
+    "kk": "Ұзақ жылдар бойы құпия болуы тиіс деректер туралы ойлаңыз.",
+    "en": "Think about data that must stay secret for many years."
+   },
+   "options": [
+    {
+     "ru": "Квантовые компьютеры уже взламывают RSA",
+     "kk": "Кванттық компьютерлер RSA-ны қазір бұзып жатыр",
+     "en": "Quantum computers already break RSA"
+    },
+    {
+     "ru": "Данные можно перехватить сегодня и расшифровать в будущем",
+     "kk": "Деректерді бүгін ұстап алып, болашақта шифрын ашуға болады",
+     "en": "Data can be intercepted today and decrypted in the future"
+    },
+    {
+     "ru": "Старые алгоритмы стали медленными",
+     "kk": "Ескі алгоритмдер баяулап кетті",
+     "en": "The old algorithms have become slow"
+    },
+    {
+     "ru": "Этого требует закон Мура",
+     "kk": "Мур заңы мұны талап етеді",
+     "en": "Moore's law requires it"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

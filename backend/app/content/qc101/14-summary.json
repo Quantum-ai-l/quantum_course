@@ -1,0 +1,700 @@
+{
+ "discipline": "QC 101",
+ "number": 14,
+ "slug": "14-summary",
+ "module": 4,
+ "duration_min": 30,
+ "title": {
+  "ru": "Итоги и перспективы",
+  "kk": "Қорытынды және болашағы",
+  "en": "Summary and outlook"
+ },
+ "terms": {},
+ "circuits": {},
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Собрать вместе всё, что мы узнали за курс.\nТрезво оценить, что квантовые компьютеры могут и чего пока не могут.\nВыбрать направление для дальнейшего изучения."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Курс бойы білгенімізді біріктіру.\nКванттық компьютерлер не істей алатынын және әзірге не істей алмайтынын байыппен бағалау.\nӘрі қарай оқу бағытын таңдау."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Bring together everything we learned in the course.\nAssess soberly what quantum computers can and cannot do yet.\nChoose a direction for further study."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Что мы умеем",
+    "kk": "Біз не істей аламыз",
+    "en": "What we can do"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "За 13 занятий мы прошли путь от бита до квантовой нейросети:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Модуль 1. Чем кубит отличается от бита: [[термин:superposition|суперпозиция]], [[термин:measurement|измерение]], [[термин:entanglement|запутанность]]; как устроены и где доступны квантовые компьютеры.\nМодуль 2. Однокубитные и многокубитные вентили, измерение и [[термин:noise|шум]], запутанные состояния и [[термин:quantum-teleportation|телепортация]].\nМодуль 3. Алгоритмы Дойча — Йожи, Гровера и Шора: оракулы, фазовый откат, интерференция, амплитудное усиление и QFT.\nМодуль 4. Параметризованные схемы и гибридное обучение."
+     },
+     {
+      "type": "paragraph",
+      "text": "Практически вы научились описывать схему в Qiskit и PennyLane, запускать её на симуляторе, читать гистограммы, оценивать влияние шума и отправлять задания на облачные устройства."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "13 сабақта биттен кванттық нейрондық желіге дейінгі жолдан өттік:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "1-модуль. Кубиттің биттен айырмашылығы: [[термин:superposition|суперпозиция]], [[термин:measurement|өлшеу]], [[термин:entanglement|шатасу]]; кванттық компьютерлер қалай құрылған және қайда қолжетімді.\n2-модуль. Бір кубитті және көп кубитті вентильдер, өлшеу және [[термин:noise|шу]], шатасқан күйлер және [[термин:quantum-teleportation|телепортация]].\n3-модуль. Дойч — Йожа, Гровер және Шор алгоритмдері: оракулдар, фазалық кері тебу, интерференция, амплитудалық күшейту және QFT.\n4-модуль. Параметрленген сұлбалар және гибридтік оқыту."
+     },
+     {
+      "type": "paragraph",
+      "text": "Іс жүзінде сіз Qiskit пен PennyLane-да сұлбаны сипаттауды, оны симуляторда іске қосуды, гистограммаларды оқуды, шудың әсерін бағалауды және тапсырмаларды бұлттық құрылғыларға жіберуді үйрендіңіз."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In 13 lessons we went from a bit to a quantum neural network:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Module 1. How a qubit differs from a bit: [[термин:superposition|superposition]], [[термин:measurement|measurement]], [[термин:entanglement|entanglement]]; how quantum computers are built and where they are available.\nModule 2. Single- and multi-qubit gates, measurement and [[термин:noise|noise]], entangled states and [[термин:quantum-teleportation|teleportation]].\nModule 3. The Deutsch–Jozsa, Grover and Shor algorithms: oracles, phase kickback, interference, amplitude amplification and the QFT.\nModule 4. Parameterised circuits and hybrid training."
+     },
+     {
+      "type": "paragraph",
+      "text": "In practice you learned to describe a circuit in Qiskit and PennyLane, run it on a simulator, read histograms, assess the effect of noise and submit jobs to cloud devices."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Чего квантовые компьютеры пока не могут",
+    "kk": "Кванттық компьютерлер әзірге не істей алмайды",
+    "en": "What quantum computers cannot do yet"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Выполнять длинные схемы без ошибок: полноценная коррекция ошибок только начинает работать.\nВзламывать современные шифры: для RSA-2048 нужны машины на порядки больше нынешних.\nУскорять «всё подряд»: выигрыш есть лишь для отдельных классов задач.\nЗаменять обычные компьютеры: квантовый процессор — это сопроцессор, которым управляет классическая машина."
+     }
+    ],
+    "kk": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Ұзын сұлбаларды қатесіз орындау: қателерді толық түзету енді ғана жұмыс істей бастады.\nҚазіргі шифрларды бұзу: RSA-2048 үшін қазіргілерден бірнеше рет үлкен машиналар қажет.\n«Бәрін қатарынан» жеделдету: ұтыс тек жекелеген есептер кластарында бар.\nКәдімгі компьютерлерді алмастыру: кванттық процессор — классикалық машина басқаратын қосалқы процессор."
+     }
+    ],
+    "en": [
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Run long circuits without errors: full error correction is only beginning to work.\nBreak modern ciphers: RSA-2048 requires machines orders of magnitude larger than today's.\nSpeed up \"everything\": the advantage exists only for certain classes of problems.\nReplace ordinary computers: a quantum processor is a co-processor controlled by a classical machine."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Чего ждать",
+    "kk": "Не күтуге болады",
+    "en": "What to expect"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Ведущие компании публикуют планы на построение отказоустойчивых квантовых компьютеров с сотнями логических кубитов к концу 2020-х — началу 2030-х годов. Первые практически полезные результаты ожидают в моделировании молекул и материалов. Параллельно идёт переход на постквантовую криптографию и развитие квантовых сетей. Каким бы ни был темп, специалисты, которые понимают и квантовые, и классические методы, будут востребованы."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Жетекші компаниялар 2020-жылдардың соңы — 2030-жылдардың басына қарай жүздеген логикалық кубиті бар қателерге төзімді кванттық компьютерлер жасау жоспарларын жариялап отыр. Алғашқы практикалық пайдалы нәтижелер молекулалар мен материалдарды модельдеуде күтіледі. Қатар посткванттық криптографияға көшу және кванттық желілерді дамыту жүріп жатыр. Қарқыны қандай болса да, кванттық әдістерді де, классикалық әдістерді де түсінетін мамандар сұранысқа ие болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Leading companies publish roadmaps for building fault-tolerant quantum computers with hundreds of logical qubits by the late 2020s to early 2030s. The first practically useful results are expected in simulating molecules and materials. In parallel, the transition to post-quantum cryptography and the development of quantum networks are under way. Whatever the pace, specialists who understand both quantum and classical methods will be in demand."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Куда двигаться дальше",
+    "kk": "Әрі қарай қайда бару керек",
+    "en": "Where to go next"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Учебные ресурсы"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum Learning ([learning.quantum.ibm.com](https://learning.quantum.ibm.com)) — бесплатные курсы по Qiskit, от основ до алгоритмов и коррекции ошибок.\nPennyLane Codebook и демонстрации ([pennylane.ai](https://pennylane.ai)) — интерактивные задачи и примеры по квантовому МО.\nМ. Нильсен, И. Чанг. «Квантовые вычисления и квантовая информация» — классический учебник для углублённого изучения.\nДокументация Qiskit и PennyLane — актуальные примеры и учебники."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Сертификация"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM предлагает сертификационный экзамен по разработке на Qiskit; проверьте актуальную версию экзамена на сайте IBM."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Сообщества"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Форумы и сообщества Qiskit и PennyLane — вопросы, проекты, хакатоны.\nQuantum Open Source Foundation ([QOSF](https://qosf.org)) — программа наставничества для начинающих.\n[Unitary Foundation](https://unitary.foundation) — гранты и хакатон unitaryHACK для открытых квантовых проектов.\n[Quantum Computing Stack Exchange](https://quantumcomputing.stackexchange.com) — вопросы и ответы."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Практика"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Лабораторные работы на устройстве SpinQ в нашей лаборатории.\nСобственный проект: например, исследуйте, как шум влияет на алгоритм Гровера, или обучите квантовый классификатор на другом наборе данных."
+     }
+    ],
+    "kk": [
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Оқу ресурстары"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum Learning ([learning.quantum.ibm.com](https://learning.quantum.ibm.com)) — негіздерден алгоритмдер мен қателерді түзетуге дейінгі Qiskit бойынша тегін курстар.\nPennyLane Codebook және демонстрациялар ([pennylane.ai](https://pennylane.ai)) — кванттық ML бойынша интерактивті тапсырмалар мен мысалдар.\nМ. Нильсен, И. Чанг. «Quantum Computation and Quantum Information» — тереңдетіп оқуға арналған классикалық оқулық.\nQiskit және PennyLane құжаттамасы — өзекті мысалдар мен оқулықтар."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Сертификаттау"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Qiskit-те әзірлеу бойынша сертификаттау емтиханын ұсынады; емтиханның өзекті нұсқасын IBM сайтынан тексеріңіз."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Қауымдастықтар"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Qiskit және PennyLane форумдары мен қауымдастықтары — сұрақтар, жобалар, хакатондар.\nQuantum Open Source Foundation ([QOSF](https://qosf.org)) — бастаушыларға арналған тәлімгерлік бағдарлама.\n[Unitary Foundation](https://unitary.foundation) — ашық кванттық жобаларға арналған гранттар және unitaryHACK хакатоны.\n[Quantum Computing Stack Exchange](https://quantumcomputing.stackexchange.com) — сұрақтар мен жауаптар."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Тәжірибе"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Біздің зертханадағы SpinQ құрылғысындағы зертханалық жұмыстар.\nӨз жобаңыз: мысалы, шудың Гровер алгоритміне әсерін зерттеңіз немесе кванттық жіктеуішті басқа деректер жиынында оқытыңыз."
+     }
+    ],
+    "en": [
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Learning resources"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM Quantum Learning ([learning.quantum.ibm.com](https://learning.quantum.ibm.com)) — free Qiskit courses, from the basics to algorithms and error correction.\nThe PennyLane Codebook and demos ([pennylane.ai](https://pennylane.ai)) — interactive exercises and quantum ML examples.\nM. Nielsen, I. Chuang. \"Quantum Computation and Quantum Information\" — the classic textbook for in-depth study.\nThe Qiskit and PennyLane documentation — up-to-date examples and tutorials."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Certification"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "IBM offers a certification exam for Qiskit development; check the current version of the exam on IBM's website."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Communities"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "The Qiskit and PennyLane forums and communities — questions, projects, hackathons.\nQuantum Open Source Foundation ([QOSF](https://qosf.org)) — a mentorship programme for newcomers.\n[Unitary Foundation](https://unitary.foundation) — grants and the unitaryHACK hackathon for open-source quantum projects.\n[Quantum Computing Stack Exchange](https://quantumcomputing.stackexchange.com) — questions and answers."
+     },
+     {
+      "type": "heading",
+      "heading_level": 3,
+      "text": "Practice"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Lab assignments on the SpinQ device in our lab.\nYour own project: for example, study how noise affects Grover's algorithm, or train a quantum classifier on another dataset."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Итоговый тест-самопроверка",
+    "kk": "Қорытынды өзін-өзі тексеру тесті",
+    "en": "Final self-check test"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубит, вентили, измерение и запутанность — фундамент всех квантовых алгоритмов.\nКвантовое преимущество дают интерференция и запутанность, а не «параллельный перебор».\nСегодня устройства шумные и небольшие; коррекция ошибок — главная задача отрасли.\nСамые ожидаемые применения — моделирование молекул, криптография (и защита от неё), оптимизация, МО.\nПродолжайте с IBM Quantum Learning, PennyLane Codebook и учебника Нильсена — Чанга."
+     },
+     {
+      "type": "paragraph",
+      "text": "Вопросы охватывают весь курс. Если ошиблись — вернитесь к указанному занятию."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Кубит, вентильдер, өлшеу және шатасу — барлық кванттық алгоритмдердің іргетасы.\nКванттық артықшылықты «параллель іріктеу» емес, интерференция мен шатасу береді.\nБүгінгі құрылғылар шулы әрі шағын; қателерді түзету — саланың басты міндеті.\nЕң күтілетін қолданыстар — молекулаларды модельдеу, криптография (және одан қорғану), оңтайландыру, ML.\nIBM Quantum Learning, PennyLane Codebook және Нильсен — Чанг оқулығымен жалғастырыңыз."
+     },
+     {
+      "type": "paragraph",
+      "text": "Сұрақтар бүкіл курсты қамтиды. Қателессеңіз — көрсетілген сабаққа оралыңыз."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Qubits, gates, measurement and entanglement are the foundation of all quantum algorithms.\nThe quantum advantage comes from interference and entanglement, not from \"parallel brute force\".\nToday's devices are noisy and small; error correction is the industry's main task.\nThe most anticipated applications: molecular simulation, cryptography (and protection against it), optimisation, ML.\nContinue with IBM Quantum Learning, the PennyLane Codebook and the Nielsen–Chuang textbook."
+     },
+     {
+      "type": "paragraph",
+      "text": "The questions cover the whole course. If you get one wrong, go back to the lesson indicated."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Кубит в состоянии (√3/2)|0⟩ + (1/2)|1⟩. С какой вероятностью выпадет 0? (занятие 2)",
+    "kk": "Кубит (√3/2)|0⟩ + (1/2)|1⟩ күйінде. 0 шығу ықтималдығы қандай? (2-сабақ)",
+    "en": "A qubit is in the state (√3/2)|0⟩ + (1/2)|1⟩. What is the probability of getting 0? (Lesson 2)"
+   },
+   "explanation": {
+    "ru": "Вспомните, как по амплитуде состояния |0⟩ найти вероятность.",
+    "kk": "|0⟩ күйінің амплитудасы бойынша ықтималдықты қалай табатынын еске түсіріңіз.",
+    "en": "Recall how to get a probability from the amplitude of |0⟩."
+   },
+   "options": [
+    {
+     "ru": "50%",
+     "kk": "50%",
+     "en": "50%"
+    },
+    {
+     "ru": "25%",
+     "kk": "25%",
+     "en": "25%"
+    },
+    {
+     "ru": "75%",
+     "kk": "75%",
+     "en": "75%"
+    },
+    {
+     "ru": "87%",
+     "kk": "87%",
+     "en": "87%"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой вентиль превращает |0⟩ в равную суперпозицию? (занятие 5)",
+    "kk": "Қай вентиль |0⟩-ді тең суперпозицияға айналдырады? (5-сабақ)",
+    "en": "Which gate turns |0⟩ into an equal superposition? (Lesson 5)"
+   },
+   "explanation": {
+    "ru": "Вспомните вентили из занятия 5 и их действие на |0⟩.",
+    "kk": "5-сабақтағы вентильдерді және олардың |0⟩ күйіне әсерін еске түсіріңіз.",
+    "en": "Recall the gates from lesson 5 and what each does to |0⟩."
+   },
+   "options": [
+    {
+     "ru": "X",
+     "kk": "X",
+     "en": "X"
+    },
+    {
+     "ru": "Z",
+     "kk": "Z",
+     "en": "Z"
+    },
+    {
+     "ru": "H",
+     "kk": "H",
+     "en": "H"
+    },
+    {
+     "ru": "CNOT",
+     "kk": "CNOT",
+     "en": "CNOT"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой вентиль вычисляет обратимый AND? (занятие 6)",
+    "kk": "Қай вентиль қайтымды AND есептейді? (6-сабақ)",
+    "en": "Which gate computes a reversible AND? (Lesson 6)"
+   },
+   "explanation": {
+    "ru": "Обратимому AND нужен третий кубит: вспомните трёхкубитные вентили.",
+    "kk": "Қайтымды AND үшін үшінші кубит керек: үшкубитті вентильдерді еске түсіріңіз.",
+    "en": "A reversible AND needs a third qubit: recall the three-qubit gates."
+   },
+   "options": [
+    {
+     "ru": "CNOT",
+     "kk": "CNOT",
+     "en": "CNOT"
+    },
+    {
+     "ru": "Toffoli",
+     "kk": "Toffoli",
+     "en": "Toffoli"
+    },
+    {
+     "ru": "CZ",
+     "kk": "CZ",
+     "en": "CZ"
+    },
+    {
+     "ru": "RY",
+     "kk": "RY",
+     "en": "RY"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Почему на реальном устройстве схема Белла иногда даёт 01? (занятие 7)",
+    "kk": "Нақты құрылғыда Белл сұлбасы неге кейде 01 береді? (7-сабақ)",
+    "en": "Why does a Bell circuit on a real device sometimes give 01? (Lesson 7)"
+   },
+   "explanation": {
+    "ru": "Подумайте, чем реальное устройство отличается от идеальной схемы.",
+    "kk": "Нақты құрылғының идеал схемадан айырмашылығын ойлаңыз.",
+    "en": "Think about how a real device differs from the ideal circuit."
+   },
+   "options": [
+    {
+     "ru": "Так задумано",
+     "kk": "Солай ойластырылған",
+     "en": "It is meant to"
+    },
+    {
+     "ru": "Из-за шума: декогеренции, ошибок вентилей и считывания",
+     "kk": "Шу салдарынан: декогеренция, вентиль мен оқу қателері",
+     "en": "Because of noise: decoherence, gate and readout errors"
+    },
+    {
+     "ru": "Не хватает shots",
+     "kk": "Shots жетіспейді",
+     "en": "There are not enough shots"
+    },
+    {
+     "ru": "Из-за транспиляции",
+     "kk": "Транспиляция салдарынан",
+     "en": "Because of transpilation"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Чем запутанные кубиты отличаются от независимых? (занятие 8)",
+    "kk": "Шатасқан кубиттер тәуелсіз кубиттерден немен ерекшеленеді? (8-сабақ)",
+    "en": "How do entangled qubits differ from independent ones? (Lesson 8)"
+   },
+   "explanation": {
+    "ru": "Вернитесь к определению запутанности из занятия 8.",
+    "kk": "8-сабақтағы шатасу анықтамасына қайта оралыңыз.",
+    "en": "Go back to the definition of entanglement in lesson 8."
+   },
+   "options": [
+    {
+     "ru": "Их общее состояние нельзя разложить на состояния отдельных кубитов",
+     "kk": "Олардың ортақ күйін жеке кубиттердің күйлеріне жіктеу мүмкін емес",
+     "en": "Their joint state cannot be factored into states of individual qubits"
+    },
+    {
+     "ru": "Они всегда равны 1",
+     "kk": "Олар әрқашан 1-ге тең",
+     "en": "They are always 1"
+    },
+    {
+     "ru": "Они находятся рядом",
+     "kk": "Олар қатар орналасқан",
+     "en": "They are next to each other"
+    },
+    {
+     "ru": "Они не измеряются",
+     "kk": "Олар өлшенбейді",
+     "en": "They cannot be measured"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько классических битов передаётся при телепортации одного кубита? (занятие 9)",
+    "kk": "Бір кубитті телепортациялағанда неше классикалық бит беріледі? (9-сабақ)",
+    "en": "How many classical bits are sent when teleporting one qubit? (Lesson 9)"
+   },
+   "explanation": {
+    "ru": "Вспомните, что именно измеряет Алиса в протоколе.",
+    "kk": "Хаттамада Алиса нені өлшейтінін еске түсіріңіз.",
+    "en": "Recall what Alice measures in the protocol."
+   },
+   "options": [
+    {
+     "ru": "0",
+     "kk": "0",
+     "en": "0"
+    },
+    {
+     "ru": "1",
+     "kk": "1",
+     "en": "1"
+    },
+    {
+     "ru": "2",
+     "kk": "2",
+     "en": "2"
+    },
+    {
+     "ru": "4",
+     "kk": "4",
+     "en": "4"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой эффект лежит в основе алгоритма Дойча? (занятие 10)",
+    "kk": "Дойч алгоритмінің негізінде қандай әсер жатыр? (10-сабақ)",
+    "en": "Which effect underlies the Deutsch algorithm? (Lesson 10)"
+   },
+   "explanation": {
+    "ru": "Вспомните, куда уходит значение функции и какой вентиль превращает это в ответ.",
+    "kk": "Функция мәні қайда кететінін және қай вентиль оны жауапқа айналдыратынын еске түсіріңіз.",
+    "en": "Recall where the function's value goes and which gate turns that into an answer."
+   },
+   "options": [
+    {
+     "ru": "Клонирование",
+     "kk": "Клондау",
+     "en": "Cloning"
+    },
+    {
+     "ru": "Фазовый откат и интерференция",
+     "kk": "Фазалық кері тебу және интерференция",
+     "en": "Phase kickback and interference"
+    },
+    {
+     "ru": "Декогеренция",
+     "kk": "Декогеренция",
+     "en": "Decoherence"
+    },
+    {
+     "ru": "Измерение в середине схемы",
+     "kk": "Сұлбаның ортасындағы өлшеу",
+     "en": "Mid-circuit measurement"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какое ускорение даёт алгоритм Гровера? (занятие 11)",
+    "kk": "Гровер алгоритмі қандай жеделдету береді? (11-сабақ)",
+    "en": "What speed-up does Grover's algorithm give? (Lesson 11)"
+   },
+   "explanation": {
+    "ru": "Сравните число обращений к оракулу с числом проверок при обычном переборе.",
+    "kk": "Оракулға жүгіну санын кәдімгі іздеудегі тексерулер санымен салыстырыңыз.",
+    "en": "Compare the number of oracle calls with the number of checks in a classical search."
+   },
+   "options": [
+    {
+     "ru": "Экспоненциальное",
+     "kk": "Экспоненциалды",
+     "en": "Exponential"
+    },
+    {
+     "ru": "Квадратичное: ~√N вместо ~N",
+     "kk": "Квадраттық: ~N орнына ~√N",
+     "en": "Quadratic: ~√N instead of ~N"
+    },
+    {
+     "ru": "Никакого",
+     "kk": "Ешқандай",
+     "en": "None"
+    },
+    {
+     "ru": "В 2 раза",
+     "kk": "2 есе",
+     "en": "Twofold"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какую задачу квантовая часть алгоритма Шора решает с помощью QFT? (занятие 12)",
+    "kk": "Шор алгоритмінің кванттық бөлігі QFT көмегімен қай есепті шешеді? (12-сабақ)",
+    "en": "Which problem does the quantum part of Shor's algorithm solve with the QFT? (Lesson 12)"
+   },
+   "explanation": {
+    "ru": "Вспомните, к какой задаче сводится разложение на множители.",
+    "kk": "Көбейткіштерге жіктеу қандай есепке келтірілетінін еске түсіріңіз.",
+    "en": "Recall what problem factoring is reduced to."
+   },
+   "options": [
+    {
+     "ru": "Перебор делителей",
+     "kk": "Бөлгіштерді іріктеу",
+     "en": "Trying divisors"
+    },
+    {
+     "ru": "Поиск периода функции aˣ mod n",
+     "kk": "aˣ mod n функциясының периодын іздеу",
+     "en": "Finding the period of the function aˣ mod n"
+    },
+    {
+     "ru": "Проверка на простоту",
+     "kk": "Жай санға тексеру",
+     "en": "Primality testing"
+    },
+    {
+     "ru": "Сортировка",
+     "kk": "Сұрыптау",
+     "en": "Sorting"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что обновляет классический оптимизатор в квантовой нейросети? (занятие 13)",
+    "kk": "Кванттық нейрондық желіде классикалық оңтайландырғыш нені жаңартады? (13-сабақ)",
+    "en": "What does the classical optimiser update in a quantum neural network? (Lesson 13)"
+   },
+   "explanation": {
+    "ru": "Подумайте, какие параметры схемы меняются от шага к шагу.",
+    "kk": "Схеманың қай параметрлері қадамнан қадамға өзгеретінін ойлаңыз.",
+    "en": "Think about which circuit parameters change from step to step."
+   },
+   "options": [
+    {
+     "ru": "Число кубитов",
+     "kk": "Кубиттер санын",
+     "en": "The number of qubits"
+    },
+    {
+     "ru": "Углы поворотных вентилей",
+     "kk": "Бұрылыс вентильдерінің бұрыштарын",
+     "en": "The angles of the rotation gates"
+    },
+    {
+     "ru": "Результаты измерений",
+     "kk": "Өлшеу нәтижелерін",
+     "en": "The measurement results"
+    },
+    {
+     "ru": "Набор данных",
+     "kk": "Деректер жиынын",
+     "en": "The dataset"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

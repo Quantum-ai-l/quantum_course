@@ -17,7 +17,7 @@ function textOf(nodes: DOMNode[]): string {
 const hasClass = (el: Element, cls: string) => (el.attribs.class ?? "").split(/\s+/).includes(cls);
 
 /** Код подсвечивается на сервере (ТЗ фронтенда, 9): в браузер Shiki не попадает. */
-async function HighlightedCode({ panes, colabUrl }: { panes: { lib: "qiskit" | "pennylane"; code: string }[]; colabUrl?: string }) {
+async function HighlightedCode({ panes, colabUrl }: { panes: { lib: "python" | "qiskit" | "pennylane"; code: string }[]; colabUrl?: string }) {
   const ready = await Promise.all(panes.map(async (p) => ({ ...p, html: await highlightPython(p.code) })));
   return <CodeTabs panes={ready} colabUrl={colabUrl} />;
 }
@@ -83,7 +83,7 @@ export async function LessonContent({
         const panes = node.children
           .filter((c): c is Element => c instanceof Element && c.name === "pre")
           .map((pre) => ({
-            lib: (pre.attribs["data-lib"] === "pennylane" ? "pennylane" : "qiskit") as "qiskit" | "pennylane",
+            lib: (["python", "pennylane"].includes(pre.attribs["data-lib"] ?? "") ? pre.attribs["data-lib"] : "qiskit") as "python" | "qiskit" | "pennylane",
             code: textOf(pre.children as DOMNode[]),
           }));
         return <HighlightedCode panes={panes} colabUrl={colabUrl} />;

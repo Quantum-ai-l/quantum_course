@@ -1,8 +1,8 @@
 """Прогресс занятий и шагов (ТЗ общее, 3.2; ТЗ бэкенда, 7.4 и 8; БД 1.5, 4.5).
 
 Занятие пройдено, когда открыты все шаги теории, решены все шаги-вопросы и завершён
-контрольный тест занятия, если он есть. Пройденное занятие остаётся пройденным, даже если
-позже в нём появится новый шаг или тест. Прогресс пишется только записанному на курс:
+контрольный тест занятия, если он есть. Если шаги добавили или удалили, отметка «пройдено»
+пересчитывается (recheck_completed). Прогресс пишется только записанному на курс:
 чтение занятия само на курс не записывает (запись и модули — services/course_access.py).
 """
 
@@ -143,6 +143,30 @@ async def _complete_if_ready(session: AsyncSession, row: LessonProgress) -> bool
         return True
     row.status = ProgressStatus.in_progress
     return False
+
+
+async def recheck_completed(session: AsyncSession, lesson_id: uuid.UUID) -> int:
+    """Состав шагов занятия изменился: у кого занятие отмечено пройденным, но новые шаги
+    не открыты или вопросы не решены — вернуть в «в процессе». Состояние модулей и курса
+    пересчитается при следующем обращении к курсу (course_state). Возвращает число строк."""
+    await session.flush()
+    rows = await session.scalars(
+        sa.select(LessonProgress).where(
+            LessonProgress.lesson_id == lesson_id,
+            LessonProgress.status == ProgressStatus.completed,
+        )
+    )
+    n = 0
+    for row in rows:
+        if await _steps_done(session, row.user_id, lesson_id) and await _quiz_done(
+            session, row.user_id, lesson_id
+        ):
+            continue
+        row.status = ProgressStatus.in_progress
+        row.completed_at = None
+        n += 1
+    await session.flush()
+    return n
 
 
 async def _lesson_completed(session: AsyncSession, user: User, lesson: Lesson) -> None:

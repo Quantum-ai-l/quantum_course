@@ -44,7 +44,7 @@ export const LESSON_BLOCKS: Record<number, Block[]> = {
     { id: "l2b7", type: "paragraph", text: "[[термин:hadamard-gate|Вентиль Адамара]] переводит $|0\\rangle$ в равную суперпозицию. При измерении 0 и 1 выпадают примерно поровну." },
     { id: "l2b8", type: "circuit", circuitId: "demo-hadamard" },
     { id: "l2b9", type: "heading", level: 2, text: "Код", anchor: "code" },
-    { id: "l2b10", type: "code", qiskit: QISKIT_H, pennylane: PENNYLANE_H },
+    { id: "l2b10", type: "code", python: "", qiskit: QISKIT_H, pennylane: PENNYLANE_H },
     { id: "l2b11", type: "callout", kind: "try", text: "Запустите код с `shots=10` и `shots=10000` — как меняется разброс результатов?\nУберите вентиль H — что покажет измерение?" },
     { id: "l2b12", type: "callout", kind: "remember", text: "Кубит описывается двумя амплитудами\nВероятность исхода равна квадрату модуля амплитуды\nИзмерение разрушает суперпозицию" },
   ],

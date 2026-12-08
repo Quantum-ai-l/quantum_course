@@ -64,7 +64,7 @@ export function AuditAdmin() {
                   </td>
                   <td className="py-4 pr-4">{e.actor}</td>
                   <td className="py-4 pr-4">
-                    <span className="font-mono text-code text-primary">{e.action}</span>
+                    <span className="font-mono text-code text-ink">{e.action}</span>
                     <span className="block text-code text-muted">{t(`name.${e.action}`)}</span>
                   </td>
                   <td className="py-4 pr-4">{e.entity}</td>

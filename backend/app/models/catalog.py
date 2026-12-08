@@ -11,6 +11,8 @@ from app.db.base import Base
 from app.models.common import (
     BlockType,
     CalloutKind,
+    CourseLevel,
+    CreatedAt,
     LibraryKind,
     PublishStatus,
     SoftDelete,
@@ -27,13 +29,33 @@ def _locale_pk() -> Mapped[str]:
     return mapped_column(sa.Text, primary_key=True)
 
 
+# ---------- направления ----------
+
+
+class Direction(UUIDPk, CreatedAt, Base):
+    __tablename__ = "directions"
+
+    slug: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
+    position: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+
+
+class DirectionTranslation(Base):
+    __tablename__ = "direction_translations"
+    __table_args__ = (locale_check(),)
+
+    direction_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), fk("directions.id", "CASCADE"), primary_key=True
+    )
+    locale: Mapped[str] = _locale_pk()
+    title: Mapped[str] = mapped_column(sa.Text, nullable=False)
+
+
 # ---------- дисциплины ----------
 
 
 class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
     __tablename__ = "disciplines"
     __table_args__ = (
-        sa.CheckConstraint("credits > 0", name="credits_positive"),
         # «на проверке» бывает только у черновика
         sa.CheckConstraint(
             "review_requested_at IS NULL OR status = 'draft'", name="review_only_draft"
@@ -42,10 +64,10 @@ class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
 
     code: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
     slug: Mapped[str] = mapped_column(sa.Text, unique=True, nullable=False)
-    level: Mapped[str | None] = mapped_column(sa.Text)  # пока не используется
-    direction: Mapped[str | None] = mapped_column(sa.Text)  # пока не используется
-    credits: Mapped[int | None] = mapped_column(sa.SmallInteger)
-    semester: Mapped[int | None] = mapped_column(sa.SmallInteger)
+    level: Mapped[CourseLevel | None] = mapped_column(pg_enum(CourseLevel, "course_level"))
+    direction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("directions.id", "RESTRICT"), index=True
+    )
     status: Mapped[PublishStatus] = mapped_column(
         pg_enum(PublishStatus, "publish_status"),
         nullable=False,
@@ -282,7 +304,8 @@ class LessonBlock(UUIDPk, Timestamps, Base):
         ),
         sa.CheckConstraint("type <> 'formula' OR tex IS NOT NULL", name="formula_fields"),
         sa.CheckConstraint(
-            "type <> 'code' OR code_qiskit IS NOT NULL OR code_pennylane IS NOT NULL",
+            "type <> 'code' OR code_python IS NOT NULL OR code_qiskit IS NOT NULL"
+            " OR code_pennylane IS NOT NULL",
             name="code_fields",
         ),
         sa.CheckConstraint(
@@ -306,6 +329,7 @@ class LessonBlock(UUIDPk, Timestamps, Base):
     list_ordered: Mapped[bool | None] = mapped_column(sa.Boolean)
     callout_kind: Mapped[CalloutKind | None] = mapped_column(pg_enum(CalloutKind, "callout_kind"))
     tex: Mapped[str | None] = mapped_column(sa.Text)
+    code_python: Mapped[str | None] = mapped_column(sa.Text)
     code_qiskit: Mapped[str | None] = mapped_column(sa.Text)
     code_pennylane: Mapped[str | None] = mapped_column(sa.Text)
     file_id: Mapped[uuid.UUID | None] = mapped_column(

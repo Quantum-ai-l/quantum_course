@@ -18,6 +18,7 @@ from app.core.errors import AppError
 from app.db.ids import uuid7
 from app.db.session import SessionDep
 from app.models import (
+    Direction,
     Discipline,
     DisciplineTranslation,
     Lab,
@@ -30,7 +31,7 @@ from app.models import (
     QuizTranslation,
     User,
 )
-from app.models.common import PublishStatus, UserRole
+from app.models.common import CourseLevel, PublishStatus, UserRole
 from app.services import audit
 from app.services import lessons as lessons_service
 from app.services import permissions as perm
@@ -111,10 +112,18 @@ async def _review_fields(session: AsyncSession, d: Discipline) -> dict[str, Any]
     }
 
 
+async def _direction_slugs(session: AsyncSession) -> dict[uuid.UUID, str]:
+    return {i: slug for i, slug in (await session.execute(sa.select(Direction.id, Direction.slug)))}
+
+
 async def _publish_problems(session: AsyncSession, d: Discipline) -> list[dict[str, str]]:
     """Проверки перед публикацией и отправкой на проверку: русский текст везде, где он нужен;
     у опубликованного занятия — шаги с содержимым на русском (БД 1.5)."""
     problems: list[dict[str, str]] = []
+    if d.direction_id is None:
+        problems.append({"field": "direction", "code": "required"})
+    if d.level is None:
+        problems.append({"field": "level", "code": "required"})
     if not await session.get(DisciplineTranslation, (d.id, "ru")):
         problems.append({"field": "discipline", "code": "courseTitle"})
     for m in await session.scalars(sa.select(Module).where(Module.discipline_id == d.id)):
@@ -157,6 +166,7 @@ async def list_disciplines(
         query = query.where(Discipline.owner_id == user.id)
     ds = [d for d in await session.scalars(query) if status is None or course_status(d) == status]
     out = []
+    slugs = await _direction_slugs(session)
     for d in ds:
         titles = _texts(
             list(
@@ -180,6 +190,8 @@ async def list_disciplines(
                 "code": d.code,
                 "slug": d.slug,
                 "status": d.status.value,
+                "level": d.level.value if d.level else None,
+                "direction": slugs.get(d.direction_id) if d.direction_id else None,
                 "titles": titles,
                 "modules": modules,
                 "lessons": lessons,
@@ -219,10 +231,12 @@ async def get_discipline(
         "id": str(d.id),
         "code": d.code,
         "slug": d.slug,
-        "credits": d.credits,
-        "semester": d.semester,
         "status": d.status.value,
         "sequential": d.sequential,
+        "level": d.level.value if d.level else None,
+        "direction": (await _direction_slugs(session)).get(d.direction_id)
+        if d.direction_id
+        else None,
         **await _review_fields(session, d),
         "titles": _texts(dtr),
         "summaries": _texts(dtr, "summary"),
@@ -310,8 +324,6 @@ async def create_discipline(
         id=uuid7(),
         code=body.code,
         slug=body.slug,
-        credits=5,
-        semester=1,
         status=PublishStatus.draft,
         owner_id=admin.id,
     )
@@ -337,9 +349,9 @@ async def create_discipline(
 class DisciplinePatch(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=20)
     slug: str | None = Field(default=None, pattern=r"^[a-z0-9-]{1,60}$")
-    credits: int | None = Field(default=None, ge=1, le=30)
-    semester: int | None = Field(default=None, ge=1, le=12)
     sequential: bool | None = None
+    level: CourseLevel | None = None  # null снимает уровень
+    direction: str | None = None  # slug направления; null снимает направление
     titles: Texts | None = None
     summaries: Texts | None = None
 
@@ -363,12 +375,25 @@ async def patch_discipline(
             ):
                 raise AppError(409, "DISCIPLINE_EXISTS", f"{field} already used")
             setattr(d, field, value)
-    if body.credits is not None:
-        d.credits = body.credits
-    if body.semester is not None:
-        d.semester = body.semester
     if body.sequential is not None:
         d.sequential = body.sequential
+    if "level" in body.model_fields_set:
+        d.level = body.level
+    if "direction" in body.model_fields_set:
+        if body.direction is None:
+            d.direction_id = None
+        else:
+            direction_id = await session.scalar(
+                sa.select(Direction.id).where(Direction.slug == body.direction)
+            )
+            if direction_id is None:
+                raise AppError(
+                    422,
+                    "VALIDATION_ERROR",
+                    "Unknown direction",
+                    errors=[{"field": "direction", "code": "unknown"}],
+                )
+            d.direction_id = direction_id
     if body.titles is not None or body.summaries is not None:
         current = {
             r.locale: r

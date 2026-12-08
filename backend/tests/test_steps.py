@@ -119,6 +119,13 @@ async def test_question_step_flow(client: Client) -> None:
     )
     assert r.status_code == 200 and len(r.json()["steps"]) == 1
 
+    # новый шаг в пройденном занятии: отметка «пройдено» снимается, пока шаг не пройден
+    await _add_question_step(c, lesson["id"])
+    c.act_as(student)
+    page = (await h.get(page_url)).json()
+    assert page["status"] == "in_progress"
+    assert [s["state"] for s in page["steps"]] == ["viewed", "new"]
+
 
 async def test_text_question_step(client: Client) -> None:
     c, h = client, client.http

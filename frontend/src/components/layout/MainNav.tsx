@@ -36,7 +36,7 @@ export function MainNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={`flex items-center whitespace-nowrap border-b-2 ${
-              active ? "border-primary text-primary" : "border-transparent text-text hover:text-primary"
+              active ? "border-primary font-medium text-ink" : "border-transparent text-text hover:text-primary"
             }`}
           >
             {t(key)}
@@ -71,7 +71,7 @@ export function MobileNav() {
                 href={href}
                 onClick={close}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`${menuItemClass} ${isActive(href) ? "font-medium text-primary" : ""}`}
+                className={`${menuItemClass} ${isActive(href) ? "font-medium text-ink" : ""}`}
               >
                 {t(key)}
               </Link>

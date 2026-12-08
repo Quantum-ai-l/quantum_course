@@ -28,6 +28,7 @@ from app.models import (
     Circuit,
     Device,
     DeviceRun,
+    Direction,
     Discipline,
     DisciplineTranslation,
     Enrollment,
@@ -56,6 +57,7 @@ from app.models import (
 from app.models.common import (
     BlockType,
     CalloutKind,
+    CourseLevel,
     DeviceStatus,
     LibraryKind,
     PublishStatus,
@@ -471,9 +473,9 @@ async def seed_course(s: AsyncSession, users: dict[str, User], device: Device) -
         id=uuid7(),
         code="QC 101",
         slug="qc101",
-        credits=5,
-        semester=1,
         status=PublishStatus.published,
+        level=CourseLevel.beginner,
+        direction_id=await s.scalar(select(Direction.id).where(Direction.slug == "fundamentals")),
         owner_id=users["admin"].id,
         published_at=NOW,
     )

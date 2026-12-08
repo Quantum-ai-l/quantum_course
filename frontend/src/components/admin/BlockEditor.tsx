@@ -36,6 +36,48 @@ function TypeMenu({ onPick, onClose }: { onPick: (t: BlockType) => void; onClose
   );
 }
 
+const CODE_LIBS = ["python", "qiskit", "pennylane"] as const;
+const CODE_LABEL = { python: "Python", qiskit: "Qiskit", pennylane: "PennyLane" } as const;
+
+/** Блок кода: вкладки Python / Qiskit / PennyLane, одно поле на вкладку; у пустой вкладки отметка. */
+function CodeVariants({
+  block,
+  onChange,
+  error,
+}: {
+  block: Extract<Block, { type: "code" }>;
+  onChange: (patch: Partial<Extract<Block, { type: "code" }>>) => void;
+  error?: string;
+}) {
+  const t = useTranslations("admin.blocks");
+  // открываем первую заполненную вкладку, иначе Python
+  const [lib, setLib] = useState<(typeof CODE_LIBS)[number]>(
+    () => CODE_LIBS.find((l) => block[l].trim()) ?? "python",
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="tablist" aria-label={t("codeLangs")} className="flex gap-6 border-b border-line">
+        {CODE_LIBS.map((l) => (
+          <button
+            key={l}
+            role="tab"
+            type="button"
+            aria-selected={l === lib}
+            onClick={() => setLib(l)}
+            className={`-mb-px flex h-11 items-center gap-2 border-b-2 font-mono text-code ${
+              l === lib ? "border-primary font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {CODE_LABEL[l]}
+            {!block[l].trim() && <span className="font-sans text-label normal-case text-muted">{t("codeEmpty")}</span>}
+          </button>
+        ))}
+      </div>
+      <Area label={CODE_LABEL[lib]} value={block[lib]} onChange={(v) => onChange({ [lib]: v })} error={error} rows={8} mono />
+    </div>
+  );
+}
+
 /** Панель разметки над текстовым полем: вставляет разметку вокруг выделения (ТЗ, 5.7). */
 function MarkupBar({
   target,
@@ -302,10 +344,7 @@ export function BlockEditor({
               )}
               {b.type === "formula" && <Area label={t("tex")} value={b.tex} onChange={(v) => set(b.id, { tex: v })} error={err} rows={2} mono />}
               {b.type === "code" && (
-                <div className="grid gap-4 xl:grid-cols-2">
-                  <Area label="Qiskit" value={b.qiskit} onChange={(v) => set(b.id, { qiskit: v })} error={err} rows={8} mono />
-                  <Area label="PennyLane" value={b.pennylane} onChange={(v) => set(b.id, { pennylane: v })} rows={8} mono />
-                </div>
+                <CodeVariants block={b} onChange={(patch) => set(b.id, patch)} error={err} />
               )}
               {b.type === "figure" && (
                 <div className="flex flex-col gap-4">

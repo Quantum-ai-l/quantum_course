@@ -99,7 +99,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
             { label: t("lessonN", { number: lesson.number }) },
           ]}
         />
-        <p className="text-label uppercase text-primary">{t("moduleLesson", { module: module.number, lesson: lesson.number })}</p>
+        <p className="text-label uppercase text-muted">{t("moduleLesson", { module: module.number, lesson: lesson.number })}</p>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h1 className="text-h2">{lesson.title}</h1>
           <p className="font-mono text-code text-muted">{syl("minutes", { count: lesson.duration_min })}</p>
@@ -139,7 +139,7 @@ export default async function LessonPage({ params, searchParams }: { params: Par
           {/* прогресс пишется только записанному: чтение само на курс не записывает */}
           {data.enrolled && <LessonProgress lessonId={data.id} stepId={step.id} done={data.status === "completed"} />}
           {!data.enrolled && isLast && (
-            <p className="border-l-2 border-primary pl-4 text-muted">{user ? t("previewEnrollHint") : t("previewGuestHint")}</p>
+            <p className="border-l-2 border-ink pl-4 text-muted">{user ? t("previewEnrollHint") : t("previewGuestHint")}</p>
           )}
         </div>
       )}

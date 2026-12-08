@@ -134,3 +134,17 @@ def test_table_term_pipe_is_not_a_separator() -> None:
     assert built.html.count("<td>") == 2
     assert '<td><span class="term" data-term="qubit">кубит</span></td><td>x</td>' in built.html
     assert validate_blocks([block], {"qubit"}) == []
+
+
+def test_code_block_python_variant() -> None:
+    """Блок только с обычным Python валиден; вкладки идут в порядке python, qiskit, pennylane."""
+    only = BlockIn("code", code_python="print(1)")
+    assert validate_blocks([only], {"qubit"}) == []
+    assert [e.code for e in validate_blocks([BlockIn("code", code_python="  ")], {"qubit"})] == [
+        "required"
+    ]
+    built = build_lesson([BlockIn("code", code_pennylane="c", code_qiskit="b", code_python="a<b")])
+    html = built.html
+    assert html.index('data-lib="python"') < html.index('data-lib="qiskit"')
+    assert html.index('data-lib="qiskit"') < html.index('data-lib="pennylane"')
+    assert '<pre data-lib="python">a&lt;b</pre>' in html

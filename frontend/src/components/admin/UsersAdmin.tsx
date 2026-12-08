@@ -141,7 +141,7 @@ export function UsersAdmin() {
                   <tr className={`align-top ${open === u.id ? "" : "border-b border-line"}`}>
                     <th scope="row" className="py-4 pr-4 font-medium text-ink">{u.full_name}</th>
                     <td className="py-4 pr-4 font-mono text-code">{u.email}</td>
-                    <td className="py-4 pr-4 text-code">{u.role === "student" ? t(`role.${u.role}`) : <span className="text-primary">{t(`role.${u.role}`)}</span>}</td>
+                    <td className="py-4 pr-4 text-code">{u.role === "student" ? t(`role.${u.role}`) : <span className="text-ink">{t(`role.${u.role}`)}</span>}</td>
                     <td className="py-4 pr-4 font-mono text-code">{format.dateTime(new Date(u.created_at), { dateStyle: "short" })}</td>
                     <td className="py-4 pr-4">{u.lab_access ? <StatusDot tone="primary">{t("yes")}</StatusDot> : <StatusDot tone="muted">{t("no")}</StatusDot>}</td>
                     <td className="py-4 pr-4">{u.banned ? <StatusDot tone="danger">{t("banned")}</StatusDot> : <StatusDot tone="ink">{t("active")}</StatusDot>}</td>

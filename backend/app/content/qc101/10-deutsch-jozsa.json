@@ -1,0 +1,804 @@
+{
+ "discipline": "QC 101",
+ "number": 10,
+ "slug": "10-deutsch-jozsa",
+ "module": 3,
+ "duration_min": 40,
+ "title": {
+  "ru": "Алгоритм Дойча и идея Дойча — Йожи",
+  "kk": "Дойч алгоритмі және Дойч — Йожа идеясы",
+  "en": "The Deutsch algorithm and the Deutsch–Jozsa idea"
+ },
+ "module_title": {
+  "ru": "Квантовые алгоритмы",
+  "kk": "Кванттық алгоритмдер",
+  "en": "Quantum algorithms"
+ },
+ "terms": {
+  "oracle": {
+   "ru": {
+    "term": "Оракул",
+    "definition": "Вентиль-«чёрный ящик», который реализует заданную функцию как обратимое преобразование |x⟩|y⟩ → |x⟩|y ⊕ f(x)⟩."
+   },
+   "kk": {
+    "term": "Оракул",
+    "definition": "Берілген функцияны |x⟩|y⟩ → |x⟩|y ⊕ f(x)⟩ қайтымды түрлендіруі ретінде жүзеге асыратын «қара жәшік» вентилі."
+   },
+   "en": {
+    "term": "Oracle",
+    "definition": "A black-box gate that implements a given function as the reversible map |x⟩|y⟩ → |x⟩|y ⊕ f(x)⟩."
+   }
+  },
+  "phase-kickback": {
+   "ru": {
+    "term": "Фазовый откат",
+    "definition": "Эффект, при котором управляемая операция меняет не управляющий кубит, а фазу его состояния, если целевой кубит находится в собственном состоянии оператора."
+   },
+   "kk": {
+    "term": "Фазалық кері тебу",
+    "definition": "Мақсатты кубит операторының меншікті күйінде болғанда басқарылатын операция басқарушы кубиттің күйінің фазасын өзгертетін құбылыс."
+   },
+   "en": {
+    "term": "Phase kickback",
+    "definition": "The effect where a controlled operation changes the phase of the control qubit's state when the target qubit is in an eigenstate of the operator."
+   }
+  },
+  "interference": {
+   "ru": {
+    "term": "Интерференция",
+    "definition": "Сложение амплитуд с учётом фаз: одни исходы усиливаются, другие гасят друг друга."
+   },
+   "kk": {
+    "term": "Интерференция",
+    "definition": "Амплитудаларды фазаларын ескере отырып қосу: кейбір нәтижелер күшейеді, басқалары бір-бірін өшіреді."
+   },
+   "en": {
+    "term": "Interference",
+    "definition": "The adding of amplitudes with their phases: some outcomes are reinforced, others cancel each other out."
+   }
+  }
+ },
+ "circuits": {
+  "deutsch": {
+   "title": "Схема Дойча (оракул f = x)",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 1,
+    "ops": [
+     {
+      "gate": "x",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "measure",
+      "targets": [
+       0
+      ],
+      "clbits": [
+       0
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0,
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Понять постановку задачи Дойча: функция-«чёрный ящик» и число обращений к ней.\nРазобрать, как [[термин:superposition|суперпозиция]] и [[термин:interference|интерференция]] дают ответ за одно обращение вместо двух.\nУзнать, как идея обобщается на n битов в алгоритме Дойча — Йожи."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Дойч есебінің қойылымын түсіну: «қара жәшік» функциясы және оған жүгіну саны.\n[[термин:superposition|Суперпозиция]] мен [[термин:interference|интерференция]] екі жүгінудің орнына бір жүгінуде жауап беретінін талдау.\nИдея Дойч — Йожа алгоритмінде n битке қалай жалпыланатынын білу."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Understand the Deutsch problem: a \"black box\" function and the number of queries to it.\nSee how [[термин:superposition|superposition]] and [[термин:interference|interference]] give the answer in one query instead of two.\nLearn how the idea generalises to n bits in the Deutsch–Jozsa algorithm."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Задача: красильная коробка",
+    "kk": "Есеп: бояу жәшігі",
+    "en": "The problem: a paint box"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Представьте закрытую красильную коробку. В неё можно положить белый шар с номером 0 или 1, и коробка вернёт его окрашенным — в красный или синий цвет. Что внутри, не видно. Коробка может быть одного из двух видов:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "постоянная — красит любой шар в один и тот же цвет;\nсбалансированная — шары 0 и 1 получают разные цвета."
+     },
+     {
+      "type": "paragraph",
+      "text": "Нужно узнать, какая перед нами коробка, сделав как можно меньше «прогонов». Классически без двух прогонов не обойтись: увидев цвет одного шара, мы ничего не знаем о втором."
+     },
+     {
+      "type": "paragraph",
+      "text": "Переведём на язык вычислений. Цвет — это бит. Коробка — функция f, которая переводит бит x в бит f(x). Таких функций четыре:"
+     },
+     {
+      "type": "table",
+      "text": "Функция | f(0) | f(1) | Тип\n**f = 0** | 0 | 0 | постоянная\n**f = 1** | 1 | 1 | постоянная\n**f = x** | 0 | 1 | сбалансированная\n**f = НЕ x** | 1 | 0 | сбалансированная"
+     },
+     {
+      "type": "paragraph",
+      "text": "В 1985 году Дэвид Дойч показал, что квантовый компьютер отвечает на вопрос «постоянная или сбалансированная?» за одно обращение к функции. Это была первая задача, на которой квантовый компьютер доказуемо обходит классический."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Жабық бояу жәшігін елестетіңіз. Оған 0 немесе 1 нөмірі бар ақ шарды салуға болады, ал жәшік оны қызыл немесе көк түске боялған күйде қайтарады. Ішінде не барын көру мүмкін емес. Жәшік екі түрдің бірі болуы мүмкін:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "тұрақты — кез келген шарды бір түске бояйды;\nтеңгерілген — 0 және 1 шарлары әртүрлі түске боялады."
+     },
+     {
+      "type": "paragraph",
+      "text": "Аз «өткізумен» алдымыздағы жәшіктің қай түрі екенін анықтау керек. Классикалық тәсілмен екі өткізусіз болмайды: бір шардың түсін көріп, екіншісі туралы ештеңе білмейміз."
+     },
+     {
+      "type": "paragraph",
+      "text": "Есептеу тіліне аударайық. Түс — бұл бит. Жәшік — x битін f(x) битіне аударатын f функциясы. Мұндай функциялар төртеу:"
+     },
+     {
+      "type": "table",
+      "text": "Функция | f(0) | f(1) | Түрі\n**f = 0** | 0 | 0 | тұрақты\n**f = 1** | 1 | 1 | тұрақты\n**f = x** | 0 | 1 | теңгерілген\n**f = ЕМЕС x** | 1 | 0 | теңгерілген"
+     },
+     {
+      "type": "paragraph",
+      "text": "1985 жылы Дэвид Дойч кванттық компьютер «тұрақты ма, әлде теңгерілген бе?» деген сұраққа функцияға бір рет жүгініп жауап беретінін көрсетті. Бұл кванттық компьютер классикалық компьютерден дәлелді түрде озатын алғашқы есеп болды."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Imagine a closed paint box. You can put a white ball numbered 0 or 1 into it, and the box returns it painted — red or blue. You cannot see what is inside. The box can be of one of two kinds:"
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "constant — it paints every ball the same colour;\nbalanced — balls 0 and 1 get different colours."
+     },
+     {
+      "type": "paragraph",
+      "text": "We need to find out which kind of box we have, using as few \"runs\" as possible. Classically, two runs are unavoidable: the colour of one ball tells us nothing about the other."
+     },
+     {
+      "type": "paragraph",
+      "text": "In computing terms, a colour is a bit. The box is a function f that maps a bit x to a bit f(x). There are four such functions:"
+     },
+     {
+      "type": "table",
+      "text": "Function | f(0) | f(1) | Type\n**f = 0** | 0 | 0 | constant\n**f = 1** | 1 | 1 | constant\n**f = x** | 0 | 1 | balanced\n**f = NOT x** | 1 | 0 | balanced"
+     },
+     {
+      "type": "paragraph",
+      "text": "In 1985 David Deutsch showed that a quantum computer answers the question \"constant or balanced?\" with a single query to the function. This was the first problem on which a quantum computer provably beats a classical one."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Сколько обращений к функции нужно классическому алгоритму в задаче Дойча?",
+    "kk": "Дойч есебінде классикалық алгоритмге функцияға неше рет жүгіну керек?",
+    "en": "How many queries to the function does a classical algorithm need for the Deutsch problem?"
+   },
+   "explanation": {
+    "ru": "Подумайте, говорит ли значение функции на одном входе что-нибудь о другом.",
+    "kk": "Функцияның бір кірістегі мәні екіншісі туралы бірдеңе айта ма, ойланыңыз.",
+    "en": "Consider whether the function's value on one input tells you anything about the other."
+   },
+   "options": [
+    {
+     "ru": "1",
+     "kk": "1",
+     "en": "1"
+    },
+    {
+     "ru": "2",
+     "kk": "2",
+     "en": "2"
+    },
+    {
+     "ru": "4",
+     "kk": "4",
+     "en": "4"
+    },
+    {
+     "ru": "Зависит от функции",
+     "kk": "Функцияға байланысты",
+     "en": "It depends on the function"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Оракул",
+    "kk": "Оракул",
+    "en": "The oracle"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Функцию в квантовой схеме представляют вентилем-[[термин:oracle|оракулом]] U_f, который действует на два [[термин:qubit|кубита]]: входной x и вспомогательный y."
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|y\\rangle = |x\\rangle|y \\oplus f(x)\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Оракул не меняет вход и прибавляет f(x) к y по модулю 2 (⊕ — это XOR). Так любую функцию, даже необратимую, можно записать обратимым вентилем — как Toffoli в занятии 6."
+     },
+     {
+      "type": "paragraph",
+      "text": "Оракулы для четырёх функций строятся просто: f = 0 — ничего не делать; f = 1 — X на y; f = x — CNOT(x → y); f = НЕ x — CNOT(x → y) и X на y."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Кванттық сұлбада функцияны екі [[термин:qubit|кубитке]] әрекет ететін [[термин:oracle|оракул]] U_f вентилі арқылы береді: x кірісі және y көмекші кубиті."
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|y\\rangle = |x\\rangle|y \\oplus f(x)\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Оракул кірісті өзгертпейді және f(x)-ті y-ке 2 модулі бойынша қосады (⊕ — бұл XOR). Осылайша кез келген функцияны, тіпті қайтымсызын да, қайтымды вентильмен жазуға болады — 6-сабақтағы Toffoli сияқты."
+     },
+     {
+      "type": "paragraph",
+      "text": "Төрт функцияның оракулдары қарапайым құрылады: f = 0 — ештеңе істемеу; f = 1 — y-ке X; f = x — CNOT(x → y); f = ЕМЕС x — CNOT(x → y) және y-ке X."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In a quantum circuit, the function is represented by an [[термин:oracle|oracle]] gate U_f acting on two [[термин:qubit|qubits]]: the input x and an auxiliary y."
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|y\\rangle = |x\\rangle|y \\oplus f(x)\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "The oracle leaves the input unchanged and adds f(x) to y modulo 2 (⊕ is XOR). This way any function, even an irreversible one, can be written as a reversible gate — just like Toffoli in Lesson 6."
+     },
+     {
+      "type": "paragraph",
+      "text": "The oracles for the four functions are simple: f = 0 — do nothing; f = 1 — X on y; f = x — CNOT(x → y); f = NOT x — CNOT(x → y) and X on y."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что делает оракул U_f с состоянием |x⟩|y⟩?",
+    "kk": "U_f оракулы |x⟩|y⟩ күйімен не істейді?",
+    "en": "What does the oracle U_f do to the state |x⟩|y⟩?"
+   },
+   "explanation": {
+    "ru": "Оракул должен быть обратимым: вспомните, в какой из кубитов он записывает значение.",
+    "kk": "Оракул қайтымды болуы тиіс: ол мәнді қай кубитке жазатынын еске түсіріңіз.",
+    "en": "An oracle must be reversible: recall which qubit it writes the value into."
+   },
+   "options": [
+    {
+     "ru": "Заменяет x на f(x)",
+     "kk": "x-ті f(x)-ке ауыстырады",
+     "en": "Replaces x with f(x)"
+    },
+    {
+     "ru": "Оставляет x и прибавляет f(x) к y по модулю 2",
+     "kk": "x-ті қалдырып, f(x)-ті y-ке 2 модулі бойынша қосады",
+     "en": "Keeps x and adds f(x) to y modulo 2"
+    },
+    {
+     "ru": "Измеряет x",
+     "kk": "x-ті өлшейді",
+     "en": "Measures x"
+    },
+    {
+     "ru": "Меняет местами x и y",
+     "kk": "x пен y-тің орнын ауыстырады",
+     "en": "Swaps x and y"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Схема Дойча",
+    "kk": "Дойч сұлбасы",
+    "en": "The Deutsch circuit"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "circuit",
+      "circuit": "deutsch"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Вспомогательный кубит q1 переводим в |1⟩ (X), затем оба кубита — в суперпозицию (H). Теперь q0 в состоянии |+⟩, q1 — в |−⟩.\nПрименяем оракул (на схеме — для f = x, это CNOT).\nПрименяем H к q0 и измеряем его."
+     },
+     {
+      "type": "paragraph",
+      "text": "Результат: 0 — функция постоянная, 1 — сбалансированная. Всегда, с вероятностью 100%."
+     }
+    ],
+    "kk": [
+     {
+      "type": "circuit",
+      "circuit": "deutsch"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "q1 көмекші кубитін |1⟩-ге (X), содан кейін екі кубитті де суперпозицияға (H) өткіземіз. Енді q0 |+⟩ күйінде, q1 — |−⟩ күйінде.\nОракулды қолданамыз (сұлбада f = x үшін, бұл CNOT).\nq0-ге H қолданып, оны өлшейміз."
+     },
+     {
+      "type": "paragraph",
+      "text": "Нәтиже: 0 — функция тұрақты, 1 — теңгерілген. Әрқашан, 100% ықтималдықпен."
+     }
+    ],
+    "en": [
+     {
+      "type": "circuit",
+      "circuit": "deutsch"
+     },
+     {
+      "type": "list",
+      "list_ordered": true,
+      "text": "Put the auxiliary qubit q1 into |1⟩ (X), then both qubits into superposition (H). Now q0 is in |+⟩ and q1 in |−⟩.\nApply the oracle (in the diagram, for f = x — a CNOT).\nApply H to q0 and measure it."
+     },
+     {
+      "type": "paragraph",
+      "text": "Result: 0 means the function is constant, 1 means balanced. Always, with probability 100%."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Почему это работает: фазовый откат",
+    "kk": "Бұл неге жұмыс істейді: фазалық кері тебу",
+    "en": "Why it works: phase kickback"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Когда вспомогательный кубит в состоянии |−⟩, оракул не меняет его, а «перекидывает» значение функции в фазу входного кубита:"
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|-\\rangle = (-1)^{f(x)} |x\\rangle|-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Это называется [[термин:phase-kickback|фазовым откатом]] (phase kickback). Входной кубит был в суперпозиции (|0⟩ + |1⟩)/√2, а стал $(-1)^{f(0)}$|0⟩ + $(-1)^{f(1)}$|1⟩, делённое на √2."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "Если f постоянная, знаки одинаковые — это |+⟩ (с точностью до общего знака). H переводит его в |0⟩.\nЕсли f сбалансированная, знаки разные — это |−⟩. H переводит его в |1⟩."
+     },
+     {
+      "type": "paragraph",
+      "text": "Оракул «спросили» один раз, но сразу о двух входах, а интерференция в последнем вентиле H свела ответ к одному биту — ровно тому, что нужно. Значения f(0) и f(1) по отдельности мы так и не узнали; они и не требовались."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Это ключевой урок всех квантовых алгоритмов. Суперпозиция позволяет «спросить» сразу обо всех входах, но измерение даёт только один результат. Выигрыш появляется, когда нужен не каждый ответ, а общее свойство функции, и интерференция позволяет его «проявить»."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Көмекші кубит |−⟩ күйінде болғанда, оракул оны өзгертпейді, бірақ функцияның мәнін кіріс кубиттің фазасына «лақтырады»:"
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|-\\rangle = (-1)^{f(x)} |x\\rangle|-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Бұл [[термин:phase-kickback|фазалық кері тебу]] (phase kickback) деп аталады. Кіріс кубит (|0⟩ + |1⟩)/√2 суперпозициясында болды, ал енді $(-1)^{f(0)}$|0⟩ + $(-1)^{f(1)}$|1⟩, √2-ге бөлінген күйге өтті."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "f тұрақты болса, таңбалар бірдей — бұл |+⟩ (ортақ таңбаның дәлдігімен). H оны |0⟩-ге өткізеді.\nf теңгерілген болса, таңбалар әртүрлі — бұл |−⟩. H оны |1⟩-ге өткізеді."
+     },
+     {
+      "type": "paragraph",
+      "text": "Оракулдан бір рет «сұрадық», бірақ бірден екі кіріс туралы, ал соңғы H вентиліндегі интерференция жауапты бір битке — дәл бізге қажеттісіне жинақтады. f(0) мен f(1) мәндерін жеке-жеке білмедік; олар қажет те емес еді."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Бұл — барлық кванттық алгоритмдердің басты сабағы. Суперпозиция барлық кіріс туралы бірден «сұрауға» мүмкіндік береді, бірақ өлшеу тек бір нәтиже береді. Ұтыс әр жауап емес, функцияның ортақ қасиеті қажет болғанда және интерференция оны «айқындауға» мүмкіндік бергенде пайда болады."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "When the auxiliary qubit is in |−⟩, the oracle does not change it but \"kicks\" the function value into the phase of the input qubit:"
+     },
+     {
+      "type": "formula",
+      "tex": "U_f |x\\rangle|-\\rangle = (-1)^{f(x)} |x\\rangle|-\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "This is called [[термин:phase-kickback|phase kickback]]. The input qubit was in the superposition (|0⟩ + |1⟩)/√2 and becomes $(-1)^{f(0)}$|0⟩ + $(-1)^{f(1)}$|1⟩, divided by √2."
+     },
+     {
+      "type": "list",
+      "list_ordered": false,
+      "text": "If f is constant, the signs are equal — this is |+⟩ (up to an overall sign). H turns it into |0⟩.\nIf f is balanced, the signs differ — this is |−⟩. H turns it into |1⟩."
+     },
+     {
+      "type": "paragraph",
+      "text": "The oracle was \"asked\" once, but about both inputs at the same time, and interference in the final H gate reduced the answer to a single bit — exactly the one we need. We never learned f(0) and f(1) individually; we did not need them."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "This is the key lesson of all quantum algorithms. Superposition lets us \"ask\" about all inputs at once, but measurement gives only one result. An advantage appears when we need not every answer but a global property of the function, and interference lets us reveal it."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Зачем вспомогательный кубит переводят в |−⟩?",
+    "kk": "Көмекші кубитті неге |−⟩ күйіне өткізеді?",
+    "en": "Why is the auxiliary qubit put into |−⟩?"
+   },
+   "explanation": {
+    "ru": "Примените U_f к |x⟩|−⟩ и посмотрите, где окажется f(x).",
+    "kk": "U_f операторын |x⟩|−⟩ күйіне қолданып, f(x) қайда пайда болатынын қараңыз.",
+    "en": "Apply U_f to |x⟩|−⟩ and see where f(x) ends up."
+   },
+   "options": [
+    {
+     "ru": "Чтобы хранить ответ",
+     "kk": "Жауапты сақтау үшін",
+     "en": "To store the answer"
+    },
+    {
+     "ru": "Чтобы получить фазовый откат: f(x) уходит в фазу входного кубита",
+     "kk": "Фазалық кері тебу алу үшін: f(x) кіріс кубиттің фазасына өтеді",
+     "en": "To get phase kickback: f(x) goes into the phase of the input qubit"
+    },
+    {
+     "ru": "Чтобы уменьшить шум",
+     "kk": "Шуды азайту үшін",
+     "en": "To reduce noise"
+    },
+    {
+     "ru": "Это не обязательно",
+     "kk": "Бұл міндетті емес",
+     "en": "It is not necessary"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Алгоритм Дойча дал результат 1. Какая функция?",
+    "kk": "Дойч алгоритмі 1 нәтижесін берді. Функция қандай?",
+    "en": "The Deutsch algorithm returned 1. What kind of function is it?"
+   },
+   "explanation": {
+    "ru": "Вспомните, какому классу функций соответствует каждый из результатов измерения.",
+    "kk": "Өлшеудің әр нәтижесі функциялардың қай класына сәйкес келетінін еске түсіріңіз.",
+    "en": "Recall which class of function each measurement result stands for."
+   },
+   "options": [
+    {
+     "ru": "Постоянная",
+     "kk": "Тұрақты",
+     "en": "Constant"
+    },
+    {
+     "ru": "Сбалансированная",
+     "kk": "Теңгерілген",
+     "en": "Balanced"
+    },
+    {
+     "ru": "f = 0",
+     "kk": "f = 0",
+     "en": "f = 0"
+    },
+    {
+     "ru": "Нельзя сказать",
+     "kk": "Анықтау мүмкін емес",
+     "en": "Cannot be determined"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Обобщение: алгоритм Дойча — Йожи",
+    "kk": "Жалпылау: Дойч — Йожа алгоритмі",
+    "en": "Generalisation: the Deutsch–Jozsa algorithm"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "В 1992 году Дойч и Ричард Йожа обобщили задачу на функции от n битов. Функция обещанно либо постоянная, либо сбалансированная (ровно на половине входов 0, на половине 1). Классическому детерминированному алгоритму в худшем случае нужно проверить 2ⁿ⁻¹ + 1 входов — больше половины. Для n = 30 это более полумиллиарда обращений. Квантовому алгоритму достаточно одного."
+     },
+     {
+      "type": "paragraph",
+      "text": "Схема та же: n входных кубитов в суперпозиции, вспомогательный в |−⟩, оракул, H на входы, измерение. Если все входные кубиты дали 0 — функция постоянная, иначе — сбалансированная."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Честное замечание: если допускать небольшую вероятность ошибки, классический алгоритм со случайными входами решит эту задачу за несколько обращений. Поэтому Дойч — Йожа — учебная демонстрация принципа, а не практическое ускорение. Но эти же идеи — оракул, фазовый откат, интерференция — работают в алгоритмах Саймона, Шора и Гровера."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "1992 жылы Дойч пен Ричард Йожа есепті n биттің функцияларына жалпылады. Функцияның не тұрақты, не теңгерілген (кірістердің дәл жартысында 0, жартысында 1) екеніне кепілдік беріледі. Классикалық детерминделген алгоритмге ең нашар жағдайда 2ⁿ⁻¹ + 1 кірісті — жартысынан көбін тексеру керек. n = 30 үшін бұл жарты миллиардтан астам жүгіну. Кванттық алгоритмге біреуі жеткілікті."
+     },
+     {
+      "type": "paragraph",
+      "text": "Сұлба сол: суперпозициядағы n кіріс кубит, |−⟩ күйіндегі көмекші кубит, оракул, кірістерге H, өлшеу. Барлық кіріс кубит 0 берсе — функция тұрақты, әйтпесе — теңгерілген."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "Әділ ескерту: шағын қате ықтималдығына жол берілсе, кездейсоқ кірістері бар классикалық алгоритм бұл есепті бірнеше жүгінумен шешеді. Сондықтан Дойч — Йожа — практикалық жеделдету емес, принциптің оқу демонстрациясы. Бірақ дәл осы идеялар — оракул, фазалық кері тебу, интерференция — Саймон, Шор және Гровер алгоритмдерінде жұмыс істейді."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "In 1992 Deutsch and Richard Jozsa generalised the problem to functions of n bits. The function is promised to be either constant or balanced (0 on exactly half of the inputs, 1 on the other half). A deterministic classical algorithm needs to check 2ⁿ⁻¹ + 1 inputs in the worst case — more than half. For n = 30 that is over half a billion queries. The quantum algorithm needs one."
+     },
+     {
+      "type": "paragraph",
+      "text": "The circuit is the same: n input qubits in superposition, the auxiliary qubit in |−⟩, the oracle, H on the inputs, measurement. If all input qubits give 0, the function is constant; otherwise it is balanced."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "note",
+      "text": "A fair remark: if a small probability of error is allowed, a classical algorithm with random inputs solves this problem in a few queries. So Deutsch–Jozsa is a teaching demonstration of a principle, not a practical speed-up. But the same ideas — the oracle, phase kickback, interference — power the algorithms of Simon, Shor and Grover."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Узнаём ли мы из алгоритма Дойча значения f(0) и f(1)?",
+    "kk": "Дойч алгоритмінен f(0) және f(1) мәндерін білеміз бе?",
+    "en": "Does the Deutsch algorithm tell us the values f(0) and f(1)?"
+   },
+   "explanation": {
+    "ru": "Различайте общее свойство функции и её отдельные значения.",
+    "kk": "Функцияның жалпы қасиеті мен жеке мәндерін ажыратыңыз.",
+    "en": "Distinguish a global property of the function from its individual values."
+   },
+   "options": [
+    {
+     "ru": "Да, оба",
+     "kk": "Иә, екеуін де",
+     "en": "Yes, both"
+    },
+    {
+     "ru": "Только f(0)",
+     "kk": "Тек f(0)",
+     "en": "Only f(0)"
+    },
+    {
+     "ru": "Нет, только то, совпадают ли они",
+     "kk": "Жоқ, тек олардың тең-тең еместігін",
+     "en": "No, only whether they are equal"
+    },
+    {
+     "ru": "Да, если повторить 100 раз",
+     "kk": "Иә, 100 рет қайталасақ",
+     "en": "Yes, if repeated 100 times"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код: алгоритм Дойча для всех четырёх функций",
+    "kk": "Код: төрт функция үшін Дойч алгоритмі",
+    "en": "Code: the Deutsch algorithm for all four functions"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef oracle(qc, kind):\n    if kind == \"f=1\":\n        qc.x(1)\n    elif kind == \"f=x\":\n        qc.cx(0, 1)\n    elif kind == \"f=не x\":\n        qc.cx(0, 1); qc.x(1)\n    # \"f=0\": ничего не делаем\nsampler = StatevectorSampler()\nfor kind in [\"f=0\", \"f=1\", \"f=x\", \"f=не x\"]:\n    qc = QuantumCircuit(2, 1)\n    qc.x(1)\n    qc.h([0, 1])\n    oracle(qc, kind)\n    qc.h(0)\n    qc.measure(0, 0)\n    counts = sampler.run([qc], shots=100).result()[0].data.c.get_counts()\n    answer = \"постоянная\" if counts.get(\"0\", 0) == 100 else \"сбалансированная\"\n    print(f\"{kind:7} -> {counts} -> {answer}\")",
+      "code_pennylane": "import pennylane as qml\nn = 3\ndev = qml.device(\"default.qubit\", wires=n + 1)\ndef balanced():          # f(x) = x0 XOR x1 XOR x2\n    for i in range(n):\n        qml.CNOT(wires=[i, n])\ndef constant():          # f(x) = 1\n    qml.PauliX(wires=n)\n@qml.qnode(dev)\ndef deutsch_jozsa(oracle):\n    qml.PauliX(wires=n)\n    for w in range(n + 1):\n        qml.Hadamard(wires=w)\n    oracle()\n    for w in range(n):\n        qml.Hadamard(wires=w)\n    return qml.probs(wires=range(n))\nfor name, f in [(\"постоянная\", constant), (\"сбалансированная\", balanced)]:\n    p_zero = deutsch_jozsa(f)[0]          # вероятность строки 000\n    print(f\"{name}: P(000) = {p_zero:.2f}\")"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Придумайте свою сбалансированную функцию от трёх битов, например f(x) = x0 XOR x2, и проверьте, что алгоритм не выдаёт 000."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Задача Дойча: за сколько обращений к функции f: {0,1} → {0,1} узнать, постоянная она или сбалансированная. Классически — 2, квантово — 1.\nФункцию задают обратимым оракулом U_f|x⟩|y⟩ = |x⟩|y ⊕ f(x)⟩.\nФазовый откат: со вспомогательным кубитом в |−⟩ значение f(x) уходит в фазу входа.\nH перед измерением превращает разницу фаз в результат: 0 — постоянная, 1 — сбалансированная.\nДойч — Йожа обобщает идею на n битов: одно обращение вместо 2ⁿ⁻¹ + 1."
+     }
+    ],
+    "kk": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef oracle(qc, kind):\n    if kind == \"f=1\":\n        qc.x(1)\n    elif kind == \"f=x\":\n        qc.cx(0, 1)\n    elif kind == \"f=емес x\":\n        qc.cx(0, 1); qc.x(1)\n    # \"f=0\": ештеңе істемейміз\nsampler = StatevectorSampler()\nfor kind in [\"f=0\", \"f=1\", \"f=x\", \"f=емес x\"]:\n    qc = QuantumCircuit(2, 1)\n    qc.x(1)\n    qc.h([0, 1])\n    oracle(qc, kind)\n    qc.h(0)\n    qc.measure(0, 0)\n    counts = sampler.run([qc], shots=100).result()[0].data.c.get_counts()\n    answer = \"тұрақты\" if counts.get(\"0\", 0) == 100 else \"теңгерілген\"\n    print(f\"{kind:8} -> {counts} -> {answer}\")",
+      "code_pennylane": "import pennylane as qml\nn = 3\ndev = qml.device(\"default.qubit\", wires=n + 1)\ndef balanced():          # f(x) = x0 XOR x1 XOR x2\n    for i in range(n):\n        qml.CNOT(wires=[i, n])\ndef constant():          # f(x) = 1\n    qml.PauliX(wires=n)\n@qml.qnode(dev)\ndef deutsch_jozsa(oracle):\n    qml.PauliX(wires=n)\n    for w in range(n + 1):\n        qml.Hadamard(wires=w)\n    oracle()\n    for w in range(n):\n        qml.Hadamard(wires=w)\n    return qml.probs(wires=range(n))\nfor name, f in [(\"тұрақты\", constant), (\"теңгерілген\", balanced)]:\n    p_zero = deutsch_jozsa(f)[0]          # 000 жолының ықтималдығы\n    print(f\"{name}: P(000) = {p_zero:.2f}\")"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Үш биттің өз теңгерілген функцияңызды ойлап табыңыз, мысалы f(x) = x0 XOR x2, және алгоритм 000 бермейтінін тексеріңіз."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Дойч есебі: f: {0,1} → {0,1} функциясының тұрақты не теңгерілген екенін білу үшін оған неше рет жүгіну керек. Классикалық тәсілмен — 2, кванттық тәсілмен — 1.\nФункция U_f|x⟩|y⟩ = |x⟩|y ⊕ f(x)⟩ қайтымды оракулымен беріледі.\nФазалық кері тебу: көмекші кубит |−⟩ күйінде болғанда f(x) мәні кірістің фазасына өтеді.\nӨлшеу алдындағы H фазалар айырмашылығын нәтижеге айналдырады: 0 — тұрақты, 1 — теңгерілген.\nДойч — Йожа идеяны n битке жалпылайды: 2ⁿ⁻¹ + 1 орнына бір жүгіну."
+     }
+    ],
+    "en": [
+     {
+      "type": "code",
+      "code_qiskit": "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\ndef oracle(qc, kind):\n    if kind == \"f=1\":\n        qc.x(1)\n    elif kind == \"f=x\":\n        qc.cx(0, 1)\n    elif kind == \"f=not x\":\n        qc.cx(0, 1); qc.x(1)\n    # \"f=0\": do nothing\nsampler = StatevectorSampler()\nfor kind in [\"f=0\", \"f=1\", \"f=x\", \"f=not x\"]:\n    qc = QuantumCircuit(2, 1)\n    qc.x(1)\n    qc.h([0, 1])\n    oracle(qc, kind)\n    qc.h(0)\n    qc.measure(0, 0)\n    counts = sampler.run([qc], shots=100).result()[0].data.c.get_counts()\n    answer = \"constant\" if counts.get(\"0\", 0) == 100 else \"balanced\"\n    print(f\"{kind:7} -> {counts} -> {answer}\")",
+      "code_pennylane": "import pennylane as qml\nn = 3\ndev = qml.device(\"default.qubit\", wires=n + 1)\ndef balanced():          # f(x) = x0 XOR x1 XOR x2\n    for i in range(n):\n        qml.CNOT(wires=[i, n])\ndef constant():          # f(x) = 1\n    qml.PauliX(wires=n)\n@qml.qnode(dev)\ndef deutsch_jozsa(oracle):\n    qml.PauliX(wires=n)\n    for w in range(n + 1):\n        qml.Hadamard(wires=w)\n    oracle()\n    for w in range(n):\n        qml.Hadamard(wires=w)\n    return qml.probs(wires=range(n))\nfor name, f in [(\"constant\", constant), (\"balanced\", balanced)]:\n    p_zero = deutsch_jozsa(f)[0]          # probability of the string 000\n    print(f\"{name}: P(000) = {p_zero:.2f}\")"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Make up your own balanced function of three bits, for example f(x) = x0 XOR x2, and check that the algorithm does not output 000."
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "The Deutsch problem: how many queries to f: {0,1} → {0,1} are needed to tell whether it is constant or balanced. Classically 2, quantumly 1.\nThe function is given by a reversible oracle U_f|x⟩|y⟩ = |x⟩|y ⊕ f(x)⟩.\nPhase kickback: with the auxiliary qubit in |−⟩, the value f(x) goes into the phase of the input.\nH before measurement turns the phase difference into the result: 0 — constant, 1 — balanced.\nDeutsch–Jozsa generalises the idea to n bits: one query instead of 2ⁿ⁻¹ + 1."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что показывает измерение 000 в алгоритме Дойча — Йожи для n = 3?",
+    "kk": "n = 3 үшін Дойч — Йожа алгоритміндегі 000 өлшеуі нені көрсетеді?",
+    "en": "What does the result 000 mean in the Deutsch–Jozsa algorithm for n = 3?"
+   },
+   "explanation": {
+    "ru": "Вспомните, что означают одни нули в результате для двух классов функций.",
+    "kk": "Функциялардың екі класы үшін нәтижедегі тек нөлдер нені білдіретінін еске түсіріңіз.",
+    "en": "Recall what an all-zero result means for the two classes of function."
+   },
+   "options": [
+    {
+     "ru": "Функция постоянная",
+     "kk": "Функция тұрақты",
+     "en": "The function is constant"
+    },
+    {
+     "ru": "Функция сбалансированная",
+     "kk": "Функция теңгерілген",
+     "en": "The function is balanced"
+    },
+    {
+     "ru": "Произошла ошибка",
+     "kk": "Қате орын алды",
+     "en": "An error occurred"
+    },
+    {
+     "ru": "Функция равна 0",
+     "kk": "Функция 0-ге тең",
+     "en": "The function equals 0"
+    }
+   ],
+   "correct": 0
+  }
+ ]
+}

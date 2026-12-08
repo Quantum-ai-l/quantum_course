@@ -1,0 +1,779 @@
+{
+ "discipline": "QC 101",
+ "number": 8,
+ "slug": "08-entanglement",
+ "module": 2,
+ "duration_min": 40,
+ "title": {
+  "ru": "Запутанность и приготовление состояний",
+  "kk": "Шатасу және күйлерді дайындау",
+  "en": "Entanglement and state preparation"
+ },
+ "terms": {
+  "bell-state": {
+   "ru": {
+    "term": "Состояние Белла",
+    "definition": "Одно из четырёх максимально запутанных состояний двух кубитов, например (|00⟩ + |11⟩)/√2."
+   },
+   "kk": {
+    "term": "Белл күйі",
+    "definition": "Екі кубиттің барынша шатасқан төрт күйінің бірі, мысалы (|00⟩ + |11⟩)/√2."
+   },
+   "en": {
+    "term": "Bell state",
+    "definition": "One of the four maximally entangled states of two qubits, for example (|00⟩ + |11⟩)/√2."
+   }
+  },
+  "ghz-state": {
+   "ru": {
+    "term": "Состояние GHZ",
+    "definition": "Запутанное состояние трёх кубитов (|000⟩ + |111⟩)/√2, при измерении которого все кубиты дают одинаковый результат."
+   },
+   "kk": {
+    "term": "GHZ күйі",
+    "definition": "Үш кубиттің шатасқан (|000⟩ + |111⟩)/√2 күйі, оны өлшегенде барлық кубит бірдей нәтиже береді."
+   },
+   "en": {
+    "term": "GHZ state",
+    "definition": "The entangled three-qubit state (|000⟩ + |111⟩)/√2, in which all qubits give the same result when measured."
+   }
+  }
+ },
+ "circuits": {
+  "bell-circuit": {
+   "title": "Состояние Белла: H и CNOT",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ]
+     ]
+    }
+   }
+  },
+  "ghz-circuit": {
+   "title": "Состояние GHZ из трёх кубитов",
+   "definition": {
+    "version": 1,
+    "num_qubits": 3,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       0
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cx",
+      "controls": [
+       1
+      ],
+      "targets": [
+       2
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    }
+   }
+  },
+  "h-cz-h": {
+   "title": "Эквивалентность: H·CZ·H = CNOT",
+   "definition": {
+    "version": 1,
+    "num_qubits": 2,
+    "num_clbits": 0,
+    "ops": [
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "cz",
+      "controls": [
+       0
+      ],
+      "targets": [
+       1
+      ]
+     },
+     {
+      "gate": "h",
+      "targets": [
+       1
+      ]
+     }
+    ],
+    "layout": {
+     "columns": [
+      [
+       0
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "steps": [
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Введение",
+    "kk": "Кіріспе",
+    "en": "Introduction"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Приготовить четыре [[термин:bell-state|состояния Белла]] и [[термин:ghz-state|состояние GHZ]].\nНаучиться приготовить заданное однокубитное состояние.\nПроверить эквивалентность схем на примере H·CZ·H = CNOT."
+     }
+    ],
+    "kk": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Төрт [[термин:bell-state|Белл күйін]] және [[термин:ghz-state|GHZ күйін]] дайындау.\nБерілген бір кубитті күйді дайындауды үйрену.\nСұлбалардың эквиваленттілігін H·CZ·H = CNOT мысалында тексеру."
+     }
+    ],
+    "en": [
+     {
+      "type": "callout",
+      "callout_kind": "goals",
+      "text": "Prepare the four [[термин:bell-state|Bell states]] and the [[термин:ghz-state|GHZ state]].\nLearn to prepare a given single-qubit state.\nCheck circuit equivalence using the example H·CZ·H = CNOT."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Как рождается запутанность",
+    "kk": "Шатасу қалай пайда болады",
+    "en": "How entanglement is born"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Применим H к первому кубиту в |00⟩ — получим (|00⟩ + |10⟩)/√2 (здесь первый символ — первый кубит). Теперь CNOT с управлением на первом: в слагаемом |10⟩ второй кубит переворачивается, получаем"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "Это состояние нельзя записать как «состояние первого кубита» × «состояние второго». Кубиты [[термин:entanglement|запутаны]]: каждый по отдельности случаен, но вместе они всегда совпадают."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-circuit"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Представьте две перчатки, разложенные по коробкам: если в одной левая, в другой точно правая. Это классическая корреляция — она была заложена заранее. Запутанность сильнее: если измерять кубиты в разных базисах, их корреляции нельзя объяснить никакими заранее спрятанными «инструкциями». Это доказывает эксперимент с неравенствами Белла (Нобелевская премия по физике 2022 года — Аспе, Клаузер, Цайлингер)."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "|00⟩ күйіндегі бірінші кубитке H қолданайық — (|00⟩ + |10⟩)/√2 аламыз (мұнда бірінші таңба — бірінші кубит). Енді бірінші кубит басқаратын CNOT: |10⟩ қосылғышында екінші кубит аударылады, сонда мынаны аламыз:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "Бұл күйді «бірінші кубиттің күйі» × «екінші кубиттің күйі» түрінде жазу мүмкін емес. Кубиттер [[термин:entanglement|шатасқан]]: әрқайсысы жеке алғанда кездейсоқ, бірақ бірге алғанда әрқашан сәйкес келеді."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-circuit"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Қораптарға салынған екі қолғапты елестетіңіз: біреуінде сол қолғап болса, екіншісінде міндетті түрде оң қолғап. Бұл — классикалық корреляция, ол алдын ала салынған. Шатасу күштірек: кубиттерді әртүрлі базистерде өлшегенде, олардың корреляцияларын алдын ала жасырылған ешқандай «нұсқаулықпен» түсіндіру мүмкін емес. Мұны Белл теңсіздіктерімен жүргізілген эксперимент дәлелдейді (2022 жылғы физика бойынша Нобель сыйлығы — Аспе, Клаузер, Цайлингер)."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Apply H to the first qubit of |00⟩ — we get (|00⟩ + |10⟩)/√2 (here the first symbol is the first qubit). Now a CNOT controlled by the first qubit: in the term |10⟩ the second qubit flips, and we get"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "This state cannot be written as \"state of the first qubit\" × \"state of the second\". The qubits are [[термин:entanglement|entangled]]: each is random on its own, but together they always agree."
+     },
+     {
+      "type": "circuit",
+      "circuit": "bell-circuit"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "analogy",
+      "text": "Imagine two gloves packed into boxes: if one box holds the left glove, the other surely holds the right one. That is a classical correlation — it was set in advance. Entanglement is stronger: when the qubits are measured in different bases, their correlations cannot be explained by any hidden \"instructions\" fixed beforehand. This is proven by Bell-inequality experiments (the 2022 Nobel Prize in Physics — Aspect, Clauser, Zeilinger)."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какое состояние дают H на q0 и CNOT(q0 → q1), применённые к |00⟩?",
+    "kk": "|00⟩ күйіне q0-дегі H және CNOT(q0 → q1) қолданылса, қандай күй шығады?",
+    "en": "Which state do H on q0 and CNOT(q0 → q1) produce from |00⟩?"
+   },
+   "explanation": {
+    "ru": "Примените вентили по шагам: сначала H, затем CNOT.",
+    "kk": "Вентильдерді кезекпен қолданыңыз: алдымен H, содан кейін CNOT.",
+    "en": "Apply the gates step by step: first H, then CNOT."
+   },
+   "options": [
+    {
+     "ru": "|11⟩",
+     "kk": "|11⟩",
+     "en": "|11⟩"
+    },
+    {
+     "ru": "(|00⟩ + |11⟩)/√2",
+     "kk": "(|00⟩ + |11⟩)/√2",
+     "en": "(|00⟩ + |11⟩)/√2"
+    },
+    {
+     "ru": "(|01⟩ + |10⟩)/√2",
+     "kk": "(|01⟩ + |10⟩)/√2",
+     "en": "(|01⟩ + |10⟩)/√2"
+    },
+    {
+     "ru": "(|0⟩ + |1⟩)/√2 для каждого кубита отдельно",
+     "kk": "Әр кубит үшін жеке (|0⟩ + |1⟩)/√2",
+     "en": "(|0⟩ + |1⟩)/√2 for each qubit separately"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Чем запутанность отличается от классической корреляции (перчатки в коробках)?",
+    "kk": "Шатасудың классикалық корреляциядан (қораптағы қолғаптар) айырмашылығы неде?",
+    "en": "How does entanglement differ from classical correlation (gloves in boxes)?"
+   },
+   "explanation": {
+    "ru": "Вспомните эксперименты с неравенствами Белла и измерения в разных базисах.",
+    "kk": "Белл теңсіздіктері бойынша тәжірибелер мен әртүрлі базистердегі өлшеулерді еске түсіріңіз.",
+    "en": "Recall the Bell-inequality experiments and measurements in different bases."
+   },
+   "options": [
+    {
+     "ru": "Ничем",
+     "kk": "Айырмашылығы жоқ",
+     "en": "It doesn't"
+    },
+    {
+     "ru": "Корреляции запутанных кубитов в разных базисах нельзя объяснить заранее заданными значениями",
+     "kk": "Шатасқан кубиттердің әртүрлі базистердегі корреляцияларын алдын ала берілген мәндермен түсіндіру мүмкін емес",
+     "en": "Correlations of entangled qubits in different bases cannot be explained by values fixed in advance"
+    },
+    {
+     "ru": "Запутанность позволяет передавать сигнал быстрее света",
+     "kk": "Шатасу сигналды жарықтан жылдам жіберуге мүмкіндік береді",
+     "en": "Entanglement allows signals faster than light"
+    },
+    {
+     "ru": "Запутанность бывает только у фотонов",
+     "kk": "Тек фотондар шатаса алады",
+     "en": "Only photons can be entangled"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Четыре состояния Белла",
+    "kk": "Төрт Белл күйі",
+    "en": "The four Bell states"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Меняя начальное состояние, той же схемой H + CNOT получаем все четыре состояния Белла — максимально запутанные состояния двух кубитов:"
+     },
+     {
+      "type": "table",
+      "text": "Вход | Состояние Белла\n\\|00⟩ | \\|Φ⁺⟩ = (\\|00⟩ + \\|11⟩)/√2\n\\|01⟩ | \\|Ψ⁺⟩ = (\\|01⟩ + \\|10⟩)/√2\n\\|10⟩ | \\|Φ⁻⟩ = (\\|00⟩ − \\|11⟩)/√2\n\\|11⟩ | \\|Ψ⁻⟩ = (\\|01⟩ − \\|10⟩)/√2"
+     },
+     {
+      "type": "paragraph",
+      "text": "(В таблице первый символ — кубит, к которому применяется H.)"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бастапқы күйді өзгертіп, сол H + CNOT сұлбасымен төрт Белл күйінің бәрін аламыз — екі кубиттің барынша шатасқан күйлері:"
+     },
+     {
+      "type": "table",
+      "text": "Кіріс | Белл күйі\n\\|00⟩ | \\|Φ⁺⟩ = (\\|00⟩ + \\|11⟩)/√2\n\\|01⟩ | \\|Ψ⁺⟩ = (\\|01⟩ + \\|10⟩)/√2\n\\|10⟩ | \\|Φ⁻⟩ = (\\|00⟩ − \\|11⟩)/√2\n\\|11⟩ | \\|Ψ⁻⟩ = (\\|01⟩ − \\|10⟩)/√2"
+     },
+     {
+      "type": "paragraph",
+      "text": "(Кестеде бірінші таңба — H қолданылатын кубит.)"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "By changing the input, the same H + CNOT circuit gives all four Bell states — the maximally entangled states of two qubits:"
+     },
+     {
+      "type": "table",
+      "text": "Input | Bell state\n\\|00⟩ | \\|Φ⁺⟩ = (\\|00⟩ + \\|11⟩)/√2\n\\|01⟩ | \\|Ψ⁺⟩ = (\\|01⟩ + \\|10⟩)/√2\n\\|10⟩ | \\|Φ⁻⟩ = (\\|00⟩ − \\|11⟩)/√2\n\\|11⟩ | \\|Ψ⁻⟩ = (\\|01⟩ − \\|10⟩)/√2"
+     },
+     {
+      "type": "paragraph",
+      "text": "(In the table the first symbol is the qubit to which H is applied.)"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Состояние GHZ",
+    "kk": "GHZ күйі",
+    "en": "The GHZ state"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Добавив ещё один CNOT, запутаем три кубита — получим состояние GHZ (Гринбергера — Хорна — Цайлингера):"
+     },
+     {
+      "type": "formula",
+      "tex": "|GHZ\\rangle = \\frac{|000\\rangle + |111\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "Все три кубита при измерении дают одно и то же. GHZ-состояния используют для проверки качества устройств и в квантовых сетях."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ghz-circuit"
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Тағы бір CNOT қосып, үш кубитті шатастырамыз — GHZ күйін (Гринбергер — Хорн — Цайлингер) аламыз:"
+     },
+     {
+      "type": "formula",
+      "tex": "|GHZ\\rangle = \\frac{|000\\rangle + |111\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "Үш кубит те өлшегенде бірдей нәтиже береді. GHZ күйлерін құрылғылардың сапасын тексеру үшін және кванттық желілерде қолданады."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ghz-circuit"
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Adding one more CNOT entangles three qubits, giving the GHZ state (Greenberger–Horne–Zeilinger):"
+     },
+     {
+      "type": "formula",
+      "tex": "|GHZ\\rangle = \\frac{|000\\rangle + |111\\rangle}{\\sqrt{2}}"
+     },
+     {
+      "type": "paragraph",
+      "text": "All three qubits give the same result when measured. GHZ states are used to benchmark devices and in quantum networks."
+     },
+     {
+      "type": "circuit",
+      "circuit": "ghz-circuit"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Что покажет измерение трёх кубитов в состоянии GHZ?",
+    "kk": "GHZ күйіндегі үш кубитті өлшеу не көрсетеді?",
+    "en": "What does measuring three qubits in the GHZ state show?"
+   },
+   "explanation": {
+    "ru": "Запишите состояние GHZ и посмотрите, какие строки в него входят.",
+    "kk": "GHZ күйін жазып, оған қандай жолдар кіретінін қараңыз.",
+    "en": "Write the GHZ state and see which strings it contains."
+   },
+   "options": [
+    {
+     "ru": "Любую из 8 строк с равной вероятностью",
+     "kk": "8 жолдың кез келгенін тең ықтималдықпен",
+     "en": "Any of the 8 strings with equal probability"
+    },
+    {
+     "ru": "000 или 111 с вероятностью 50%",
+     "kk": "50% ықтималдықпен 000 немесе 111",
+     "en": "000 or 111, each with probability 50%"
+    },
+    {
+     "ru": "Всегда 000",
+     "kk": "Әрқашан 000",
+     "en": "Always 000"
+    },
+    {
+     "ru": "001, 010 или 100",
+     "kk": "001, 010 немесе 100",
+     "en": "001, 010 or 100"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Приготовление заданного состояния",
+    "kk": "Берілген күйді дайындау",
+    "en": "Preparing a given state"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Любое состояние одного кубита можно записать как"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\varphi}\\sin(\\theta/2)|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "Угол θ — «широта» на сфере Блоха (задаёт вероятности), φ — «долгота» (фаза). Значит, любое состояние готовится двумя поворотами: RY(θ), затем RZ(φ) (с точностью до общей фазы, которая не влияет на измерения). Например, для вероятности P(1) = 0,25 нужно sin²(θ/2) = 0,25, то есть θ = π/3."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Бір кубиттің кез келген күйін былай жазуға болады:"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\varphi}\\sin(\\theta/2)|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "θ бұрышы — Блох сферасындағы «ендік» (ықтималдықтарды анықтайды), φ — «бойлық» (фаза). Демек, кез келген күй екі бұрылыспен дайындалады: RY(θ), содан кейін RZ(φ) (өлшеулерге әсер етпейтін ортақ фазаның дәлдігімен). Мысалы, P(1) = 0,25 ықтималдығы үшін sin²(θ/2) = 0,25 болуы керек, яғни θ = π/3."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Any single-qubit state can be written as"
+     },
+     {
+      "type": "formula",
+      "tex": "|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\varphi}\\sin(\\theta/2)|1\\rangle"
+     },
+     {
+      "type": "paragraph",
+      "text": "The angle θ is the \"latitude\" on the Bloch sphere (it sets the probabilities), and φ is the \"longitude\" (the phase). So any state can be prepared with two rotations: RY(θ), then RZ(φ) (up to a global phase that does not affect measurements). For example, P(1) = 0.25 requires sin²(θ/2) = 0.25, that is, θ = π/3."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Какой угол θ в RY(θ)|0⟩ даёт P(1) = 25%?",
+    "kk": "RY(θ)|0⟩-де қандай θ бұрышы P(1) = 25% береді?",
+    "en": "Which angle θ in RY(θ)|0⟩ gives P(1) = 25%?"
+   },
+   "explanation": {
+    "ru": "Подставьте варианты в формулу вероятности для RY(θ), не забывая о половине угла.",
+    "kk": "Нұсқаларды RY(θ) ықтималдық формуласына қойыңыз, бұрыштың жартысы алынатынын ұмытпаңыз.",
+    "en": "Plug the options into the RY(θ) probability formula, remembering the half angle."
+   },
+   "options": [
+    {
+     "ru": "π/6",
+     "kk": "π/6",
+     "en": "π/6"
+    },
+    {
+     "ru": "π/3",
+     "kk": "π/3",
+     "en": "π/3"
+    },
+    {
+     "ru": "π/2",
+     "kk": "π/2",
+     "en": "π/2"
+    },
+    {
+     "ru": "π",
+     "kk": "π",
+     "en": "π"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Эквивалентность схем: H·CZ·H = CNOT",
+    "kk": "Сұлбалардың эквиваленттілігі: H·CZ·H = CNOT",
+    "en": "Circuit equivalence: H·CZ·H = CNOT"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "paragraph",
+      "text": "Разные схемы могут делать одно и то же. Например, CNOT можно заменить на CZ, окружённый вентилями H на целевом кубите. Это полезно, когда устройство «умеет» только CZ: многие сверхпроводниковые процессоры именно так и выполняют CNOT."
+     },
+     {
+      "type": "circuit",
+      "circuit": "h-cz-h"
+     },
+     {
+      "type": "paragraph",
+      "text": "Почему это работает: H переводит изменение значения (X) в изменение фазы (Z) и обратно. CZ меняет фазу целевого кубита, когда управляющий равен 1, а H с двух сторон превращает эту смену фазы в переворот — как в равенстве H·Z·H = X из занятия 5."
+     }
+    ],
+    "kk": [
+     {
+      "type": "paragraph",
+      "text": "Әртүрлі сұлбалар бір нәрсені істей алады. Мысалы, CNOT-ты нысана кубитте H вентильдерімен қоршалған CZ-пен алмастыруға болады. Бұл құрылғы тек CZ-ті «білгенде» пайдалы: көптеген асқын өткізгіш процессорлар CNOT-ты дәл осылай орындайды."
+     },
+     {
+      "type": "circuit",
+      "circuit": "h-cz-h"
+     },
+     {
+      "type": "paragraph",
+      "text": "Бұл неге жұмыс істейді: H мәннің өзгеруін (X) фазаның өзгеруіне (Z) айналдырады және керісінше. CZ басқарушы 1-ге тең болғанда нысана кубиттің фазасын өзгертеді, ал екі жағындағы H фазаның бұл өзгерісін аударуға айналдырады — 5-сабақтағы H·Z·H = X теңдігіндегідей."
+     }
+    ],
+    "en": [
+     {
+      "type": "paragraph",
+      "text": "Different circuits can do the same thing. For example, a CNOT can be replaced by a CZ surrounded by H gates on the target qubit. This is useful when a device \"knows\" only CZ: many superconducting processors execute CNOT exactly this way."
+     },
+     {
+      "type": "circuit",
+      "circuit": "h-cz-h"
+     },
+     {
+      "type": "paragraph",
+      "text": "Why it works: H turns a value flip (X) into a phase flip (Z) and back. CZ flips the target's phase when the control is 1, and the H gates on both sides turn this phase flip into a bit flip — just like the identity H·Z·H = X from Lesson 5."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Чему эквивалентна схема H(цель) · CZ · H(цель)?",
+    "kk": "H(нысана) · CZ · H(нысана) сұлбасы неге эквивалентті?",
+    "en": "Which gate is equivalent to H(target) · CZ · H(target)?"
+   },
+   "explanation": {
+    "ru": "Подумайте, во что H превращает смену фазы.",
+    "kk": "H вентилі фаза өзгерісін неге айналдыратынын ойлаңыз.",
+    "en": "Think about what H turns a phase change into."
+   },
+   "options": [
+    {
+     "ru": "CZ",
+     "kk": "CZ",
+     "en": "CZ"
+    },
+    {
+     "ru": "CNOT",
+     "kk": "CNOT",
+     "en": "CNOT"
+    },
+    {
+     "ru": "Toffoli",
+     "kk": "Toffoli",
+     "en": "Toffoli"
+    },
+    {
+     "ru": "Тождественному преобразованию",
+     "kk": "Тепе-тең түрлендіруге",
+     "en": "The identity"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "kind": "theory",
+   "title": {
+    "ru": "Код и итоги",
+    "kk": "Код және қорытынды",
+    "en": "Code and summary"
+   },
+   "blocks": {
+    "ru": [
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\n# Четыре состояния Белла\nfor a in (0, 1):\n    for b in (0, 1):\n        qc = QuantumCircuit(2)\n        if a: qc.x(0)\n        if b: qc.x(1)\n        qc.h(0)\n        qc.cx(0, 1)\n        amps = {str(k): round(float(v.real), 3) for k, v in Statevector(qc).to_dict().items()}\n        print(f\"вход q0={a}, q1={b}:\", amps)   # строки в порядке q1 q0\n# GHZ из трёх кубитов\nghz = QuantumCircuit(3)\nghz.h(0); ghz.cx(0, 1); ghz.cx(1, 2)\nprint(\"GHZ:\", {str(k): round(float(v), 3) for k, v in Statevector(ghz).probabilities_dict().items()})\n# H·CZ·H = CNOT\nleft = QuantumCircuit(2)\nleft.h(1); left.cz(0, 1); left.h(1)\nright = QuantumCircuit(2)\nright.cx(0, 1)\nprint(\"H·CZ·H = CNOT:\", Operator(left).equiv(Operator(right)))\n# Состояние с P(1) = 0.25\nprep = QuantumCircuit(1)\nprep.ry(np.pi / 3, 0)\nprint(\"P(0), P(1):\", np.round(Statevector(prep).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef ghz():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.CNOT(wires=[1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(\"GHZ:\", np.round(ghz(), 3))   # 000 и 111 по 0.5\ndef left():\n    qml.Hadamard(wires=1); qml.CZ(wires=[0, 1]); qml.Hadamard(wires=1)\nm_left = qml.matrix(left, wire_order=[0, 1])()\nm_cnot = qml.matrix(qml.CNOT(wires=[0, 1]))\nprint(\"H·CZ·H = CNOT:\", np.allclose(m_left, m_cnot))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Приготовьте состояние, в котором 1 выпадает с вероятностью 90%. Какой угол θ нужен для RY?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "H на первом кубите и CNOT превращают |00⟩ в запутанное состояние Белла (|00⟩ + |11⟩)/√2.\nЧетыре состояния Белла получаются той же схемой из разных базовых входов.\nGHZ: (|000⟩ + |111⟩)/√2 — три кубита, всегда одинаковый результат.\nЛюбое однокубитное состояние готовится поворотами RY(θ) и RZ(φ).\nСхемы бывают эквивалентны: H·CZ·H = CNOT; это используют при транспиляции."
+     }
+    ],
+    "kk": [
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\n# Төрт Белл күйі\nfor a in (0, 1):\n    for b in (0, 1):\n        qc = QuantumCircuit(2)\n        if a: qc.x(0)\n        if b: qc.x(1)\n        qc.h(0)\n        qc.cx(0, 1)\n        amps = {str(k): round(float(v.real), 3) for k, v in Statevector(qc).to_dict().items()}\n        print(f\"кіріс q0={a}, q1={b}:\", amps)   # жолдар q1 q0 ретімен\n# Үш кубиттен GHZ\nghz = QuantumCircuit(3)\nghz.h(0); ghz.cx(0, 1); ghz.cx(1, 2)\nprint(\"GHZ:\", {str(k): round(float(v), 3) for k, v in Statevector(ghz).probabilities_dict().items()})\n# H·CZ·H = CNOT\nleft = QuantumCircuit(2)\nleft.h(1); left.cz(0, 1); left.h(1)\nright = QuantumCircuit(2)\nright.cx(0, 1)\nprint(\"H·CZ·H = CNOT:\", Operator(left).equiv(Operator(right)))\n# P(1) = 0.25 болатын күй\nprep = QuantumCircuit(1)\nprep.ry(np.pi / 3, 0)\nprint(\"P(0), P(1):\", np.round(Statevector(prep).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef ghz():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.CNOT(wires=[1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(\"GHZ:\", np.round(ghz(), 3))   # 000 және 111 әрқайсысы 0.5\ndef left():\n    qml.Hadamard(wires=1); qml.CZ(wires=[0, 1]); qml.Hadamard(wires=1)\nm_left = qml.matrix(left, wire_order=[0, 1])()\nm_cnot = qml.matrix(qml.CNOT(wires=[0, 1]))\nprint(\"H·CZ·H = CNOT:\", np.allclose(m_left, m_cnot))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "1 нәтижесі 90% ықтималдықпен шығатын күйді дайындаңыз. RY үшін қандай θ бұрышы қажет?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "Бірінші кубиттегі H және CNOT |00⟩-ді (|00⟩ + |11⟩)/√2 шатасқан Белл күйіне айналдырады.\nТөрт Белл күйі сол сұлбамен әртүрлі базалық кірістерден алынады.\nGHZ: (|000⟩ + |111⟩)/√2 — үш кубит, нәтиже әрқашан бірдей.\nКез келген бір кубитті күй RY(θ) және RZ(φ) бұрылыстарымен дайындалады.\nСұлбалар эквивалентті болуы мүмкін: H·CZ·H = CNOT; мұны транспиляцияда пайдаланады."
+     }
+    ],
+    "en": [
+     {
+      "type": "code",
+      "code_qiskit": "import numpy as np\nfrom qiskit import QuantumCircuit\nfrom qiskit.quantum_info import Statevector, Operator\n# The four Bell states\nfor a in (0, 1):\n    for b in (0, 1):\n        qc = QuantumCircuit(2)\n        if a: qc.x(0)\n        if b: qc.x(1)\n        qc.h(0)\n        qc.cx(0, 1)\n        amps = {str(k): round(float(v.real), 3) for k, v in Statevector(qc).to_dict().items()}\n        print(f\"input q0={a}, q1={b}:\", amps)   # strings in order q1 q0\n# GHZ on three qubits\nghz = QuantumCircuit(3)\nghz.h(0); ghz.cx(0, 1); ghz.cx(1, 2)\nprint(\"GHZ:\", {str(k): round(float(v), 3) for k, v in Statevector(ghz).probabilities_dict().items()})\n# H·CZ·H = CNOT\nleft = QuantumCircuit(2)\nleft.h(1); left.cz(0, 1); left.h(1)\nright = QuantumCircuit(2)\nright.cx(0, 1)\nprint(\"H·CZ·H = CNOT:\", Operator(left).equiv(Operator(right)))\n# A state with P(1) = 0.25\nprep = QuantumCircuit(1)\nprep.ry(np.pi / 3, 0)\nprint(\"P(0), P(1):\", np.round(Statevector(prep).probabilities(), 3))",
+      "code_pennylane": "import numpy as np\nimport pennylane as qml\ndev = qml.device(\"default.qubit\", wires=3)\n@qml.qnode(dev)\ndef ghz():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    qml.CNOT(wires=[1, 2])\n    return qml.probs(wires=[0, 1, 2])\nprint(\"GHZ:\", np.round(ghz(), 3))   # 000 and 111 at 0.5 each\ndef left():\n    qml.Hadamard(wires=1); qml.CZ(wires=[0, 1]); qml.Hadamard(wires=1)\nm_left = qml.matrix(left, wire_order=[0, 1])()\nm_cnot = qml.matrix(qml.CNOT(wires=[0, 1]))\nprint(\"H·CZ·H = CNOT:\", np.allclose(m_left, m_cnot))"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "try",
+      "text": "Prepare a state in which 1 appears with probability 90%. Which angle θ do you need for RY?"
+     },
+     {
+      "type": "callout",
+      "callout_kind": "remember",
+      "text": "H on the first qubit followed by CNOT turns |00⟩ into the entangled Bell state (|00⟩ + |11⟩)/√2.\nThe four Bell states come from the same circuit with different basis inputs.\nGHZ: (|000⟩ + |111⟩)/√2 — three qubits, always the same result.\nAny single-qubit state is prepared with the rotations RY(θ) and RZ(φ).\nCircuits can be equivalent: H·CZ·H = CNOT; transpilation relies on this."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "question",
+   "prompt": {
+    "ru": "Можно ли записать состояние Белла как произведение состояний двух отдельных кубитов?",
+    "kk": "Белл күйін екі жеке кубиттің күйлерінің көбейтіндісі ретінде жазуға бола ма?",
+    "en": "Can a Bell state be written as a product of the states of two separate qubits?"
+   },
+   "explanation": {
+    "ru": "Попробуйте разложить это состояние на произведение и посмотрите, получаются ли коэффициенты.",
+    "kk": "Бұл күйді көбейтіндіге жіктеп көріңіз де, коэффициенттер шыға ма, тексеріңіз.",
+    "en": "Try to factor the state into a product and see whether the coefficients work out."
+   },
+   "options": [
+    {
+     "ru": "Да, всегда",
+     "kk": "Иә, әрқашан",
+     "en": "Yes, always"
+    },
+    {
+     "ru": "Нет, в этом и состоит запутанность",
+     "kk": "Жоқ, шатасудың мәні де осында",
+     "en": "No, that is exactly what entanglement means"
+    },
+    {
+     "ru": "Только для |Φ⁻⟩",
+     "kk": "Тек |Φ⁻⟩ үшін",
+     "en": "Only for |Φ⁻⟩"
+    },
+    {
+     "ru": "Да, если кубиты далеко друг от друга",
+     "kk": "Иә, егер кубиттер бір-бірінен алыс болса",
+     "en": "Yes, if the qubits are far apart"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}

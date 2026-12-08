@@ -52,7 +52,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
               {t("since")}: {format.dateTime(new Date(user.createdAt), { dateStyle: "long" })}
             </span>
             <span>{extra.labAccess ? t("labAccessYes") : t("labAccessNo")}</span>
-            {extra.role === "admin" && <span className="text-primary">{nav("admin")}</span>}
+            {extra.role === "admin" && <span className="text-ink">{nav("admin")}</span>}
           </p>
         </div>
       </section>
@@ -75,7 +75,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
                 <tr key={c.discipline.slug} className="border-b border-line align-middle">
                   <th scope="row" className="py-4 pr-4 font-normal">
                     <Link href={`/disciplines/${c.discipline.slug}`} className="flex flex-col hover:text-primary">
-                      <span className="font-mono text-label text-primary">{c.discipline.code}</span>
+                      <span className="font-mono text-label text-muted">{c.discipline.code}</span>
                       <span className="font-medium text-ink">{c.discipline.title}</span>
                     </Link>
                   </th>
