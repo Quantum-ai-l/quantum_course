@@ -8,7 +8,7 @@ celery_app = Celery(
     "quantum",
     broker=settings.redis_url,
     backend=settings.redis_url,
-    include=["app.workers.mail"],
+    include=["app.workers.mail", "app.workers.simulation"],
 )
 celery_app.conf.update(
     task_default_queue="default",

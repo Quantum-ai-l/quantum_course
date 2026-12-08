@@ -643,7 +643,23 @@
       "empty": "The circuit is empty — add some gates.",
       "MID_CIRCUIT_MEASUREMENT": "A gate cannot follow a measurement on the same qubit. Move the measurement to the end.",
       "UNSUPPORTED_GATE": "This gate cannot be run yet.",
-      "unknown": "Could not compute the circuit."
+      "unknown": "Could not compute the circuit.",
+      "RATE_LIMITED": "Too many runs, please wait a minute.",
+      "QUBITS_LIMIT": "The circuit has too many qubits.",
+      "GATES_LIMIT": "The circuit has too many operations.",
+      "UNKNOWN_GATE": "The server does not know this gate.",
+      "BAD_OPERANDS": "The gate has the wrong number of qubits.",
+      "BAD_PARAMS": "The gate has the wrong number of parameters.",
+      "QUBIT_OUT_OF_RANGE": "The gate is on a qubit that does not exist.",
+      "CONTROL_EQUALS_TARGET": "Control and target qubits must be different.",
+      "DUPLICATE_QUBIT": "The gate uses the same qubit twice.",
+      "ANGLE_LIMIT": "The angle must not exceed 4π in absolute value.",
+      "SHOTS_LIMIT": "The number of shots is out of range.",
+      "SYNC_QUBITS_LIMIT": "This circuit cannot be computed right away, please try again.",
+      "BAD_CLBITS": "The measurement has invalid classical bits.",
+      "CLBIT_OUT_OF_RANGE": "The classical bit is out of range.",
+      "CLBITS_LIMIT": "Too many classical bits.",
+      "INVALID_CIRCUIT": "The circuit is malformed."
     },
     "results": {
       "label": "Results",
@@ -677,7 +693,11 @@
         "pure": "pure state",
         "mixed": "entangled with other qubits",
         "maximallyMixed": "fully entangled, no direction of its own"
-      }
+      },
+      "loginRequired": "Circuits larger than 5 qubits are computed after sign-in.",
+      "loginLink": "Sign in",
+      "browserNote": "Computed in the browser: the server is unavailable",
+      "noStatevector": "The state is mixed (after reset), so there is no statevector. See the histogram and the Bloch sphere."
     },
     "export": {
       "title": "Export circuit",

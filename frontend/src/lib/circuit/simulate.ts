@@ -13,8 +13,8 @@ export type SimResult = {
   counts: Record<string, number> | null;
   /** Точные вероятности всех базисных состояний до измерения */
   probabilities: Record<string, number>;
-  /** Амплитуды до измерения: [re, im] по базисным состояниям */
-  statevector: [number, number][];
+  /** Амплитуды до измерения: [re, im] по базисным состояниям; null — состояние смешанное (после reset), сервер считает матрицей плотности */
+  statevector: [number, number][] | null;
   /** Координаты на сфере Блоха для каждого кубита (через частичный след) */
   bloch: { x: number; y: number; z: number }[];
   /** Номера классических битов, которые измерялись */

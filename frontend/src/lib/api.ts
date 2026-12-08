@@ -67,7 +67,7 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 /** keepalive — запрос дойдёт, даже если страницу закрывают (прогресс занятия). */
-type Options = { method?: string; body?: unknown; auth?: boolean; keepalive?: boolean };
+type Options = { method?: string; body?: unknown; auth?: boolean; keepalive?: boolean; signal?: AbortSignal };
 
 /** Загрузка файла (POST /files, multipart): рисунки занятий, PDF литературы. */
 export async function uploadFile(file: File): Promise<{ id: string; url: string; filename: string; mime_type: string }> {
@@ -87,7 +87,7 @@ export async function uploadFile(file: File): Promise<{ id: string; url: string;
   return res.json();
 }
 
-export async function api<T>(path: string, { method = "GET", body, auth = true, keepalive = false }: Options = {}): Promise<T> {
+export async function api<T>(path: string, { method = "GET", body, auth = true, keepalive = false, signal }: Options = {}): Promise<T> {
   const send = async (token: string | null) => {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -98,9 +98,11 @@ export async function api<T>(path: string, { method = "GET", body, auth = true, 
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         keepalive,
+        signal,
       });
     } catch {
-      throw new ApiError(0, "NETWORK_ERROR");
+      // отмена по signal (таймаут или уход со страницы) отличается от обрыва сети
+      throw new ApiError(0, signal?.aborted ? "ABORTED" : "NETWORK_ERROR");
     }
   };
 

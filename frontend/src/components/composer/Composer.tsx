@@ -18,6 +18,7 @@ import {
   toDefinition,
   type Circuit,
 } from "@/lib/circuit/model";
+import { classifyError, pickMode, runOnServer } from "@/lib/circuit/remote";
 import { SimError, simulate } from "@/lib/circuit/simulate";
 import { Canvas, type Cursor } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
@@ -59,6 +60,9 @@ export function Composer({
   const [exporting, setExporting] = useState(false);
   const [angleText, setAngleText] = useState("");
   const restored = useRef(false);
+  // Текущий запуск: новый запуск, правка схемы и уход со страницы отменяют его (запрос и опрос)
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
   // В лабораторной главная область страницы — у самой лабораторной
   const Main = lab ? "div" : "main";
 
@@ -101,7 +105,9 @@ export function Composer({
 
   // Изменилась схема — результат устарел
   useEffect(() => {
-    setRun((r) => (r.status === "done" ? { ...r, stale: true } : r));
+    // идущий расчёт относится к старой схеме — отменяем
+    abortRef.current?.abort();
+    setRun((r) => (r.status === "done" ? { ...r, stale: true } : r.status === "running" ? { status: "idle" } : r));
     setErrorOpId(null);
   }, [circuit]);
 
@@ -109,28 +115,63 @@ export function Composer({
     setAngleText(selectedOp?.params.length ? formatAngle(selectedOp.params[0]!, "pi") : "");
   }, [selectedOp?.id, selectedOp?.params]);
 
-  const runCircuit = useCallback(() => {
-    if (def.ops.length === 0) {
-      setRun({ status: "error", message: t("errors.empty") });
-      return;
-    }
-    setRun({ status: "running" });
-    // Для схем больше 5 кубитов по ТЗ — задание в очереди с индикатором; здесь — отложенный расчёт
+  // Номер операции в формате сервера → вентиль на холсте (порядок как в toDefinition)
+  const opIdByIndex = useCallback(
+    (k: number | undefined | null) => {
+      if (k === undefined || k === null) return null;
+      const sorted = [...circuit.ops].sort((a, b) => a.col - b.col || span(a)[0] - span(b)[0]);
+      return sorted[k]?.id ?? null;
+    },
+    [circuit],
+  );
+
+  // Запасной путь: расчёт в браузере (сервер недоступен)
+  const runInBrowser = useCallback(() => {
+    // для больших схем даём отрисоваться индикатору
     setTimeout(() => {
       try {
-        setRun({ status: "done", result: simulate(def, shots), stale: false });
+        setRun({ status: "done", result: simulate(def, shots), stale: false, source: "browser" });
       } catch (e) {
         if (e instanceof SimError) {
-          // Номер операции в формате сервера → вентиль на холсте (порядок как в toDefinition)
-          const sorted = [...circuit.ops].sort((a, b) => a.col - b.col || span(a)[0] - span(b)[0]);
-          setErrorOpId(e.detail !== undefined ? sorted[e.detail]?.id ?? null : null);
+          setErrorOpId(opIdByIndex(e.detail));
           setRun({ status: "error", message: t(`errors.${e.code}`) });
         } else {
           setRun({ status: "error", message: t("errors.unknown") });
         }
       }
     }, circuit.numQubits > 5 ? 150 : 0);
-  }, [def, shots, circuit, t]);
+  }, [def, shots, circuit.numQubits, opIdByIndex, t]);
+
+  const runCircuit = useCallback(async () => {
+    abortRef.current?.abort();
+    setErrorOpId(null);
+    if (def.ops.length === 0) {
+      setRun({ status: "error", message: t("errors.empty") });
+      return;
+    }
+    const mode = pickMode(circuit.numQubits, Boolean(session));
+    if (mode === "login") {
+      setRun({ status: "login" });
+      return;
+    }
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    setRun({ status: "running" });
+    try {
+      const result = await runOnServer(def, shots, mode, ctl.signal);
+      if (!ctl.signal.aborted) setRun({ status: "done", result, stale: false, source: "server" });
+    } catch (e) {
+      if (ctl.signal.aborted) return;
+      const h = classifyError(e);
+      if (h.action === "fallback") runInBrowser();
+      else if (h.action === "login") setRun({ status: "login" });
+      else if (h.action === "rate") setRun({ status: "error", message: t("errors.RATE_LIMITED") });
+      else if (h.action === "show") {
+        setErrorOpId(opIdByIndex(h.opIndex));
+        setRun({ status: "error", message: t.has(`errors.${h.code}`) ? t(`errors.${h.code}`) : t("errors.unknown") });
+      }
+    }
+  }, [def, shots, circuit.numQubits, session, runInBrowser, opIdByIndex, t]);
 
   const onCell = (q: number, col: number) => {
     setCursor({ q, col });
@@ -182,7 +223,7 @@ export function Composer({
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key === "Enter" && !lab) {
       e.preventDefault();
-      runCircuit();
+      void runCircuit();
     } else if (!typing && mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       dispatch({ type: e.shiftKey ? "redo" : "undo" });
@@ -226,18 +267,6 @@ export function Composer({
                 className="h-11 min-w-0 rounded border border-line px-4 font-serif text-h4 font-semibold text-ink focus:border-primary"
               />
             </label>
-            <div className="flex flex-col gap-1">
-              <span id="qubits-label" className="text-label uppercase text-muted">{t("qubits")}</span>
-              <div role="group" aria-labelledby="qubits-label" className="inline-flex h-11 items-center rounded border border-line">
-                <button type="button" aria-label={t("qubitsLess")} disabled={circuit.numQubits <= 1} onClick={() => dispatch({ type: "setQubits", n: circuit.numQubits - 1 })} className="flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40">
-                  <Minus aria-hidden="true" size={16} />
-                </button>
-                <span aria-live="polite" className="w-6 text-center font-mono text-code">{circuit.numQubits}</span>
-                <button type="button" aria-label={t("qubitsMore")} disabled={circuit.numQubits >= MAX_QUBITS} onClick={() => dispatch({ type: "setQubits", n: circuit.numQubits + 1 })} className="flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40">
-                  <Plus aria-hidden="true" size={16} />
-                </button>
-              </div>
-            </div>
             {!lab && (
             <label className="flex flex-col gap-1">
               <span className="text-label uppercase text-muted">{t("template")}</span>
@@ -262,6 +291,17 @@ export function Composer({
             <IconBtn label={t("undo")} onClick={() => dispatch({ type: "undo" })} disabled={!state.past.length}><Undo2 size={16} strokeWidth={1.5} /></IconBtn>
             <IconBtn label={t("redo")} onClick={() => dispatch({ type: "redo" })} disabled={!state.future.length}><Redo2 size={16} strokeWidth={1.5} /></IconBtn>
             <IconBtn label={t("clear")} onClick={() => dispatch({ type: "clear" })} disabled={!circuit.ops.length}><Eraser size={16} strokeWidth={1.5} /></IconBtn>
+            <span aria-hidden="true" className="mx-2 h-6 w-px bg-line" />
+            <span id="qubits-label" className="text-label uppercase text-muted">{t("qubits")}</span>
+            <div role="group" aria-labelledby="qubits-label" className="inline-flex h-11 items-center rounded border border-line">
+              <button type="button" aria-label={t("qubitsLess")} disabled={circuit.numQubits <= 1} onClick={() => dispatch({ type: "setQubits", n: circuit.numQubits - 1 })} className="flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40">
+                <Minus aria-hidden="true" size={16} />
+              </button>
+              <span aria-live="polite" className="w-6 text-center font-mono text-code">{circuit.numQubits}</span>
+              <button type="button" aria-label={t("qubitsMore")} disabled={circuit.numQubits >= MAX_QUBITS} onClick={() => dispatch({ type: "setQubits", n: circuit.numQubits + 1 })} className="flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40">
+                <Plus aria-hidden="true" size={16} />
+              </button>
+            </div>
             <span className="flex-1" />
             {lab ? null : session ? (
               <span className="text-code text-muted">{t("saveSoon")}</span>
@@ -274,7 +314,7 @@ export function Composer({
               <Download aria-hidden="true" size={16} strokeWidth={1.5} /> {t("exportBtn")}
             </button>
             {!lab && (
-            <button type="button" onClick={runCircuit} disabled={run.status === "running"} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
+            <button type="button" onClick={() => void runCircuit()} disabled={run.status === "running"} className="inline-flex h-11 items-center gap-2 rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover disabled:opacity-60">
               <Play aria-hidden="true" size={16} strokeWidth={1.5} /> {t("run")}
             </button>
             )}

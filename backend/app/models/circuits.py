@@ -34,6 +34,9 @@ class SimulationJob(UUIDPk, CreatedAt, Base):
     __tablename__ = "simulation_jobs"
     __table_args__ = (
         sa.CheckConstraint("shots BETWEEN 1 AND 8192", name="shots"),
+        sa.CheckConstraint(
+            "noise_model IS NULL OR noise_model = 'spinq_gemini_mini'", name="noise_model"
+        ),
         sa.Index("ix_simulation_jobs_history", "user_id", sa.text("created_at DESC")),
     )
 
@@ -45,6 +48,8 @@ class SimulationJob(UUIDPk, CreatedAt, Base):
     )
     definition: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     engine: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="qiskit_aer")
+    # NULL — идеальный симулятор (БД 1.11)
+    noise_model: Mapped[str | None] = mapped_column(sa.Text)
     shots: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     status: Mapped[JobStatus] = mapped_column(
         pg_enum(JobStatus, "job_status"), nullable=False, server_default=JobStatus.queued.value

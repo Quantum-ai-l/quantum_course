@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     sim_max_shots: int = Field(default=8192, ge=1)
     sim_max_gates: int = Field(default=300, ge=1)
     sim_timeout_sec: int = Field(default=10, ge=1)
+    # синхронный режим и гость: до 5 кубитов; лимиты запросов в минуту (ТЗ бэкенда, 6.3 п. 7)
+    sim_sync_max_qubits: int = Field(default=5, ge=1)
+    sim_rate_guest: int = Field(default=30, ge=1)
+    sim_rate_user: int = Field(default=60, ge=1)
 
     app_env: str = "local"
     app_base_url: str = "http://localhost:3000"

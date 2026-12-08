@@ -408,6 +408,7 @@ erDiagram
         uuid circuit_id FK
         jsonb definition
         text engine
+        text noise_model
         integer shots
         varchar status
         jsonb result

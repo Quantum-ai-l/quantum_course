@@ -41,8 +41,21 @@ services:
 
   worker:
     build: ./backend
-    command: celery -A app.workers.celery_app worker -l info -c 2
+    # очередь sim обслуживает только sim-worker
+    command: celery -A app.workers.celery_app worker -l info -c 2 -Q default,content
     env_file: .env
+    volumes: ["./backend:/app"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  # Симулятор схем (Qiskit Aer): отдельный процесс с ограничением памяти и CPU (ТЗ бэкенда, 6.3)
+  sim-worker:
+    build: ./backend
+    command: celery -A app.workers.celery_app worker -l info -Q sim -c 1 -n sim@%h
+    env_file: .env
+    mem_limit: 1g
+    cpus: 1
     volumes: ["./backend:/app"]
     depends_on:
       db: { condition: service_healthy }

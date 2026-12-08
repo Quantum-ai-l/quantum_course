@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { Link } from "@/i18n/routing";
 import { BlochVector } from "@/components/quantum/BlochVector";
 import { Histogram } from "@/components/quantum/Histogram";
 import { StatevectorTable } from "@/components/quantum/StatevectorTable";
@@ -13,7 +14,8 @@ const TABS: Tab[] = ["histogram", "statevector", "bloch"];
 export type RunState =
   | { status: "idle" }
   | { status: "running" }
-  | { status: "done"; result: SimResult; stale: boolean }
+  | { status: "login" }
+  | { status: "done"; result: SimResult; stale: boolean; source: "server" | "browser" }
   | { status: "error"; message: string };
 
 /** Результаты справа (ТЗ фронтенда, 5.3): вкладки «Гистограмма», «Вектор состояния», «Сфера Блоха»; поле shots. */
@@ -77,10 +79,19 @@ export function ResultsPanel({
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-${tab}`} aria-live="polite" className="flex flex-col gap-4">
         {run.status === "idle" && <p className="text-muted">{t("idle")}</p>}
         {run.status === "running" && <p className="font-mono text-code text-muted">{t("running")}</p>}
+        {run.status === "login" && (
+          <p className="border-l-2 border-ink pl-4">
+            {t("loginRequired")}{" "}
+            <Link href={{ pathname: "/login", query: { next: "/composer" } }} className="text-primary hover:underline">
+              {t("loginLink")}
+            </Link>
+          </p>
+        )}
         {run.status === "error" && <p className="border-l-2 border-danger pl-4 text-danger">{run.message}</p>}
 
         {result && (
           <>
+            {run.status === "done" && run.source === "browser" && <p className="border-l-2 border-ink pl-4 text-code text-muted">{t("browserNote")}</p>}
             {run.status === "done" && run.stale && <p className="text-code text-muted">{t("stale")}</p>}
 
             {tab === "histogram" && (
@@ -115,6 +126,7 @@ export function ResultsPanel({
             {tab === "statevector" && (
               <>
                 <p className="text-code text-muted">{t("beforeMeasure")}</p>
+                {result.statevector ? (
                 <StatevectorTable
                   statevector={result.statevector}
                   numQubits={numQubits}
@@ -126,6 +138,9 @@ export function ResultsPanel({
                     caption: t("tab.statevector"),
                   }}
                 />
+                ) : (
+                  <p>{t("noStatevector")}</p>
+                )}
               </>
             )}
 

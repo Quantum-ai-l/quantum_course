@@ -14,6 +14,7 @@ from app.api.v1 import (
     health,
     learning,
     me,
+    simulations,
 )
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -56,3 +57,4 @@ app.include_router(admin_directions.router, prefix=api_prefix)
 app.include_router(admin_users.router, prefix=api_prefix)
 app.include_router(learning.router, prefix=api_prefix)
 app.include_router(files.router, prefix=api_prefix)
+app.include_router(simulations.router, prefix=api_prefix)
