@@ -108,8 +108,13 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": q1["id"], "option_id": q1["options"][1]["id"]},
     )
-    # тест занятия контрольный: объяснение — только после завершения
-    assert r.json()["is_correct"] is True and r.json()["explanation"] is None
+    # во время попытки верно/неверно и разбор не приходят
+    assert r.json() == {
+        "is_correct": None,
+        "correct_option_id": None,
+        "accepted": None,
+        "explanation": None,
+    }
     r = await h.post(
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": q1["id"], "option_id": q1["options"][0]["id"]},
@@ -118,7 +123,9 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
 
     # повторный старт продолжает ту же попытку
     again = (await h.post(f"{API}/quizzes/{quiz['id']}/attempts")).json()
-    assert again["id"] == attempt["id"] and again["questions"][0]["answer"]["is_correct"]
+    assert again["id"] == attempt["id"] and again["passed"] is None
+    assert again["questions"][0]["answer"]["is_correct"] is None
+    assert again["questions"][0]["answer"]["explanation"] is None
 
     # чужая попытка не видна
     c.act_as(await c.user())
@@ -139,6 +146,10 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
     )
     done = (await h.post(f"{API}/quiz-attempts/{attempt['id']}/finish")).json()
     assert done["finished"] and (done["score"], done["max_score"]) == (1, 2)
+    # не сдано (1 из 2 ниже порога): только счёт, без разбора
+    assert done["passed"] is False
+    assert all(q["answer"]["is_correct"] is None for q in done["questions"])
+    assert all(q["answer"]["explanation"] is None for q in done["questions"])
     r = await h.post(f"{API}/quiz-attempts/{attempt['id']}/finish")
     assert r.status_code == 409 and r.json()["code"] == "QUIZ_ALREADY_FINISHED"
 
@@ -183,6 +194,59 @@ async def test_quiz_attempt_progress_and_dashboard(client: Client) -> None:
     fresh = (await h.post(f"{API}/quizzes/{quiz['id']}/attempts")).json()
     assert fresh["id"] != attempt["id"]
     assert [q["prompt"] for q in fresh["questions"]] == ["Первый (новый)", "Второй, новый текст"]
+
+
+async def test_quiz_cannot_be_skipped_or_guessed(client: Client) -> None:
+    """Пустая или неполная попытка занятие не засчитывает; верно/неверно — только после сдачи."""
+    c, h = client, client.http
+    course = await _published_course(c)
+    lesson = course["lesson"]
+    r = await h.put(
+        f"{API}/admin/lessons/{lesson['id']}/quiz",
+        json={"questions": [_question("Первый", 1), _question("Второй", 0)]},
+    )
+    quiz_id = r.json()["id"]
+
+    c.act_as(await c.user())
+    assert (await h.post(f"{API}/disciplines/{course['id']}/enroll")).status_code == 200
+    progress_url = f"{API}/lessons/{lesson['id']}/progress"
+    r = await h.put(progress_url, json={"step_id": course["step_id"]})
+    assert r.json()["status"] == "in_progress"
+
+    async def run(answers: list[int]) -> dict[str, Any]:
+        """Начать попытку, ответить вариантами по номерам (на сколько хватит) и завершить."""
+        attempt = (await h.post(f"{API}/quizzes/{quiz_id}/attempts")).json()
+        for q, k in zip(attempt["questions"], answers, strict=False):
+            r = await h.post(
+                f"{API}/quiz-attempts/{attempt['id']}/answers",
+                json={"question_id": q["id"], "option_id": q["options"][k]["id"]},
+            )
+            assert r.json()["is_correct"] is None
+        done = (await h.post(f"{API}/quiz-attempts/{attempt['id']}/finish")).json()
+        assert done["finished"]
+        return dict(done)
+
+    async def status() -> str:
+        r = await h.put(progress_url, json={})
+        return str(r.json()["status"])
+
+    # начать и сразу завершить — не пройдено
+    done = await run([])
+    assert (done["score"], done["max_score"], done["passed"]) == (0, 2, False)
+    assert await status() == "in_progress"
+    # ответ не на все вопросы — не пройдено
+    done = await run([1])
+    assert done["max_score"] == 2 and await status() == "in_progress"
+    # на все, даже неверно — пройдено, но разбора нет: 0 из 2 ниже порога
+    done = await run([0, 1])
+    assert (done["score"], done["passed"]) == (0, False)
+    assert all(q["answer"]["is_correct"] is None for q in done["questions"])
+    assert await status() == "completed"
+    # сдача открывает разбор
+    done = await run([1, 0])
+    assert done["passed"] is True
+    assert [q["answer"]["is_correct"] for q in done["questions"]] == [True, True]
+    assert done["questions"][0]["answer"]["explanation"] == "Потому что"
 
 
 async def test_guest_and_drafts(client: Client) -> None:

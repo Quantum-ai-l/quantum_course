@@ -1,12 +1,13 @@
 "use client";
 
-import { BookOpen, BookText, Cpu, History, Library, Users } from "lucide-react";
+import { BookOpen, BookText, Cpu, Layers, History, Library, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
 import { useAdmin } from "./AdminContext";
 
 const ITEMS = [
   { href: "/admin/disciplines", key: "disciplines", icon: BookOpen, also: ["/admin/lessons", "/admin/labs"] },
+  { href: "/admin/directions", key: "directions", icon: Layers },
   { href: "/admin/users", key: "users", icon: Users },
   { href: "/admin/devices", key: "devices", icon: Cpu },
   { href: "/admin/glossary", key: "glossary", icon: BookText },

@@ -22,6 +22,7 @@ from app.models import (
     Lesson,
     LessonProgress,
     LessonStep,
+    QuizAnswer,
     QuizAttempt,
     StepAnswer,
     StepProgress,
@@ -41,6 +42,13 @@ async def _quiz_done(session: AsyncSession, user_id: uuid.UUID, lesson_id: uuid.
     quiz_id = await visible_quiz_id(session, lesson_id)
     if quiz_id is None:
         return True
+    # засчитывается завершённая попытка с ответами на все вопросы (не «Начать → Завершить»)
+    answered = (
+        sa.select(sa.func.count())
+        .select_from(QuizAnswer)
+        .where(QuizAnswer.attempt_id == QuizAttempt.id)
+        .scalar_subquery()
+    )
     return bool(
         await session.scalar(
             sa.select(QuizAttempt.id)
@@ -48,6 +56,8 @@ async def _quiz_done(session: AsyncSession, user_id: uuid.UUID, lesson_id: uuid.
                 QuizAttempt.quiz_id == quiz_id,
                 QuizAttempt.user_id == user_id,
                 QuizAttempt.finished_at.is_not(None),
+                QuizAttempt.max_score > 0,
+                answered >= QuizAttempt.max_score,
             )
             .limit(1)
         )

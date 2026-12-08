@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, Minus, RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { ProgressLine } from "@/components/ui/ProgressLine";
@@ -12,13 +12,14 @@ const LETTERS = ["А", "Б", "В", "Г", "Д", "Е"];
 /** Вопрос: выбор варианта (single) или короткий ответ (text). */
 export type ViewQuestion = { prompt: string; options: string[]; kind?: "single" | "text" };
 /**
- * Ответ на вопрос. correct и explanation — null, если сервер их не раскрыл
- * (контрольное задание до сдачи, ТЗ бэкенда, 7.4); accepted — правильные короткие ответы.
+ * Ответ на вопрос. isCorrect, correct и explanation — null, если сервер их не раскрыл
+ * (до сдачи задания, ТЗ бэкенда, 7.4): тогда ответ только «принят», без зелёного и красного;
+ * accepted — правильные короткие ответы.
  */
 export type ViewAnswer = {
   chosen: number | null;
   text?: string | null;
-  isCorrect: boolean;
+  isCorrect: boolean | null;
   correct: number | null;
   explanation: string | null;
   accepted?: string[] | null;
@@ -45,6 +46,9 @@ export function QuizView({
   lessonHref,
   finishedActions,
   finishedNote,
+  score: scoreProp,
+  total: totalProp,
+  confirmUnanswered = false,
 }: {
   questions: ViewQuestion[];
   answers: ViewAnswer[];
@@ -61,11 +65,20 @@ export function QuizView({
   finishedActions?: React.ReactNode;
   /** Под итогом: «Сдано» / «Не сдано» и открытый модуль (контрольное задание) */
   finishedNote?: React.ReactNode;
+  /** Итоговый счёт с сервера; без него считается по isCorrect */
+  score?: number;
+  total?: number;
+  /** Тест занятия: вопросы можно пропустить, при «Завершить» с пропусками — окно подтверждения */
+  confirmUnanswered?: boolean;
 }) {
   const t = useTranslations("quiz");
   const q = questions[index];
   const a = answers[index] ?? null;
-  const score = answers.filter((x) => x?.isCorrect).length;
+  const score = scoreProp ?? answers.filter((x) => x?.isCorrect).length;
+  const total = totalProp ?? questions.length;
+  const unanswered = answers.filter((x) => !x).length;
+  const [confirm, setConfirm] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const isText = q?.kind === "text";
   const [draft, setDraft] = useState("");
   useEffect(() => setDraft(""), [index]);
@@ -81,18 +94,31 @@ export function QuizView({
     return () => window.removeEventListener("keydown", onKey);
   }, [q, a, busy, finished, isText, onAnswer]);
 
+  // Окно подтверждения: фокус на основную кнопку, Escape возвращает к вопросам
+  useEffect(() => {
+    if (!confirm) return;
+    const prev = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setConfirm(false);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prev?.focus();
+    };
+  }, [confirm]);
+
   const marks = (
     <ol aria-label={t("summary")} className="flex flex-wrap gap-2">
       {questions.map((_, i) => {
         const x = answers[i];
-        const status = !x ? "none" : x.isCorrect ? "ok" : "bad";
+        const status = !x ? "none" : x.isCorrect === null ? "taken" : x.isCorrect ? "ok" : "bad";
         return (
           <li
             key={i}
             aria-label={t(`mark.${status}`, { number: i + 1 })}
             className={`inline-flex h-11 w-11 items-center justify-center rounded border font-mono text-code ${
               i === index && !finished ? "border-primary text-primary" : "border-line"
-            } ${status === "ok" ? "text-success" : status === "bad" ? "text-danger" : "text-muted"}`}
+            } ${status === "ok" ? "text-success" : status === "bad" ? "text-danger" : status === "taken" ? "text-ink" : "text-muted"}`}
           >
             {status === "ok" ? <Check aria-hidden="true" size={16} /> : status === "bad" ? <X aria-hidden="true" size={16} /> : i + 1}
           </li>
@@ -106,7 +132,7 @@ export function QuizView({
       <section aria-labelledby="quiz-result" className="flex flex-col gap-6">
         <p className="text-label uppercase text-muted">{t("resultLabel")}</p>
         <h2 id="quiz-result" className="text-h3">
-          {t("result", { score, total: questions.length })}
+          {t("result", { score, total })}
         </h2>
         {finishedNote}
         {marks}
@@ -116,7 +142,9 @@ export function QuizView({
             const ok = Boolean(x?.isCorrect);
             return (
               <li key={i} className="flex gap-4 border-b border-line py-4">
-                {ok ? (
+                {x?.isCorrect === null ? (
+                  <Minus aria-label={t("answerAccepted")} size={20} className="shrink-0 text-muted" />
+                ) : ok ? (
                   <Check aria-label={t("correct")} size={20} className="shrink-0 text-success" />
                 ) : (
                   <X aria-label={t("incorrect")} size={20} className="shrink-0 text-danger" />
@@ -187,7 +215,7 @@ export function QuizView({
               autoComplete="off"
               aria-describedby="quiz-text-hint"
               className={`h-11 min-w-0 flex-1 rounded border bg-white px-4 font-mono ${
-                !a ? "border-line focus:border-primary" : a.isCorrect ? "border-success" : "border-danger"
+                !a ? "border-line focus:border-primary" : a.isCorrect === null ? "border-ink" : a.isCorrect ? "border-success" : "border-danger"
               }`}
             />
             {!a && (
@@ -205,10 +233,14 @@ export function QuizView({
         {q.options.map((opt, i) => {
           const isChosen = a?.chosen === i;
           // верный вариант известен — подсвечиваем его; скрыт — только выбранный, по итогу ответа
-          const isCorrect = a ? (a.correct !== null ? a.correct === i : isChosen && a.isCorrect) : false;
+          const isCorrect = a ? (a.correct !== null ? a.correct === i : isChosen && a.isCorrect === true) : false;
           const look = !a
             ? "border-line hover:border-primary"
-            : isCorrect
+            : a.isCorrect === null
+              ? isChosen
+                ? "border-ink"
+                : "border-line opacity-60"
+              : isCorrect
               ? "border-success"
               : isChosen
                 ? "border-danger"
@@ -230,7 +262,7 @@ export function QuizView({
                   <Check aria-hidden="true" size={16} /> {t("correct")}
                 </span>
               )}
-              {a && isChosen && !isCorrect && (
+              {a && isChosen && !isCorrect && a.isCorrect !== null && (
                 <span className="inline-flex items-center gap-1 text-label uppercase text-danger">
                   <X aria-hidden="true" size={16} /> {t("incorrect")}
                 </span>
@@ -243,12 +275,18 @@ export function QuizView({
       {!a && !isText && <p className="text-code text-muted">{t("keysHint")}</p>}
 
       {a && (
-        <div role="status" className={`border-l-2 px-6 py-4 ${a.isCorrect ? "border-success" : "border-danger"} bg-surface`}>
-          <p className="mb-1 font-medium text-ink">{a.isCorrect ? t("rightTitle") : t("wrongTitle")}</p>
+        <div
+          role="status"
+          className={`border-l-2 px-6 py-4 ${a.isCorrect === null ? "border-ink" : a.isCorrect ? "border-success" : "border-danger"} bg-surface`}
+        >
+          <p className="mb-1 font-medium text-ink">
+            {a.isCorrect === null ? t("answerAccepted") : a.isCorrect ? t("rightTitle") : t("wrongTitle")}
+          </p>
           {a.accepted && !a.isCorrect && a.accepted.length > 0 && (
             <p className="text-success">{t("acceptedAnswer", { answer: a.accepted.join(", ") })}</p>
           )}
-          {a.explanation ? <p>{a.explanation}</p> : a.explanation === null && <p className="text-muted">{t("hiddenUntilPassed")}</p>}
+          {a.isCorrect !== null &&
+            (a.explanation ? <p>{a.explanation}</p> : a.explanation === null && <p className="text-muted">{t("hiddenUntilPassed")}</p>)}
         </div>
       )}
 
@@ -257,10 +295,51 @@ export function QuizView({
         <Button variant="secondary" disabled={index === 0} onClick={() => onIndex(index - 1)}>
           {t("back")}
         </Button>
-        <Button onClick={() => (index + 1 < questions.length ? onIndex(index + 1) : onFinish())} disabled={!a} loading={busy && Boolean(a)}>
+        <Button
+          onClick={() => {
+            if (index + 1 < questions.length) onIndex(index + 1);
+            else if (confirmUnanswered && unanswered > 0) setConfirm(true);
+            else onFinish();
+          }}
+          disabled={!a && !confirmUnanswered}
+          loading={busy && Boolean(a)}
+        >
           {index + 1 < questions.length ? t("next") : t("finish")}
         </Button>
       </div>
+
+      {confirm && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(false)}>
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quiz-confirm"
+            className="flex w-full max-w-lesson flex-col gap-6 rounded border border-line bg-white p-6"
+          >
+            <p id="quiz-confirm">{t("unanswered", { count: unanswered })}</p>
+            <div className="flex flex-wrap gap-4">
+              <Button
+                onClick={() => {
+                  setConfirm(false);
+                  onIndex(Math.max(0, answers.findIndex((x) => !x)));
+                }}
+              >
+                {t("backToQuestions")}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirm(false);
+                  onFinish();
+                }}
+              >
+                {t("finishAnyway")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

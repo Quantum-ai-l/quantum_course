@@ -474,7 +474,8 @@ def attempt_out(
         return {
             "option_id": str(a.option_id) if a.option_id else None,
             "text": a.text_answer,
-            "is_correct": a.is_correct,
+            # верно/неверно и разбор — только когда задание сдано
+            "is_correct": a.is_correct if reveal else None,
             **reveal_out(q, locale, reveal),
         }
 

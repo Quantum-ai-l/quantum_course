@@ -237,7 +237,7 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
         json={"question_id": attempt["questions"][0]["id"], "text": "  адамара "},
     )
     assert r.json() == {
-        "is_correct": True,
+        "is_correct": None,
         "correct_option_id": None,
         "accepted": None,
         "explanation": None,
@@ -246,10 +246,11 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": attempt["questions"][1]["id"], "text": "0,5"},
     )
-    assert r.json()["is_correct"] is False
+    assert r.json()["is_correct"] is None
     done = (await h.post(f"{API}/quiz-attempts/{attempt['id']}/finish")).json()
     assert done["passed"] is False and done["score"] == 1  # 1 из 2 ниже 60%
     assert done["questions"][1]["answer"]["accepted"] is None
+    assert done["questions"][1]["answer"]["is_correct"] is None
 
     # второй раз: «0,64» засчитан, задание сдано, но модуль 2 ждёт ещё тест занятия
     done = await _attempt(c, task, [{"text": "H"}, {"text": "0,64"}])
@@ -265,7 +266,7 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
         f"{API}/quiz-attempts/{attempt['id']}/answers",
         json={"question_id": q["id"], "option_id": q["options"][1]["id"]},
     )
-    assert r.json()["is_correct"] and r.json()["correct_option_id"] is None
+    assert r.json()["is_correct"] is None and r.json()["correct_option_id"] is None
     done = (await h.post(f"{API}/quiz-attempts/{attempt['id']}/finish")).json()
     assert done["passed"] and done["unlocked_module"] == {
         "number": 2,

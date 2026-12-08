@@ -73,6 +73,7 @@ export default async function QuizPage({ params }: { params: Params }) {
           nextHref={next ? `${base}/${next.slug}` : null}
           lessonHref={`${base}/${lesson.slug}`}
           courseSlug={slug}
+          confirmUnanswered
         />
       ) : (
         <NoAccess

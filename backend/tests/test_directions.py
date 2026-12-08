@@ -152,3 +152,104 @@ async def test_patch_unknown_direction(client: Client) -> None:
     await h.patch(f"{API}/admin/disciplines/{c['id']}", json={"direction": None, "level": None})
     d = (await h.get(f"{API}/admin/disciplines/{c['id']}")).json()
     assert d["direction"] is None and d["level"] is None
+
+
+# ---------- справочник направлений в админке ----------
+
+
+async def test_admin_directions_crud_and_order(client: Client) -> None:
+    h = client.http
+    rows = (await h.get(f"{API}/admin/directions")).json()
+    assert [r["slug"] for r in rows][:5] == [
+        "fundamentals",
+        "algorithms",
+        "qml",
+        "programming",
+        "hardware",
+    ]
+    assert set(rows[0]) == {"id", "slug", "position", "titles", "courses_count"}
+    assert rows[0]["titles"]["kk"]
+
+    slug = f"new-{uuid.uuid4().hex[:6]}"
+    body = {"slug": slug, "titles": {"ru": "Новое", "en": "New"}}
+    r = await h.post(f"{API}/admin/directions", json=body)
+    assert r.status_code == 201, r.text
+    created = r.json()
+    assert created["position"] == max(x["position"] for x in rows) + 1
+    assert created["titles"] == {"kk": "", "ru": "Новое", "en": "New"}
+    assert created["courses_count"] == 0
+
+    # дубликат slug и неверный формат
+    r = await h.post(f"{API}/admin/directions", json=body)
+    assert r.status_code == 409 and r.json()["code"] == "SLUG_TAKEN"
+    for bad in ("Bad", "a--b", "-a", "a b"):
+        r = await h.post(f"{API}/admin/directions", json={**body, "slug": bad})
+        assert r.status_code == 422, bad
+    # название на русском обязательно
+    r = await h.post(f"{API}/admin/directions", json={"slug": "x-y", "titles": {"en": "X"}})
+    assert r.status_code == 422
+    assert {"field": "titles.ru", "code": "required"} in r.json()["errors"]
+
+    # переименование: slug и названия, пустой перевод удаляется
+    new_slug = slug + "-2"
+    r = await h.patch(
+        f"{API}/admin/directions/{created['id']}",
+        json={"slug": new_slug, "titles": {"ru": "Другое", "kk": "Жаңа"}},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["slug"] == new_slug
+    assert r.json()["titles"] == {"kk": "Жаңа", "ru": "Другое", "en": ""}
+    taken = await h.patch(
+        f"{API}/admin/directions/{created['id']}",
+        json={"slug": "qml", "titles": {"ru": "Другое"}},
+    )
+    assert taken.status_code == 409 and taken.json()["code"] == "SLUG_TAKEN"
+
+    # порядок: новое направление — первым
+    ids = [x["id"] for x in (await h.get(f"{API}/admin/directions")).json()]
+    new_order = [created["id"], *[i for i in ids if i != created["id"]]]
+    r = await h.put(f"{API}/admin/directions/order", json={"ids": new_order})
+    assert r.status_code == 200, r.text
+    assert [x["id"] for x in r.json()] == new_order
+    assert [x["position"] for x in r.json()] == list(range(1, len(new_order) + 1))
+    public = [d["slug"] for d in (await h.get(f"{API}/directions")).json()]
+    assert public[0] == new_slug
+    # неполный список — ошибка
+    r = await h.put(f"{API}/admin/directions/order", json={"ids": new_order[:-1]})
+    assert r.status_code == 422
+
+    assert (await h.delete(f"{API}/admin/directions/{created['id']}")).status_code == 204
+    assert (await h.delete(f"{API}/admin/directions/{created['id']}")).status_code == 404
+
+
+async def test_admin_directions_delete_blocked_by_course(client: Client) -> None:
+    h = client.http
+    r = await h.post(
+        f"{API}/admin/directions",
+        json={"slug": f"busy-{uuid.uuid4().hex[:6]}", "titles": {"ru": "Занято"}},
+    )
+    did = r.json()["id"]
+    slug = r.json()["slug"]
+    await _course(
+        client, direction=slug, level="beginner", publish=False
+    )  # черновик тоже считается
+    row = next(x for x in (await h.get(f"{API}/admin/directions")).json() if x["id"] == did)
+    assert row["courses_count"] == 1
+    r = await h.delete(f"{API}/admin/directions/{did}")
+    assert r.status_code == 409 and r.json()["code"] == "DIRECTION_IN_USE"
+
+
+async def test_admin_directions_forbidden_for_non_admin(client: Client) -> None:
+    h = client.http
+    some = (await h.get(f"{API}/admin/directions")).json()[0]["id"]
+    for role in (UserRole.student, UserRole.teacher):
+        client.act_as(await client.user(role))
+        assert (await h.get(f"{API}/admin/directions")).status_code == 403
+        r = await h.post(f"{API}/admin/directions", json={"slug": "zz", "titles": {"ru": "Я"}})
+        assert r.status_code == 403
+        r = await h.patch(
+            f"{API}/admin/directions/{some}", json={"slug": "zz", "titles": {"ru": "Я"}}
+        )
+        assert r.status_code == 403
+        assert (await h.put(f"{API}/admin/directions/order", json={"ids": []})).status_code == 403
+        assert (await h.delete(f"{API}/admin/directions/{some}")).status_code == 403

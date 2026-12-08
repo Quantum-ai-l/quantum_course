@@ -163,7 +163,8 @@
     "NOT_ON_REVIEW": "The course is no longer under review.",
     "COURSE_LIMIT": "The course limit has been reached. Contact the administrator.",
     "SELF_CHANGE": "You cannot change your own role or ban yourself.",
-    "ROLE_STUDENT": "Only a teacher can be allowed to create courses."
+    "ROLE_STUDENT": "Only a teacher can be allowed to create courses.",
+    "DIRECTION_IN_USE": "The direction has courses: it cannot be deleted."
   },
   "languages": {
     "kk": "Қазақша",
@@ -174,19 +175,12 @@
     "label": "Curriculum",
     "title": "Courses",
     "lead": "Quantum computing courses: theory, simulation in Qiskit and PennyLane, and practice on SpinQ devices.",
-    "search": "Search",
-    "searchPlaceholder": "Title or code",
-    "language": "Language",
-    "anyLanguage": "All languages",
-    "apply": "Apply",
     "found": "Found: {count}",
     "emptyTitle": "Nothing found",
     "reset": "Reset filters",
-    "open": "Open",
-    "lessonsLabel": "Lessons",
-    "labsLabel": "Labs",
     "lessons": "{count, plural, one {# lesson} other {# lessons}}",
-    "labs": "{count, plural, one {# lab} other {# labs}}"
+    "tabsLabel": "Directions",
+    "tabAll": "All"
   },
   "syllabus": {
     "breadcrumbs": "Breadcrumbs",
@@ -543,7 +537,8 @@
     "mark": {
       "none": "Question {number}: not answered",
       "ok": "Question {number}: correct",
-      "bad": "Question {number}: incorrect"
+      "bad": "Question {number}: incorrect",
+      "taken": "Question {number}: answer received"
     },
     "progress": "Question {current} of {total}",
     "progressLabel": "Quiz progress",
@@ -556,7 +551,7 @@
     "next": "Next question",
     "finish": "Finish",
     "resultLabel": "Result",
-    "result": "{score} of {total} correct",
+    "result": "{score} of {total}",
     "retry": "Try again",
     "nextLesson": "Next lesson",
     "backToLesson": "Back to the lesson",
@@ -572,7 +567,11 @@
     "notPassed": "Not passed: you need at least {percent}%",
     "moduleUnlocked": "Module {number} is now open",
     "toModule": "Go to module {number}",
-    "toSyllabus": "Back to the syllabus"
+    "toSyllabus": "Back to the syllabus",
+    "answerAccepted": "Answer received",
+    "unanswered": "Unanswered: {count}. The lesson counts only when every question is answered.",
+    "backToQuestions": "Back to questions",
+    "finishAnyway": "Finish anyway"
   },
   "composer": {
     "untitled": "New circuit",
@@ -798,6 +797,7 @@
     "nav": {
       "label": "Administration",
       "disciplines": "Courses",
+      "directions": "Directions",
       "users": "Users",
       "devices": "Devices",
       "glossary": "Glossary",
@@ -1192,6 +1192,29 @@
       "slugLocked": "Used in lessons ({count}) — the identifier cannot be changed.",
       "pairRequired": "Fill in both the term and the definition — or leave both empty.",
       "inUse": "The term is used in lessons — remove it from the text first."
+    },
+    "directions": {
+      "label": "Administration",
+      "title": "Directions",
+      "add": "New direction",
+      "untitled": "Untitled",
+      "list": "Directions list",
+      "slug": "Identifier (slug)",
+      "slugHint": "Latin letters, digits and hyphens, e.g. quantum-hardware. It appears in the catalog URL.",
+      "name": "Title",
+      "ruRequired": "The Russian title is required.",
+      "slugInvalid": "Only Latin letters, digits and single hyphens are allowed.",
+      "courses": "Courses: {count}",
+      "remove": "Delete direction",
+      "removeText": "Delete the direction “{title}”? This cannot be undone.",
+      "inUse": "Has courses: {count}",
+      "pick": "Pick a direction on the left or create a new one.",
+      "loading": "Loading…",
+      "saved": "Direction saved.",
+      "save": "Save",
+      "up": "Move “{title}” up",
+      "down": "Move “{title}” down",
+      "position": "Order"
     },
     "library": {
       "label": "Administration",

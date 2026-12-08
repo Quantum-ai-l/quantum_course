@@ -6,11 +6,27 @@ const LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 export type SearchValues = { q: string; lang: string; level: string; spinq: boolean };
 
+// Кнопка поиска синяя, когда в форме что-то задано (без JS, через :has): текст в поле, флажок SpinQ
+// или выбранный не первый пункт в любом из списков. Вложенный :has недопустим, поэтому смотрим на option.
+const SUBMIT_ACTIVE =
+  "group-has-[:is(input[name=q]:not(:placeholder-shown),input[name=spinq]:checked,option:checked:not(:first-child))]:border-primary group-has-[:is(input[name=q]:not(:placeholder-shown),input[name=spinq]:checked,option:checked:not(:first-child))]:bg-primary group-has-[:is(input[name=q]:not(:placeholder-shown),input[name=spinq]:checked,option:checked:not(:first-child))]:text-white group-has-[:is(input[name=q]:not(:placeholder-shown),input[name=spinq]:checked,option:checked:not(:first-child))]:hover:bg-primary-hover";
+
 const labelClass = "text-label uppercase text-muted";
 const selectClass = "h-11 w-full rounded border border-line bg-white px-4 focus:border-primary";
 
-/** Поиск курсов: обычная форма GET на главную, после отправки страница уходит к #courses. */
-export async function CourseSearch({ values }: { values: SearchValues }) {
+/**
+ * Поиск курсов: обычная форма GET. На главной action="#courses" (страница уходит к блоку курсов),
+ * в каталоге action="/disciplines" и скрытое поле direction сохраняет выбранную вкладку.
+ */
+export async function CourseSearch({
+  values,
+  action = "#courses",
+  direction,
+}: {
+  values: SearchValues;
+  action?: string;
+  direction?: string;
+}) {
   const t = await getTranslations("home");
   const langName = await getTranslations("languages");
 
@@ -19,10 +35,11 @@ export async function CourseSearch({ values }: { values: SearchValues }) {
       <div>
         <form
           role="search"
-          action="#courses"
+          action={action}
           method="get"
-          className="flex flex-col gap-4 rounded bg-surface p-4 md:flex-row md:flex-wrap md:items-end"
+          className="group flex flex-col gap-4 rounded bg-surface p-4 md:flex-row md:flex-wrap md:items-end"
         >
+          {direction && <input type="hidden" name="direction" value={direction} />}
           <label className="flex min-w-0 flex-col gap-1 md:flex-1 md:basis-80">
             <span className={labelClass}>{t("searchLabel")}</span>
             <span className="relative">
@@ -64,7 +81,7 @@ export async function CourseSearch({ values }: { values: SearchValues }) {
           </label>
           <button
             type="submit"
-            className="inline-flex h-11 items-center justify-center rounded bg-primary px-6 font-medium text-white hover:bg-primary-hover md:w-auto"
+            className={`inline-flex h-11 items-center justify-center rounded border border-ink bg-white px-6 font-medium text-ink hover:bg-surface md:w-auto ${SUBMIT_ACTIVE}`}
           >
             {t("searchSubmit")}
           </button>

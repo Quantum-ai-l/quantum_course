@@ -12,7 +12,7 @@ import { QuizView, type ViewAnswer } from "./QuizView";
 
 /** Верный ответ и объяснение — null, пока сервер их не раскрыл (контрольное до сдачи). */
 type Reveal = { correct_option_id: string | null; accepted: string[] | null; explanation: string | null };
-type Answer = Reveal & { option_id: string | null; text: string | null; is_correct: boolean };
+type Answer = Reveal & { option_id: string | null; text: string | null; is_correct: boolean | null };
 type Attempt = {
   id: string;
   finished: boolean;
@@ -32,8 +32,8 @@ const firstOpen = (a: Attempt) => {
 
 /**
  * Тест через API (ТЗ бэкенда, 8): самопроверка занятия и контрольное задание модуля.
- * Попытка на сервере, ответ проверяет сервер. В самопроверке верный вариант и объяснение
- * приходят сразу; в контрольном — только «верно / неверно», остальное — после сдачи (60%).
+ * Попытка на сервере, ответ проверяет сервер. Во время попытки «верно / неверно» не приходит:
+ * после ответа — «Ответ принят»; счёт, «Сдано» и разбор — после «Завершить» (разбор только при сдаче).
  * Прерванная попытка продолжается с первого вопроса без ответа; завершённая показывает итог.
  */
 export function LessonQuiz({
@@ -43,6 +43,7 @@ export function LessonQuiz({
   lessonHref,
   courseSlug,
   finishedActions,
+  confirmUnanswered = false,
 }: {
   quizId: string;
   locale: string;
@@ -52,6 +53,8 @@ export function LessonQuiz({
   courseSlug: string;
   /** Свои кнопки под итогом вместо «Следующее занятие» */
   finishedActions?: React.ReactNode;
+  /** Тест занятия: пропуск вопросов и окно подтверждения при «Завершить» */
+  confirmUnanswered?: boolean;
 }) {
   const t = useTranslations("quiz");
   const errorText = useApiErrorText();
@@ -120,7 +123,7 @@ export function LessonQuiz({
     run(async () => {
       const q = attempt.questions[index]!;
       const body = typeof value === "number" ? { question_id: q.id, option_id: q.options[value]!.id } : { question_id: q.id, text: value };
-      const res = await api<Reveal & { is_correct: boolean }>(`/quiz-attempts/${attempt.id}/answers?locale=${locale}`, {
+      const res = await api<Reveal & { is_correct: boolean | null }>(`/quiz-attempts/${attempt.id}/answers?locale=${locale}`, {
         method: "POST",
         body,
       });
@@ -136,12 +139,13 @@ export function LessonQuiz({
   const percent = Math.round(attempt.pass_ratio * 100);
   const passed = attempt.passed ?? (attempt.max_score ? (attempt.score ?? 0) / attempt.max_score >= attempt.pass_ratio - 1e-9 : false);
   const unlocked = attempt.unlocked_module;
-  const finishedNote = attempt.is_control ? (
+  const finishedNote = (
     <div className="flex flex-col gap-4">
       <p className={`inline-flex items-center gap-2 font-medium ${passed ? "text-success" : "text-danger"}`}>
         {passed ? <Check aria-hidden="true" size={18} /> : <X aria-hidden="true" size={18} />}
         {passed ? t("passed") : t("notPassed", { percent })}
       </p>
+      {!passed && <p className="text-muted">{t("hiddenUntilPassed")}</p>}
       {unlocked && (
         <div role="status" className="flex flex-col items-start gap-4 border-l-2 border-success bg-surface px-6 py-4">
           <p className="inline-flex items-center gap-2 font-medium text-ink">
@@ -155,7 +159,7 @@ export function LessonQuiz({
         </div>
       )}
     </div>
-  ) : undefined;
+  );
 
   return (
     <>
@@ -165,6 +169,9 @@ export function LessonQuiz({
         answers={answers}
         index={index}
         finished={attempt.finished}
+        score={attempt.score ?? undefined}
+        total={attempt.max_score ?? undefined}
+        confirmUnanswered={confirmUnanswered}
         busy={busy}
         onAnswer={(v) => void onAnswer(v)}
         onIndex={setIndex}

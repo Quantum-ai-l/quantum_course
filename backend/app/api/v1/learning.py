@@ -578,19 +578,24 @@ async def _attempt(session: AsyncSession, attempt_id: uuid.UUID, user: User) -> 
 
 
 async def _reveal(session: AsyncSession, quiz: Quiz, user: User) -> bool:
-    """В контрольном задании верные ответы — только после сдачи."""
-    return not quiz.is_control or await ca.quiz_passed(session, user.id, quiz)
+    """Во всех тестах верно/неверно и разбор — только после сдачи (лучшая попытка ≥ порога)."""
+    return await ca.quiz_passed(session, user.id, quiz)
 
 
 async def _attempt_out(
     session: AsyncSession, a: QuizAttempt, quiz: Quiz, user: User, locale: str
 ) -> dict[str, Any]:
     questions = await qs.questions_for_attempt(session, a)
-    out = qs.attempt_out(
-        a, questions, await qs.answers_of(session, a.id), locale, await _reveal(session, quiz, user)
-    )
+    finished = a.finished_at is not None
+    reveal = finished and await _reveal(session, quiz, user)
+    out = qs.attempt_out(a, questions, await qs.answers_of(session, a.id), locale, reveal)
     out["is_control"] = quiz.is_control
     out["pass_ratio"] = float(quiz.pass_ratio)
+    out["passed"] = (
+        (bool(a.max_score) and (a.score or 0) / (a.max_score or 1) >= float(quiz.pass_ratio) - 1e-9)
+        if finished
+        else None
+    )
     return out
 
 
@@ -652,11 +657,10 @@ async def post_answer(
 ) -> dict[str, Any]:
     a = await _attempt(session, attempt_id, user)
     quiz, _ = await _quiz_for_user(session, a.quiz_id, user)
-    answer, q = await qs.answer(session, a, body.question_id, body.option_id, body.text, locale)
-    return {
-        "is_correct": answer.is_correct,
-        **qs.reveal_out(q, locale, await _reveal(session, quiz, user)),
-    }
+    await _quiz_for_user(session, a.quiz_id, user)
+    _, q = await qs.answer(session, a, body.question_id, body.option_id, body.text, locale)
+    # попытка не завершена: верно/неверно и разбор не отдаём ни в каком тесте
+    return {"is_correct": None, **qs.reveal_out(q, locale, False)}
 
 
 @router.post("/quiz-attempts/{attempt_id}/finish")
@@ -689,8 +693,5 @@ async def finish_attempt(
             )
             unlocked = {"number": m.number, "first_lesson": first.slug if first else None}
     out = await _attempt_out(session, a, quiz, user, locale)
-    out["passed"] = (
-        bool(a.max_score) and (a.score or 0) / (a.max_score or 1) >= float(quiz.pass_ratio) - 1e-9
-    )
     out["unlocked_module"] = unlocked
     return out
