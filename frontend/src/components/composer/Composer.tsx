@@ -1,10 +1,11 @@
 "use client";
 
-import { Download, Eraser, Minus, Play, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Download, Eraser, Minus, Play, Plus, Redo2, Save, Trash2, Undo2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CircuitView } from "@/components/quantum/CircuitView";
 import { Link } from "@/i18n/routing";
+import { api, ApiError } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { parseAngle, formatAngle } from "@/lib/circuit/angle";
 import { GATE, GATES, MAX_QUBITS, type GateId } from "@/lib/circuit/gates";
@@ -18,11 +19,13 @@ import {
   toDefinition,
   type Circuit,
 } from "@/lib/circuit/model";
-import { classifyError, pickMode, runOnServer } from "@/lib/circuit/remote";
+import { classifyError, pickMode, runOnServer, SYNC_MAX_QUBITS } from "@/lib/circuit/remote";
+import { saveStatus, snapshotOf } from "@/lib/circuit/saving";
 import { SimError, simulate } from "@/lib/circuit/simulate";
 import { Canvas, type Cursor } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
 import { Palette } from "./Palette";
+import { QubitLimitDialog } from "./QubitLimitDialog";
 import { ResultsPanel, type RunState } from "./ResultsPanel";
 
 const DRAFT_KEY = "qq.composer.draft";
@@ -34,23 +37,37 @@ const KEY_TO_GATE = Object.fromEntries(GATES.filter((g) => g.key).map((g) => [g.
  * `initial` — схема из ссылки (/composer/[id] или ?circuit=…); без неё открывается черновик
  * из localStorage, а если его нет — шаблон «Белл».
  *
+ * `id` и `editable` — сохранённая схема с сервера: своя (`editable`) сохраняется через PUT,
+ * схема из занятия (`editable = false`) — как новая своя копия (POST).
+ *
  * `lab` — режим шага «Схема» лабораторной: без шаблонов, запуска и панели результатов
  * (запуск — отдельный шаг), черновик хранит сама лабораторная через onChange.
  */
 export function Composer({
   initial,
   initialTitle,
+  id = null,
+  editable = false,
   lab,
 }: {
   initial: Circuit | null;
   initialTitle: string | null;
+  id?: string | null;
+  editable?: boolean;
   lab?: { onChange: (c: Circuit) => void };
 }) {
   const t = useTranslations("composer");
+  const locale = useLocale();
   const { data: session } = authClient.useSession();
   const [state, dispatch] = useReducer(reducer, null, () =>
     initialState(initial ?? TEMPLATES.bell!(), initialTitle ?? (initial ? t("untitled") : t("templates.bell"))),
   );
+  // Своя сохранённая схема: id, под которым её обновляем (PUT); null — следующее сохранение создаст новую
+  const [ownId, setOwnId] = useState<string | null>(editable ? id : null);
+  // Снимок последнего сохранённого (или открытого) состояния — от него считаем «есть изменения»
+  const [savedSnap, setSavedSnap] = useState<string | null>(() => snapshotOf(state.title, toDefinition(state.circuit)));
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const { circuit, selected, pending } = state;
   const [armed, setArmed] = useState<GateId | null>(null);
   const [cursor, setCursor] = useState<Cursor>({ q: 0, col: 0 });
@@ -58,6 +75,8 @@ export function Composer({
   const [run, setRun] = useState<RunState>({ status: "idle" });
   const [errorOpId, setErrorOpId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
+  const closeLimit = useCallback(() => setLimitOpen(false), []);
   const [angleText, setAngleText] = useState("");
   const restored = useRef(false);
   // Текущий запуск: новый запуск, правка схемы и уход со страницы отменяют его (запрос и опрос)
@@ -73,7 +92,7 @@ export function Composer({
 
   // Черновик: восстановить при открытии без ссылки на схему, сохранять каждые 5 секунд
   useEffect(() => {
-    if (initial || lab || restored.current) return;
+    if (initial || lab || ownId || restored.current) return;
     restored.current = true;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -83,7 +102,7 @@ export function Composer({
     } catch {
       // повреждённый черновик или нет доступа — начинаем с шаблона
     }
-  }, [initial, lab]);
+  }, [initial, lab, ownId]);
 
   // В лабораторной схема уходит наверх при каждом изменении
   const onLabChange = lab?.onChange;
@@ -92,16 +111,16 @@ export function Composer({
   }, [circuit, onLabChange]);
 
   useEffect(() => {
-    if (initial || lab) return;
-    const id = setTimeout(() => {
+    if (initial || lab || ownId) return;
+    const timer = setTimeout(() => {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ title: state.title, circuit }));
       } catch {
         // приватный режим или переполнено хранилище — черновик просто не сохранится
       }
     }, 5000);
-    return () => clearTimeout(id);
-  }, [circuit, state.title, initial, lab]);
+    return () => clearTimeout(timer);
+  }, [circuit, state.title, initial, lab, ownId]);
 
   // Изменилась схема — результат устарел
   useEffect(() => {
@@ -173,6 +192,62 @@ export function Composer({
     }
   }, [def, shots, circuit.numQubits, session, runInBrowser, opIdByIndex, t]);
 
+  const current = useMemo(() => snapshotOf(state.title, def), [state.title, def]);
+  const status = saveStatus(current, savedSnap, ownId !== null, saving);
+  const canSave = Boolean(session) && !lab;
+  const guestAtLimit = !session && !lab && circuit.numQubits >= SYNC_MAX_QUBITS;
+
+  // Сохранение: новая схема или копия схемы из занятия — POST, своя — PUT (ТЗ фронтенда, 5.3)
+  const save = useCallback(async () => {
+    if (!canSave || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    setErrorOpId(null);
+    const snap = current;
+    const body = { title: state.title.trim() || t("untitled"), definition: def };
+    try {
+      const out = ownId
+        ? await api<{ id: string }>(`/circuits/${ownId}`, { method: "PUT", body })
+        : await api<{ id: string }>("/circuits", { method: "POST", body });
+      setSavedSnap(snap);
+      if (!ownId) {
+        setOwnId(out.id);
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch {
+          // нет доступа к хранилищу — черновик останется, но схема уже на сервере
+        }
+        // Адрес меняется без перезагрузки: страница сервера заново не строится
+        window.history.replaceState(null, "", `/${locale}/composer/${out.id}`);
+      }
+    } catch (e) {
+      const h = classifyError(e);
+      if (e instanceof ApiError && e.status === 404 && ownId) {
+        setOwnId(null); // схему удалили в другой вкладке — следующее сохранение создаст новую
+        setSaveError(t("saveErrors.NOT_FOUND"));
+      } else if (h.action === "show") {
+        setErrorOpId(opIdByIndex(h.opIndex));
+        const key = `saveErrors.${h.code}`;
+        setSaveError(t.has(key) ? t(key) : t.has(`errors.${h.code}`) ? t(`errors.${h.code}`) : t("saveErrors.unknown"));
+      } else if (h.action === "login") setSaveError(t("saveErrors.login"));
+      else if (h.action === "rate") setSaveError(t("saveErrors.rate"));
+      else setSaveError(t("saveErrors.network"));
+    } finally {
+      setSaving(false);
+    }
+  }, [canSave, saving, current, state.title, def, ownId, locale, opIdByIndex, t]);
+
+  // Уход со страницы с несохранёнными изменениями — стандартное предупреждение браузера
+  useEffect(() => {
+    if (!canSave || status !== "dirty") return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [canSave, status]);
+
   const onCell = (q: number, col: number) => {
     setCursor({ q, col });
     if (pendingOp) {
@@ -221,7 +296,10 @@ export function Composer({
   const onRootKey = (e: React.KeyboardEvent) => {
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key === "Enter" && !lab) {
+    if (mod && e.key.toLowerCase() === "s") {
+      e.preventDefault(); // вместо «Сохранить страницу» браузера
+      void save();
+    } else if (mod && e.key === "Enter" && !lab) {
       e.preventDefault();
       void runCircuit();
     } else if (!typing && mod && e.key.toLowerCase() === "z") {
@@ -298,15 +376,31 @@ export function Composer({
                 <Minus aria-hidden="true" size={16} />
               </button>
               <span aria-live="polite" className="w-6 text-center font-mono text-code">{circuit.numQubits}</span>
-              <button type="button" aria-label={t("qubitsMore")} disabled={circuit.numQubits >= MAX_QUBITS} onClick={() => dispatch({ type: "setQubits", n: circuit.numQubits + 1 })} className="flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40">
+              {/* гостю больше 5 кубитов нельзя (сервер считает их только после входа): кнопка выглядит неактивной, клик — окно «войдите» */}
+              <button
+                type="button"
+                aria-label={t("qubitsMore")}
+                aria-disabled={guestAtLimit || undefined}
+                aria-haspopup={guestAtLimit ? "dialog" : undefined}
+                disabled={circuit.numQubits >= MAX_QUBITS}
+                onClick={() => (guestAtLimit ? setLimitOpen(true) : dispatch({ type: "setQubits", n: circuit.numQubits + 1 }))}
+                className={`flex h-full w-11 items-center justify-center hover:bg-surface disabled:opacity-40 ${guestAtLimit ? "opacity-40" : ""}`}
+              >
                 <Plus aria-hidden="true" size={16} />
               </button>
             </div>
             <span className="flex-1" />
             {lab ? null : session ? (
-              <span className="text-code text-muted">{t("saveSoon")}</span>
+              <>
+                <span aria-live="polite" className={`text-code ${saveError ? "text-danger" : "text-muted"}`}>
+                  {saveError ?? (status === "clean" ? "" : t(`saveStatus.${status}`))}
+                </span>
+                <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex h-11 items-center gap-2 rounded border border-ink px-4 font-medium text-ink hover:bg-surface disabled:opacity-60">
+                  <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
+                </button>
+              </>
             ) : (
-              <Link href={{ pathname: "/login", query: { next: "/composer" } }} className="text-code text-primary hover:underline">
+              <Link href={{ pathname: "/login", query: { next: id ? `/composer/${id}` : "/composer" } }} className="text-code text-primary hover:underline">
                 {t("loginToSave")}
               </Link>
             )}
@@ -387,11 +481,12 @@ export function Composer({
         {/* Результаты (в лабораторной — отдельный шаг «Симулятор») */}
         {!lab && (
         <aside className="w-120 shrink-0 overflow-y-auto border-l border-line">
-          <ResultsPanel run={run} shots={shots} onShots={setShots} numQubits={circuit.numQubits} />
+          <ResultsPanel run={run} shots={shots} onShots={setShots} numQubits={circuit.numQubits} loginNeeded={!session && circuit.numQubits > SYNC_MAX_QUBITS} />
         </aside>
         )}
       </div>
 
+      {limitOpen && <QubitLimitDialog limit={SYNC_MAX_QUBITS} max={MAX_QUBITS} next="/composer" onClose={closeLimit} />}
       {exporting && <ExportDialog def={def} shots={shots} title={state.title} onClose={() => setExporting(false)} />}
     </div>
   );

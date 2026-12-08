@@ -24,11 +24,14 @@ export function ResultsPanel({
   shots,
   onShots,
   numQubits,
+  loginNeeded = false,
 }: {
   run: RunState;
   shots: number;
   onShots: (n: number) => void;
   numQubits: number;
+  /** Гость открыл схему больше 5 кубитов: сразу сказать, что нужен вход, не дожидаясь запуска */
+  loginNeeded?: boolean;
 }) {
   const t = useTranslations("composer.results");
   const [tab, setTab] = useState<Tab>("histogram");
@@ -77,9 +80,9 @@ export function ResultsPanel({
       </label>
 
       <div id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-${tab}`} aria-live="polite" className="flex flex-col gap-4">
-        {run.status === "idle" && <p className="text-muted">{t("idle")}</p>}
+        {run.status === "idle" && !loginNeeded && <p className="text-muted">{t("idle")}</p>}
         {run.status === "running" && <p className="font-mono text-code text-muted">{t("running")}</p>}
-        {run.status === "login" && (
+        {(run.status === "login" || (run.status === "idle" && loginNeeded)) && (
           <p className="border-l-2 border-ink pl-4">
             {t("loginRequired")}{" "}
             <Link href={{ pathname: "/login", query: { next: "/composer" } }} className="text-primary hover:underline">

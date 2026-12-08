@@ -157,16 +157,17 @@ async def test_other_users_job_404(client: Client) -> None:
 async def test_guest(client: Client) -> None:
     client.state.pop("user")
     h = guest_headers()
+    from sqlalchemy import func, select
+
+    count = select(func.count()).select_from(SimulationJob)
+    before = await client.session.scalar(count)
     r = await client.http.post(
         f"{API}/simulations?sync=true", json={"definition": BELL, "shots": 100}, headers=h
     )
     assert r.status_code == 200, r.text
     assert r.json()["id"] is None and r.json()["result"]["probabilities"]
     # не сохраняется
-    from sqlalchemy import func, select
-
-    before = await client.session.scalar(select(func.count()).select_from(SimulationJob))
-    assert before == 0
+    assert await client.session.scalar(count) == before
     # асинхронно — только после входа
     r = await client.http.post(f"{API}/simulations", json={"definition": BELL}, headers=h)
     assert r.status_code == 401 and r.json()["code"] == "LOGIN_REQUIRED"

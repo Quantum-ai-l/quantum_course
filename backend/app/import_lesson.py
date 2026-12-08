@@ -87,12 +87,13 @@ async def _upsert_circuits(
                 num_qubits=c["definition"]["num_qubits"],
                 definition=c["definition"],
                 lesson_id=lesson.id,
-                is_template=False,
+                is_template=True,
             )
             session.add(row)
         else:
             row.num_qubits = c["definition"]["num_qubits"]
             row.definition = c["definition"]
+            row.is_template = True
         ids[key] = row.id
     await session.flush()
     return ids

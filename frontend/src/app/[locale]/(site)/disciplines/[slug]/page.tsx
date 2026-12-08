@@ -103,9 +103,10 @@ export default async function SyllabusPage({ params }: { params: Params }) {
               const prev = prevModule(m.number);
               const results = myModule(m.number)?.tasks ?? [];
               const open = state !== "locked";
-              return (
-                <section key={m.number} className="rounded border border-line">
-                  <header className="flex flex-col gap-2 border-b border-line bg-surface px-4 py-4">
+              // закрытый модуль — только заголовок и замок, без занятий и заданий (как в навигации занятия);
+              // открытые сворачиваются стрелкой, пройденные по умолчанию свёрнуты
+              const header = (
+                  <div className="flex flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="flex items-baseline gap-4 text-h4">
                         {/* номер модуля крупно и жирно, слово «Модуль» — только для экранных дикторов */}
@@ -120,19 +121,33 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                       </span>
                     </div>
                     {/* состояние модуля — иконкой и текстом, не только цветом */}
-                    {state === "preview" && <span className="text-label uppercase text-ink">{t("modulePreview")}</span>}
+                    {state === "preview" && <span className="text-[11px] uppercase leading-4 tracking-[0.08em] text-ink opacity-70">{t("modulePreview")}</span>}
                     {state === "completed" && (
                       <span className="inline-flex items-center gap-1 text-label uppercase text-success">
                         <Check aria-hidden="true" size={14} strokeWidth={2} /> {t("moduleDone")}
                       </span>
                     )}
                     {state === "locked" && (
-                      <span className="inline-flex items-center gap-1 text-label uppercase text-muted">
-                        <Lock aria-hidden="true" size={14} strokeWidth={1.5} />
+                      <span className="inline-flex items-center gap-1 text-[11px] uppercase leading-4 tracking-[0.08em] text-muted opacity-70">
+                        <Lock aria-hidden="true" size={12} strokeWidth={1.5} />
                         {enrolled && prev !== null ? t("moduleLocked", { number: prev }) : t("moduleAfterEnroll")}
                       </span>
                     )}
-                  </header>
+                  </div>
+              );
+              if (!open) {
+                return (
+                  <section key={m.number} className="rounded border border-line">
+                    <div className="flex bg-surface px-4 py-4">{header}</div>
+                  </section>
+                );
+              }
+              return (
+                <details key={m.number} open={state !== "completed"} className="group rounded border border-line">
+                  <summary className="flex cursor-pointer list-none items-start gap-4 border-line bg-surface px-4 py-4 group-open:border-b hover:bg-line/40 [&::-webkit-details-marker]:hidden">
+                    {header}
+                    <span aria-hidden="true" className="mt-1 font-mono text-h4 leading-none text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>
+                  </summary>
                   <ol>
                     {lessons.map((l) => (
                       <li key={l.slug} className="border-b border-line last:border-b-0">
@@ -189,7 +204,7 @@ export default async function SyllabusPage({ params }: { params: Params }) {
                       </ul>
                     </div>
                   )}
-                </section>
+                </details>
               );
             })}
           </div>

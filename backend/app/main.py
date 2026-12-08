@@ -10,6 +10,7 @@ from app.api.v1 import (
     admin_lessons,
     admin_users,
     catalog,
+    circuits,
     files,
     health,
     learning,
@@ -58,3 +59,4 @@ app.include_router(admin_users.router, prefix=api_prefix)
 app.include_router(learning.router, prefix=api_prefix)
 app.include_router(files.router, prefix=api_prefix)
 app.include_router(simulations.router, prefix=api_prefix)
+app.include_router(circuits.router, prefix=api_prefix)

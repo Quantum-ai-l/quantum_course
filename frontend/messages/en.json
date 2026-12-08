@@ -394,7 +394,34 @@
       "name": "Name",
       "qubits": "Qubits",
       "gates": "Gates",
-      "updated": "Updated"
+      "updated": "Updated",
+      "importBtn": "Import OpenQASM",
+      "emptyAction": "Open the composer",
+      "actions": "Actions",
+      "remove": "Delete",
+      "removeTitle": "Delete this circuit?",
+      "removeText": "The circuit “{title}” will be deleted permanently.",
+      "deleteError": "Could not delete the circuit. Please try again.",
+      "import": {
+        "title": "Import OpenQASM",
+        "close": "Close",
+        "hint": "Paste OpenQASM 2 or 3 text (for example from IBM Quantum Composer) or choose a .qasm file. The circuit is saved as a new one and opens in the composer.",
+        "titleLabel": "Name (optional)",
+        "file": ".qasm file",
+        "text": "OpenQASM text",
+        "cancel": "Cancel",
+        "submit": "Import",
+        "errors": {
+          "empty": "Paste OpenQASM text or choose a file.",
+          "UNSUPPORTED_GATE": "The gate “{gate}” is not in the composer palette.",
+          "QASM_PARSE_ERROR": "Could not parse the text: {detail}",
+          "parseLine": "Line {line}: could not parse the text. {detail}",
+          "QASM_TOO_LARGE": "The text is larger than 100 KB.",
+          "QUBITS_LIMIT": "The circuit has more than 10 qubits.",
+          "network": "The server is unavailable. Please try again later.",
+          "unknown": "Could not import the circuit."
+        }
+      }
     },
     "labStatus": {
       "not_started": "Not started",
@@ -619,8 +646,7 @@
     "undo": "Undo (Ctrl+Z)",
     "redo": "Redo (Ctrl+Shift+Z)",
     "clear": "Clear",
-    "saveSoon": "Saving circuits is coming soon",
-    "loginToSave": "Sign in to save circuits",
+    "loginToSave": "Sign in to save",
     "exportBtn": "Export",
     "run": "Run",
     "canvas": "Circuit canvas",
@@ -710,7 +736,25 @@
       "download": "Download .{ext}",
       "close": "Close"
     },
-    "removeGate": "Remove gate {gate}"
+    "removeGate": "Remove gate {gate}",
+    "save": "Save",
+    "saveStatus": {
+      "saved": "Saved",
+      "dirty": "Unsaved changes",
+      "saving": "Saving…"
+    },
+    "saveErrors": {
+      "CIRCUITS_LIMIT": "Limit reached: 200 circuits. Delete unneeded ones in “Circuits”.",
+      "NOT_FOUND": "The circuit no longer exists. Press “Save” to create it again.",
+      "login": "Sign in to save the circuit.",
+      "rate": "Too many requests, please wait a minute.",
+      "network": "Could not save: the server is unavailable.",
+      "unknown": "Could not save the circuit."
+    },
+    "guestLimit": {
+      "title": "Without signing in: up to {limit} qubits",
+      "text": "As a guest, the composer runs circuits of up to {limit} qubits. Sign in or create an account to build circuits of up to {max} qubits and save them."
+    }
   },
   "lab": {
     "stepsLabel": "Lab steps",

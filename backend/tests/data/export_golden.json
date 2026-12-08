@@ -1,0 +1,147 @@
+{
+ "bell": {
+  "def": {
+   "version": 1,
+   "num_qubits": 2,
+   "num_clbits": 2,
+   "ops": [
+    {
+     "gate": "h",
+     "targets": [
+      0
+     ]
+    },
+    {
+     "gate": "cx",
+     "controls": [
+      0
+     ],
+     "targets": [
+      1
+     ]
+    },
+    {
+     "gate": "measure",
+     "targets": [
+      0,
+      1
+     ],
+     "clbits": [
+      0,
+      1
+     ]
+    }
+   ],
+   "layout": {
+    "columns": []
+   }
+  },
+  "qiskit": "from qiskit import QuantumCircuit\nfrom qiskit_aer import AerSimulator\n\nqc = QuantumCircuit(2, 2)\nqc.h(0)\nqc.cx(0, 1)\nqc.measure([0, 1], [0, 1])\n\ncounts = AerSimulator().run(qc, shots=1024).result().get_counts()\nprint(counts)",
+  "pennylane": "import pennylane as qml\n\ndev = qml.device(\"default.qubit\", wires=2, shots=1024)\n\n@qml.qnode(dev)\ndef circuit():\n    qml.Hadamard(wires=0)\n    qml.CNOT(wires=[0, 1])\n    return qml.counts(wires=[0, 1])\n\nprint(circuit())",
+  "qasm3": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\n\nqubit[2] q;\nbit[2] c;\n\nh q[0];\ncx q[0], q[1];\nc[0] = measure q[0];\nc[1] = measure q[1];"
+ },
+ "rot": {
+  "def": {
+   "version": 1,
+   "num_qubits": 2,
+   "num_clbits": 2,
+   "ops": [
+    {
+     "gate": "ry",
+     "targets": [
+      0
+     ],
+     "params": [
+      1.5707963267948966
+     ]
+    },
+    {
+     "gate": "rz",
+     "targets": [
+      1
+     ],
+     "params": [
+      -2.356194490192345
+     ]
+    },
+    {
+     "gate": "p",
+     "targets": [
+      1
+     ],
+     "params": [
+      0.3
+     ]
+    },
+    {
+     "gate": "sdg",
+     "targets": [
+      0
+     ]
+    },
+    {
+     "gate": "swap",
+     "targets": [
+      0,
+      1
+     ]
+    }
+   ],
+   "layout": {
+    "columns": []
+   }
+  },
+  "qiskit": "from math import pi\n\nfrom qiskit import QuantumCircuit\nfrom qiskit_aer import AerSimulator\n\nqc = QuantumCircuit(2, 2)\nqc.ry(pi/2, 0)\nqc.rz(-3 * pi/4, 1)\nqc.p(0.3, 1)\nqc.sdg(0)\nqc.swap(0, 1)\n\nfrom qiskit.quantum_info import Statevector\n\nprint(Statevector(qc).probabilities_dict())",
+  "pennylane": "import pennylane as qml\nfrom numpy import pi\n\ndev = qml.device(\"default.qubit\", wires=2)\n\n@qml.qnode(dev)\ndef circuit():\n    qml.RY(pi/2, wires=0)\n    qml.RZ(-3 * pi/4, wires=1)\n    qml.PhaseShift(0.3, wires=1)\n    qml.adjoint(qml.S)(wires=0)\n    qml.SWAP(wires=[0, 1])\n    return qml.probs()\n\nprint(circuit())",
+  "qasm3": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\n\nqubit[2] q;\nbit[2] c;\n\nry(pi/2) q[0];\nrz(-3 * pi/4) q[1];\np(0.3) q[1];\nsdg q[0];\nswap q[0], q[1];"
+ },
+ "part": {
+  "def": {
+   "version": 1,
+   "num_qubits": 3,
+   "num_clbits": 3,
+   "ops": [
+    {
+     "gate": "h",
+     "targets": [
+      0
+     ]
+    },
+    {
+     "gate": "ccx",
+     "controls": [
+      0,
+      1
+     ],
+     "targets": [
+      2
+     ]
+    },
+    {
+     "gate": "measure",
+     "targets": [
+      2
+     ],
+     "clbits": [
+      2
+     ]
+    },
+    {
+     "gate": "measure",
+     "targets": [
+      0
+     ],
+     "clbits": [
+      0
+     ]
+    }
+   ],
+   "layout": {
+    "columns": []
+   }
+  },
+  "qiskit": "from qiskit import QuantumCircuit\nfrom qiskit_aer import AerSimulator\n\nqc = QuantumCircuit(3, 3)\nqc.h(0)\nqc.ccx(0, 1, 2)\nqc.measure(2, 2)\nqc.measure(0, 0)\n\ncounts = AerSimulator().run(qc, shots=1024).result().get_counts()\nprint(counts)",
+  "pennylane": "import pennylane as qml\n\ndev = qml.device(\"default.qubit\", wires=3, shots=1024)\n\n@qml.qnode(dev)\ndef circuit():\n    qml.Hadamard(wires=0)\n    qml.Toffoli(wires=[0, 1, 2])\n    return qml.counts(wires=[0, 2])\n\nprint(circuit())",
+  "qasm3": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\n\nqubit[3] q;\nbit[3] c;\n\nh q[0];\nccx q[0], q[1], q[2];\nc[2] = measure q[2];\nc[0] = measure q[0];"
+ }
+}

@@ -321,3 +321,29 @@ export async function getModuleTasks(slug: string, number: number, locale: strin
     return null;
   }
 }
+
+// ---------- сохранённые схемы (ТЗ бэкенда, 6.4) ----------
+
+export type SavedCircuit = {
+  id: string;
+  title: string;
+  num_qubits: number;
+  definition: CircuitDef;
+  updated_at: string;
+  /** true — своя схема; false — схема из занятия: конструктор сохранит её копию */
+  editable: boolean;
+};
+
+export type CircuitListItem = { id: string; title: string; num_qubits: number; gates: number; updated_at: string };
+
+/** Схема по id: своя или из занятия; 404 (в том числе чужая) → null. */
+export async function getSavedCircuit(id: string): Promise<SavedCircuit | null> {
+  const c = await get<SavedCircuit>(`/circuits/${encodeURIComponent(id)}`, { withUser: true });
+  // layout нужен конструктору; у схем без раскладки вентили встанут по порядку
+  return c && { ...c, definition: { ...c.definition, layout: c.definition.layout ?? { columns: [] } } };
+}
+
+/** Мои схемы, новые изменения сверху. */
+export async function getMyCircuitList(): Promise<CircuitListItem[]> {
+  return (await get<CircuitListItem[]>("/circuits", { withUser: true, private: true })) ?? [];
+}
