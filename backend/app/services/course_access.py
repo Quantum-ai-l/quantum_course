@@ -337,6 +337,35 @@ async def course_state(
                 )
             )
         }
+    # сколько занятий не пройдено в каждом модуле (опубликованные, не удалённые)
+    lessons_left: dict[uuid.UUID, int] = {}
+    if user and modules:
+        lessons_left = {
+            mid: n
+            for mid, n in (
+                await session.execute(
+                    sa.select(Lesson.module_id, sa.func.count())
+                    .select_from(Lesson)
+                    .outerjoin(
+                        LessonProgress,
+                        sa.and_(
+                            LessonProgress.lesson_id == Lesson.id,
+                            LessonProgress.user_id == user.id,
+                        ),
+                    )
+                    .where(
+                        Lesson.discipline_id == d.id,
+                        Lesson.status == PublishStatus.published,
+                        Lesson.deleted_at.is_(None),
+                        sa.or_(
+                            LessonProgress.status.is_(None),
+                            LessonProgress.status != ProgressStatus.completed,
+                        ),
+                    )
+                    .group_by(Lesson.module_id)
+                )
+            )
+        }
     state = CourseState(d, user, enrollment, [], results)
     active = enrollment is not None and enrollment.status != EnrollmentStatus.dropped
     now = datetime.now(UTC)
@@ -353,13 +382,15 @@ async def course_state(
         row = rows.get(m.id)
         mtasks = by_module.get(m.id, [])
         done = all(passed(t, results.get(t.quiz_id)) for t in mtasks)
-        if row is not None and sync and active and done and row.completed_at is None:
+        # следующий модуль открывается, когда сданы все контрольные задания этого
+        gate = row is not None and done
+        # пройден — задания сданы и занятия пройдены; считается на сейчас: добавленное позже
+        # задание или занятие снова делает модуль непройденным (открытым он остаётся);
+        # completed_at — только дата первого прохождения
+        completed = gate and not lessons_left.get(m.id, 0)
+        if row is not None and sync and active and completed and row.completed_at is None:
             row.completed_at = now
-        # пройден — по заданиям сейчас: добавленное позже задание снова делает модуль
-        # непройденным (открытым он остаётся); completed_at — только дата первого прохождения
-        completed = row is not None and done
-        # следующий модуль — когда этот пройден
-        if sync and active and completed and i + 1 < len(modules):
+        if sync and active and gate and i + 1 < len(modules):
             nxt = modules[i + 1]
             if nxt.id not in rows:
                 unlock(nxt)

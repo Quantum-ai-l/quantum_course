@@ -141,10 +141,10 @@ async def test_access_enroll_postpone(client: Client) -> None:
     progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
     assert progress["enrollment"] is None and not progress["enrolled"]
 
-    # запись: модулей без заданий нет препятствий — открыты оба
+    # запись: модулей без заданий нет препятствий — открыты оба, но не пройдены
     r = await h.post(f"{API}/disciplines/{course['id']}/enroll")
     assert r.status_code == 200, r.text
-    assert [m["status"] for m in r.json()["modules"]] == ["completed", "completed"]
+    assert [m["status"] for m in r.json()["modules"]] == ["open", "open"]
     assert (await _lesson(c, course, 2))["access"] == "open"
     assert (await _view(c, first)) == {"status": "completed", "last_step": 1}
 
@@ -274,9 +274,9 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
     }
     assert (await _lesson(c, course, 2))["access"] == "open"
 
-    # у модуля 2 заданий нет — модуль 3 открылся сразу
+    # у модуля 2 заданий нет — модуль 3 открылся сразу; занятия не пройдены — никто не «пройден»
     progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
-    assert [m["status"] for m in progress["modules"]] == ["completed", "completed", "completed"]
+    assert [m["status"] for m in progress["modules"]] == ["open", "open", "open"]
 
     # новое задание в модуле 1 не закрывает открытые модули
     c.act_as(await c.user(UserRole.admin))
@@ -292,7 +292,7 @@ async def test_modules_in_order_and_control_tasks(client: Client) -> None:
     assert (await _lesson(c, course, 3))["access"] == "open"
     # …но модуль 1 снова не пройден; занятия не пройдены — курс не пройден, хотя задания сданы
     progress = (await h.get(f"{API}/me/disciplines/{course['slug']}/progress")).json()
-    assert [m["status"] for m in progress["modules"]] == ["open", "completed", "completed"]
+    assert [m["status"] for m in progress["modules"]] == ["open", "open", "open"]
     assert progress["enrollment"] == "active"
 
     # другой пользователь: модуль 2 закрыт; после выключения «по порядку» — открыты все
@@ -320,3 +320,44 @@ async def test_preview_module_setting(client: Client) -> None:
     c.state.pop("user")
     assert (await _lesson(c, course, 1))["access"] == "login_required"
     assert (await _lesson(c, course, 2))["access"] == "open"
+
+
+async def _module_statuses(c: Client, course: dict[str, Any]) -> list[str]:
+    r = await c.http.get(f"{API}/me/disciplines/{course['slug']}/progress")
+    return [m["status"] for m in r.json()["modules"]]
+
+
+async def test_module_without_tasks_completed_by_lessons(client: Client) -> None:
+    c, h = client, client.http
+    course = await _course(c)
+    c.act_as(await c.user())
+    r = await h.post(f"{API}/disciplines/{course['id']}/enroll")
+    # заданий нет: следующий модуль открыт, но ни один модуль не пройден
+    assert [m["status"] for m in r.json()["modules"]] == ["open", "open"]
+    # пройдены занятия модуля — он пройден, второй ещё нет
+    await _view(c, await _lesson(c, course, 1))
+    assert await _module_statuses(c, course) == ["completed", "open"]
+    await _view(c, await _lesson(c, course, 2))
+    assert await _module_statuses(c, course) == ["completed", "completed"]
+
+
+async def test_module_task_passed_lessons_left(client: Client) -> None:
+    c, h = client, client.http
+    course = await _course(c)
+    m1 = course["modules"][0]
+    r = await h.post(f"{API}/admin/modules/{m1['id']}/tasks", json={"titles": {"ru": "Зачёт"}})
+    task = r.json()["id"]
+    r = await h.put(
+        f"{API}/admin/quizzes/{task}",
+        json={"titles": {"ru": "Зачёт"}, "questions": [_text_question("Вопрос?", "да")]},
+    )
+    assert r.status_code == 200, r.text
+    c.act_as(await c.user())
+    await h.post(f"{API}/disciplines/{course['id']}/enroll")
+    assert await _module_statuses(c, course) == ["open", "locked"]
+    done = await _attempt(c, task, [{"text": "да"}])
+    assert done["passed"]
+    # задание сдано, модуль 2 открыт, но занятие модуля 1 не пройдено — он не «пройден»
+    assert await _module_statuses(c, course) == ["open", "open"]
+    await _view(c, await _lesson(c, course, 1))
+    assert await _module_statuses(c, course) == ["completed", "open"]
