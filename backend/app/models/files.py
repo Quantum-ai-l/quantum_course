@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, INET, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -24,6 +24,8 @@ class File(UUIDPk, CreatedAt, Base):
     mime_type: Mapped[str] = mapped_column(sa.Text, nullable=False)
     size_bytes: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
     sha256: Mapped[str | None] = mapped_column(sa.Text)
+    # ширины готовых копий картинки; копия лежит по ключу `{object_key}_w{ширина}`
+    variants: Mapped[list[int] | None] = mapped_column(ARRAY(sa.Integer))
 
 
 class Certificate(UUIDPk, Base):

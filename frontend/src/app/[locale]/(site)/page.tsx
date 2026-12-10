@@ -86,10 +86,10 @@ export default async function HomePage({
                 </Link>
               </EmptyState>
             ) : (
-              <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-4 md:grid-cols-2">
                 {results.map((d) => (
                   <li key={d.slug}>
-                    <CourseCard course={d} />
+                    <CourseCard course={d} variant="compact" />
                   </li>
                 ))}
               </ul>

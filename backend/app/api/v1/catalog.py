@@ -57,6 +57,10 @@ router = APIRouter(tags=["catalog"])
 Locale = Annotated[str, Query(pattern="^(kk|ru|en)$")]
 
 
+def cover_url(d: Discipline) -> str | None:
+    return f"/api/v1/files/{d.cover_file_id}" if d.cover_file_id else None
+
+
 def pick(rows: dict[str, Any], locale: str) -> Any:
     """Перевод на языке или русский."""
     return rows.get(locale) or rows.get("ru")
@@ -289,6 +293,7 @@ async def list_disciplines(
                 "level": d.level.value if d.level else None,
                 "direction": dir_item,
                 "authors": authors,
+                "cover_url": cover_url(d),
             }
         )
     return out
@@ -361,6 +366,7 @@ async def syllabus(slug: str, session: SessionDep, locale: Locale = "ru") -> dic
         "updated_at": d.updated_at.isoformat(),
         "title": dtr.title,
         "summary": dtr.summary or "",
+        "cover_url": cover_url(d),
         "languages": await _content_locales(session, [lesson.id for lesson in lessons]),
         "outcomes": [pick(otr[o.id], locale).text for o in outcomes if otr[o.id]],
         "modules": [

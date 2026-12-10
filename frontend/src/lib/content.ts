@@ -77,6 +77,7 @@ export type Syllabus = {
   lessons: { id: string; number: number; slug: string; module: number; duration_min: number; is_preview: boolean; title: string; parts: Part[] }[];
   labs: { id: string; number: number; title: string; goal: string; lesson_number: number | null; requires_device: boolean; device: string | null; min_fidelity: number | null }[];
   authors: { name: string; role: string }[];
+  cover_url?: string | null;
 };
 
 export type LessonData = {
@@ -169,7 +170,7 @@ export const getLessonStep = (slug: string, lesson: string, step: number, locale
 
 
 /** Навигация курса: то, что нужно LessonShell и CourseNav. */
-export type CourseOutline = Pick<Syllabus, "slug" | "code" | "title"> & {
+export type CourseOutline = Pick<Syllabus, "slug" | "code" | "title" | "cover_url"> & {
   modules: Pick<Syllabus["modules"][number], "number" | "title">[];
   lessons: Pick<Syllabus["lessons"][number], "number" | "slug" | "module" | "title">[];
 };
@@ -202,6 +203,8 @@ export type CatalogItem = {
   level?: CourseLevel | null;
   direction?: { slug: string; title: string } | null;
   authors?: string[];
+  /** обложка 16:9, `/api/v1/files/{id}`; копии `?w=320|800|1600` */
+  cover_url?: string | null;
 };
 
 export type CourseLevel = "beginner" | "intermediate" | "advanced";

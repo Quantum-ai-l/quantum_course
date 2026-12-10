@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from urllib.parse import quote
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Response, UploadFile
+from fastapi import APIRouter, Header, Query, Response, UploadFile
 from fastapi.params import File as FileParam
 
 from app.api.deps import OptionalUser, StaffUser
@@ -20,7 +20,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.ids import uuid7
 from app.db.session import SessionDep
-from app.models import Discipline, File, LessonBlock, LibraryItem
+from app.models import Discipline, File, LessonBlock, LibraryItem, User
 from app.models.common import UserRole
 from app.services import storage
 
@@ -100,6 +100,8 @@ async def _is_public(session: SessionDep, file_id: uuid.UUID) -> bool:
         sa.select(LessonBlock.id).where(LessonBlock.file_id == file_id).limit(1),
         sa.select(LibraryItem.id).where(LibraryItem.file_id == file_id).limit(1),
         sa.select(Discipline.id).where(Discipline.pdf_file_id == file_id).limit(1),
+        sa.select(Discipline.id).where(Discipline.cover_file_id == file_id).limit(1),
+        sa.select(User.id).where(User.avatar_file_id == file_id).limit(1),
     ):
         if await session.scalar(stmt):
             return True
@@ -107,26 +109,42 @@ async def _is_public(session: SessionDep, file_id: uuid.UUID) -> bool:
 
 
 @router.get("/files/{file_id}")
-async def download(file_id: uuid.UUID, session: SessionDep, user: OptionalUser) -> Response:
+async def download(
+    file_id: uuid.UUID,
+    session: SessionDep,
+    user: OptionalUser,
+    w: Annotated[int | None, Query(ge=1)] = None,
+    if_none_match: Annotated[str | None, Header()] = None,
+) -> Response:
     row = await session.get(File, file_id)
+    public = row is not None and await _is_public(session, file_id)
     allowed = row is not None and (
-        await _is_public(session, file_id)
-        or (user is not None and (user.role == UserRole.admin or user.id == row.owner_id))
+        public or (user is not None and (user.role == UserRole.admin or user.id == row.owner_id))
     )
     # чужой или несуществующий файл — одинаково 404 (ТЗ бэкенда, 5)
     if row is None or not allowed:
         raise AppError(404, "NOT_FOUND", "File not found")
-    data = await storage.get_object(row.bucket, row.object_key)
+    # содержимое по id не меняется (новая картинка — новый файл): публичное кэшируется навсегда
+    cache = "public, max-age=31536000, immutable" if public else "private, max-age=3600"
+    etag = f'"{row.sha256}"' if row.sha256 else None
+    if etag and if_none_match is not None and etag in [t.strip() for t in if_none_match.split(",")]:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": cache})
+    key = row.object_key
+    if row.variants:
+        # ближайшая копия не уже запрошенной, иначе самая большая
+        largest = max(row.variants)
+        fit = [v for v in row.variants if w is not None and v >= w]
+        key = storage.variant_key(row.object_key, min(fit) if fit else largest, largest)
+    data = await storage.get_object(row.bucket, key)
     inline = row.mime_type.startswith("image/") or row.mime_type == "application/pdf"
-    return Response(
-        content=data,
-        media_type=row.mime_type,
-        headers={
-            # имя может быть кириллицей — только в форме RFC 5987
-            "Content-Disposition": f"{'inline' if inline else 'attachment'}; "
-            f"filename*=UTF-8''{quote(row.filename)}",
-            "Cache-Control": "private, max-age=3600",
-            "Content-Security-Policy": "default-src 'none'; sandbox",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    headers = {
+        # имя может быть кириллицей — только в форме RFC 5987
+        "Content-Disposition": f"{'inline' if inline else 'attachment'}; "
+        f"filename*=UTF-8''{quote(row.filename)}",
+        "Cache-Control": cache,
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if etag:
+        headers["ETag"] = etag
+    return Response(content=data, media_type=row.mime_type, headers=headers)

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ClipboardCheck, FlaskConical, GripVertical, Plus, S
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ImageUploadButton } from "@/components/ui/ImageUploadButton";
 import { Notice } from "@/components/ui/Notice";
 import { Link, useRouter } from "@/i18n/routing";
 import { ApiError } from "@/lib/api";
@@ -27,6 +28,7 @@ export function DisciplineEditor({ id }: { id: string }) {
   const format = useFormatter();
   const te = useTranslations("errors");
   const [deleting, setDeleting] = useState(false);
+  const [removingCover, setRemovingCover] = useState(false);
   const { isTeacher, refresh: refreshAdmin } = useAdmin();
   const [returning, setReturning] = useState(false);
   const router = useRouter();
@@ -426,6 +428,34 @@ export function DisciplineEditor({ id }: { id: string }) {
                   <Save aria-hidden="true" size={16} strokeWidth={1.5} /> {t("save")}
                 </Button>
               </div>
+              {/* Обложка курса (09.12): превью 16:9, загрузка через окно вырезки */}
+              <section aria-labelledby="course-cover" className="flex flex-col gap-4 border-t border-line pt-6">
+                <h3 id="course-cover" className="font-sans text-base font-semibold">{t("cover")}</h3>
+                {course.cover_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`${course.cover_url}?w=800`} alt="" className="aspect-video w-full max-w-90 rounded border border-line object-cover" />
+                ) : (
+                  <div className="flex aspect-video w-full max-w-90 items-center justify-center rounded border border-dashed border-line px-4 text-center text-code text-muted">{t("coverEmpty")}</div>
+                )}
+                <p className="text-code text-muted">{t("coverHint")}</p>
+                <div className="flex flex-wrap items-center gap-4">
+                  <ImageUploadButton
+                    kind="cover"
+                    label={course.cover_url ? t("coverReplace") : t("coverUpload")}
+                    code={course.code}
+                    disabled={busy}
+                    onUpload={async (blob) => {
+                      const { cover_url } = await courseApi.setCover(course.id, blob);
+                      setCourse((c) => (c ? { ...c, cover_url } : c));
+                    }}
+                  />
+                  {course.cover_url && (
+                    <button type="button" disabled={busy} onClick={() => setRemovingCover(true)} className="inline-flex h-11 items-center gap-2 rounded border border-line px-4 text-danger hover:border-danger disabled:opacity-40">
+                      <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} /> {t("coverDelete")}
+                    </button>
+                  )}
+                </div>
+              </section>
               {canDelete && (
                 <div className="border-t border-line pt-6">
                   <button type="button" disabled={busy} onClick={() => setDeleting(true)} className="inline-flex h-11 items-center gap-2 rounded border border-line px-4 text-danger hover:border-danger disabled:opacity-40">
@@ -455,6 +485,20 @@ export function DisciplineEditor({ id }: { id: string }) {
           danger
           onConfirm={() => void removeCourse()}
           onCancel={() => setDeleting(false)}
+        />
+      )}
+
+      {removingCover && (
+        <ConfirmDialog
+          title={t("coverDeleteTitle")}
+          text={t("coverDeleteText")}
+          confirm={t("coverDelete")}
+          danger
+          onConfirm={() => {
+            setRemovingCover(false);
+            void run(() => courseApi.removeCover(course.id), t("coverDeleted"));
+          }}
+          onCancel={() => setRemovingCover(false)}
         />
       )}
 

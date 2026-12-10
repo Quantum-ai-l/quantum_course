@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/routing";
 import { clearApiToken } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { avatarSrc, useMyAvatar } from "@/lib/use-avatar";
 import { Dropdown, menuItemClass } from "./Dropdown";
 
-/** Инициалы для квадрата 44 px вместо аватара (спецификация, экран 14). */
+/** Инициалы для круга 32 px вместо аватара (спецификация, экран 14). */
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -25,6 +26,8 @@ export function UserMenu() {
   const t = useTranslations("nav");
   const { data, isPending } = authClient.useSession();
   const router = useRouter();
+  // аватар берём из GET /me (в сессии Better Auth только картинка провайдера), после загрузки в профиле обновляется по событию
+  const avatar = useMyAvatar(!!data);
 
   // Пока проверяется сессия — пустое место той же ширины, без мигания кнопки.
   if (isPending) return <span className="inline-block h-11 w-24" aria-hidden="true" />;
@@ -42,6 +45,7 @@ export function UserMenu() {
 
   const { user } = data;
   const isAdmin = user.role === "admin";
+  const avatarUrl = avatar === undefined ? (user.image ?? null) : avatar;
 
   return (
     <Dropdown
@@ -50,9 +54,14 @@ export function UserMenu() {
         <>
           <span
             aria-hidden="true"
-            className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink font-mono text-code font-medium text-ink"
+            className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-ink font-mono text-label font-medium tracking-normal text-ink"
           >
-            {initials(user.name)}
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarSrc(avatarUrl, 64)} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              initials(user.name)
+            )}
           </span>
           <ChevronDown aria-hidden="true" size={16} strokeWidth={1.5} className="text-muted" />
         </>

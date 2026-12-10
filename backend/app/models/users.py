@@ -43,6 +43,10 @@ class User(UUIDPk, Timestamps, Base):
     email_verified: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default="false")
     full_name: Mapped[str] = mapped_column(sa.Text, nullable=False)
     image_url: Mapped[str | None] = mapped_column(sa.Text)
+    # свой загруженный аватар; показывается вместо image_url (аватар провайдера)
+    avatar_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("files.id", "SET NULL"), index=True
+    )
     role: Mapped[UserRole] = mapped_column(
         pg_enum(UserRole, "user_role"), nullable=False, server_default=UserRole.student.value
     )
@@ -54,6 +58,13 @@ class User(UUIDPk, Timestamps, Base):
     )
     # None — без ограничений; считается в сервисе (курсы с owner_id = пользователь)
     course_limit: Mapped[int | None] = mapped_column(sa.SmallInteger)
+
+    @property
+    def avatar_url(self) -> str | None:
+        """Свой аватар, иначе аватар провайдера."""
+        if self.avatar_file_id is not None:
+            return f"/api/v1/files/{self.avatar_file_id}"
+        return self.image_url
 
 
 class AuthAccount(UUIDPk, Timestamps, Base):

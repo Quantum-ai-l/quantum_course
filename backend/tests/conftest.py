@@ -47,6 +47,7 @@ async def db() -> AsyncIterator[AsyncConnection]:
 class Client:
     def __init__(self, http: httpx.AsyncClient, session: AsyncSession, state: dict[str, User]):
         self.http, self.session, self.state = http, session, state
+        self.objects: dict[str, bytes] = {}  # поддельное хранилище файлов
 
     async def user(self, role: UserRole = UserRole.student) -> User:
         u = User(
@@ -77,7 +78,11 @@ async def client(db: AsyncConnection, monkeypatch: pytest.MonkeyPatch) -> AsyncI
     async def get(bucket: str, key: str) -> bytes:
         return objects[key]
 
+    async def delete(bucket: str, key: str) -> None:
+        objects.pop(key, None)
+
     monkeypatch.setattr(storage, "put_object", put)
+    monkeypatch.setattr(storage, "delete_object", delete)
     monkeypatch.setattr(storage, "get_object", get)
 
     async def _session() -> AsyncIterator[AsyncSession]:
@@ -92,6 +97,7 @@ async def client(db: AsyncConnection, monkeypatch: pytest.MonkeyPatch) -> AsyncI
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
         c = Client(http, session, state)
+        c.objects = objects
         c.act_as(await c.user(UserRole.admin))
         yield c
     app.dependency_overrides.clear()

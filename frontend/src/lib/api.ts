@@ -87,6 +87,25 @@ export async function uploadFile(file: File): Promise<{ id: string; url: string;
   return res.json();
 }
 
+/** Загрузка вырезанной картинки (PUT multipart, поле file): обложка курса, аватар. */
+export async function uploadImage<T>(path: string, blob: Blob): Promise<T> {
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const send = async (token: string | null) => {
+    const form = new FormData();
+    form.append("file", blob, `image.${ext}`);
+    try {
+      return await fetch(`${API_URL}${path}`, { method: "PUT", body: form, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    } catch {
+      throw new ApiError(0, "NETWORK_ERROR");
+    }
+  };
+  const token = await getToken();
+  let res = await send(token);
+  if (res.status === 401 && token) res = await send(await getToken(true));
+  if (!res.ok) throw await parseError(res);
+  return (await res.json()) as T;
+}
+
 export async function api<T>(path: string, { method = "GET", body, auth = true, keepalive = false, signal }: Options = {}): Promise<T> {
   const send = async (token: string | null) => {
     const headers: Record<string, string> = {};

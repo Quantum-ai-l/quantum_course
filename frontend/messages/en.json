@@ -484,7 +484,12 @@
         "github": "GitHub",
         "microsoft": "Microsoft",
         "apple": "Apple"
-      }
+      },
+      "avatarUpload": "Upload photo",
+      "avatarReplace": "Replace photo",
+      "avatarDelete": "Delete photo",
+      "avatarDeleteTitle": "Delete the photo?",
+      "avatarDeleteText": "Your initials (or the picture from the account you signed in with) will be shown instead."
     }
   },
   "lesson": {
@@ -989,7 +994,16 @@
         "advanced": "Advanced"
       },
       "directionRequired": "Choose the course direction.",
-      "levelRequired": "Choose the course level."
+      "levelRequired": "Choose the course level.",
+      "cover": "Cover",
+      "coverEmpty": "No cover",
+      "coverHint": "Shown in the catalog and on the home page. Aspect ratio 16:9.",
+      "coverUpload": "Upload cover",
+      "coverReplace": "Replace",
+      "coverDelete": "Delete cover",
+      "coverDeleteTitle": "Delete the cover?",
+      "coverDeleteText": "The course card will show a placeholder with the course code.",
+      "coverDeleted": "Cover deleted"
     },
     "lesson": {
       "notFound": "Lesson not found.",
@@ -1372,6 +1386,42 @@
       "returned": "Returned",
       "published": "Published",
       "archived": "Archived"
+    }
+  },
+  "imageCrop": {
+    "title": {
+      "cover": "Course cover",
+      "avatar": "Profile photo"
+    },
+    "hint": {
+      "cover": "Cover 16:9. Best at 1600×900 px, at least 1280×720. JPG, PNG or WebP up to 10 MB.",
+      "avatar": "Square, at least 400×400 px. JPG, PNG or WebP up to 5 MB."
+    },
+    "cropperLabel": "Image area. Arrow keys move the image, plus and minus change the zoom.",
+    "zoom": "Zoom",
+    "blurry": "The picture will look blurry",
+    "tooSmall": {
+      "cover": "The selected area is smaller than 640×360 px and cannot be saved. Zoom out or choose another picture.",
+      "avatar": "The selected area is smaller than 128×128 px and cannot be saved. Zoom out or choose another picture."
+    },
+    "previewCard": "Card in the catalog",
+    "previewThumb": "Thumbnail on the home page",
+    "loadError": "The picture could not be opened. Choose another file.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "close": "Close dialog",
+    "error": {
+      "FILE_TOO_LARGE": "The file is larger than {mb} MB.",
+      "FILE_TYPE_NOT_ALLOWED": "Only JPG, PNG or WebP files can be uploaded.",
+      "IMAGE_TOO_SMALL": "The picture is too small.",
+      "IMAGE_TOO_LARGE": "The picture dimensions are too large.",
+      "IMAGE_INVALID": "The file cannot be opened as a picture.",
+      "RATE_LIMITED": "Too many uploads, wait a minute.",
+      "NETWORK_ERROR": "No connection to the server. Check your internet connection.",
+      "NOT_AUTHENTICATED": "Sign in first.",
+      "FORBIDDEN": "Not enough permissions.",
+      "UNKNOWN": "Could not save. Try again."
     }
   }
 }

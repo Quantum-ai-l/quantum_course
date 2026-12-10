@@ -2,6 +2,7 @@ import { Check, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { CourseCover } from "@/components/home/CourseCover";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { ProgressLine } from "@/components/ui/ProgressLine";
@@ -251,7 +252,9 @@ export default async function SyllabusPage({ params }: { params: Params }) {
 
       {/* Боковая панель */}
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="flex flex-col gap-6 rounded border border-line p-6">
+        <div className="flex flex-col gap-6 overflow-hidden rounded border border-line p-6">
+          {/* обложка — верх карточки, на всю её ширину (ТЗ фронтенда, 5.0г) */}
+          <CourseCover code={d.code} coverUrl={d.cover_url} sizes="(min-width: 1024px) 360px, 100vw" className="-mx-6 -mt-6 border-b border-line" />
           <div className="flex flex-col gap-2">
             <p className="text-label uppercase text-muted">{t("progress")}</p>
             <div className="flex items-baseline justify-between">

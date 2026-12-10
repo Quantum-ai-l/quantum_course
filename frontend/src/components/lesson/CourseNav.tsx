@@ -1,3 +1,4 @@
+import { CourseCover } from "@/components/home/CourseCover";
 import { Check, Lock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
@@ -26,6 +27,7 @@ export async function CourseNav({
   return (
     <nav aria-label={t("courseNav")} className="flex flex-col gap-4 py-6">
       <Link href={`/disciplines/${discipline.slug}`} className="flex flex-col gap-1 px-6 hover:text-primary">
+        <CourseCover code={discipline.code} coverUrl={discipline.cover_url} sizes="192px" className="mb-2 rounded border border-line" />
         <span className="font-mono text-label text-muted">{discipline.code}</span>
         <span className="text-code font-medium text-ink">{discipline.title}</span>
       </Link>

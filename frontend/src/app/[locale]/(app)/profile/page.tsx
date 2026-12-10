@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { AvatarEditor } from "@/components/app/AvatarEditor";
 import { ProfileSettings } from "@/components/app/ProfileSettings";
 import { ProgressLine } from "@/components/ui/ProgressLine";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -11,15 +12,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "app.nav" });
   return { title: `${t("profile")} · QazQuantum` };
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -36,14 +28,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      {/* Карточка пользователя: инициалы в квадрате 60 px вместо фотографии */}
-      <section className="flex flex-col gap-6 rounded border border-line p-6 md:flex-row md:items-center">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-15 w-15 shrink-0 items-center justify-center rounded border border-ink font-mono text-h4 text-ink"
-        >
-          {initials(user.name)}
-        </span>
+      {/* Карточка пользователя: круг 96 px с фото или инициалами (09.12) */}
+      <section className="flex flex-col gap-6 rounded border border-line p-6">
+        <AvatarEditor name={user.name} providerImage={user.image ?? null} />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-h3">{user.name}</h1>
           <p className="font-mono text-code text-muted">{user.email}</p>

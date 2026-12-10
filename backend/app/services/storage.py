@@ -52,9 +52,23 @@ def _get(bucket: str, key: str) -> bytes:
     return body
 
 
+def _delete(bucket: str, key: str) -> None:
+    _client().delete_object(Bucket=bucket, Key=key)
+
+
 async def put_object(bucket: str, key: str, data: bytes, mime: str) -> None:
     await asyncio.to_thread(_put, bucket, key, data, mime)
 
 
 async def get_object(bucket: str, key: str) -> bytes:
     return await asyncio.to_thread(_get, bucket, key)
+
+
+async def delete_object(bucket: str, key: str) -> None:
+    """Удалить объект; отсутствующий объект S3 не считает ошибкой."""
+    await asyncio.to_thread(_delete, bucket, key)
+
+
+def variant_key(object_key: str, width: int, largest: int) -> str:
+    """Ключ копии в хранилище: самая большая лежит по основному ключу."""
+    return object_key if width == largest else f"{object_key}_w{width}"

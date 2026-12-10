@@ -1,5 +1,5 @@
 import type { QuizDraftQuestion } from "@/components/admin/QuizEditor";
-import { api } from "@/lib/api";
+import { api, uploadImage } from "@/lib/api";
 
 /** Ответы API редактора дисциплины (backend/app/api/v1/admin_courses.py). */
 export type Texts = { kk: string; ru: string; en: string };
@@ -22,6 +22,8 @@ export type CourseStructure = ReviewInfo & {
   /** 1.8: slug направления и уровень; null / нет поля — не выбрано */
   direction?: string | null;
   level?: CourseLevel | null;
+  /** обложка 16:9: `/api/v1/files/{id}` (копии `?w=...`), null — нет */
+  cover_url?: string | null;
   /** «Модули по порядку» */
   sequential: boolean;
   titles: Texts;
@@ -69,6 +71,9 @@ export const courseApi = {
     }>,
   ) =>
     api(`/admin/disciplines/${id}`, { method: "PATCH", body }),
+  /** Обложка курса: загрузка вырезки (PUT multipart) и удаление. */
+  setCover: (id: string, blob: Blob) => uploadImage<{ cover_url: string }>(`/admin/disciplines/${id}/cover`, blob),
+  removeCover: (id: string) => api(`/admin/disciplines/${id}/cover`, { method: "DELETE" }),
   /** Направления для выбора в карточке курса (публичный GET, без токена). */
   directions: (locale: string) => api<{ slug: string; title: string }[]>(`/directions?locale=${locale}`, { auth: false }),
   publish: (id: string) => api(`/admin/disciplines/${id}/publish`, { method: "POST" }),

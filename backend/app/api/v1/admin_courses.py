@@ -6,10 +6,11 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, UploadFile
+from fastapi.params import File as FileParam
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +34,7 @@ from app.models import (
 )
 from app.models.common import CourseLevel, PublishStatus, UserRole
 from app.services import audit
+from app.services import images as images_service
 from app.services import lessons as lessons_service
 from app.services import permissions as perm
 
@@ -238,6 +240,7 @@ async def get_discipline(
         if d.direction_id
         else None,
         **await _review_fields(session, d),
+        "cover_url": f"/api/v1/files/{d.cover_file_id}" if d.cover_file_id else None,
         "titles": _texts(dtr),
         "summaries": _texts(dtr, "summary"),
         "modules": [
@@ -438,6 +441,52 @@ async def patch_discipline(
         client_ip(request),
     )
     return {"ok": True}
+
+
+@router.put("/disciplines/{discipline_id}/cover")
+async def put_cover(
+    discipline_id: uuid.UUID,
+    file: Annotated[UploadFile, FileParam()],
+    request: Request,
+    session: SessionDep,
+    user: StaffUser,
+) -> dict[str, str]:
+    """Обложка курса 16:9 (ТЗ бэкенда, 10.1). Старая обложка удаляется."""
+    d = await perm.authorize_course(session, user, "course.edit", discipline_id)
+    data = await file.read(images_service.COVER.max_bytes + 1)
+    new = await images_service.save_image(session, user.id, data, images_service.COVER, "cover")
+    old_id, d.cover_file_id = d.cover_file_id, new.id
+    await session.flush()
+    await images_service.delete_file(session, old_id)
+    await audit.record(
+        session,
+        "edit_discipline",
+        user.id,
+        "discipline",
+        d.id,
+        {"fields": ["cover"]},
+        client_ip(request),
+    )
+    return {"cover_url": f"/api/v1/files/{new.id}"}
+
+
+@router.delete("/disciplines/{discipline_id}/cover", status_code=204)
+async def delete_cover(
+    discipline_id: uuid.UUID, request: Request, session: SessionDep, user: StaffUser
+) -> None:
+    d = await perm.authorize_course(session, user, "course.edit", discipline_id)
+    old_id, d.cover_file_id = d.cover_file_id, None
+    await session.flush()
+    await images_service.delete_file(session, old_id)
+    await audit.record(
+        session,
+        "edit_discipline",
+        user.id,
+        "discipline",
+        d.id,
+        {"fields": ["cover"]},
+        client_ip(request),
+    )
 
 
 @router.post("/disciplines/{discipline_id}/publish")

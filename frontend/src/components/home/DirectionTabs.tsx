@@ -79,10 +79,10 @@ export function DirectionTabs({
           aria-labelledby={`tab-${tab.slug}`}
           hidden={tab.slug !== active}
         >
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2">
             {(courses[tab.slug] ?? []).map((c) => (
               <li key={c.slug}>
-                <CourseCard course={c} />
+                <CourseCard course={c} variant="compact" />
               </li>
             ))}
           </ul>

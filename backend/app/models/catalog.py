@@ -76,6 +76,9 @@ class Discipline(UUIDPk, Timestamps, SoftDelete, Base):
     pdf_file_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), fk("files.id", "SET NULL"), index=True
     )
+    cover_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), fk("files.id", "SET NULL"), index=True
+    )
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), fk("users.id", "SET NULL"), index=True
     )

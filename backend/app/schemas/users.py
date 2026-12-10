@@ -15,6 +15,7 @@ class UserOut(BaseModel):
     email: str
     full_name: str
     image_url: str | None
+    avatar_url: str | None
     role: Literal["student", "teacher", "admin"]
     locale: Locale
     lab_access: bool
