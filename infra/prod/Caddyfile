@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# FastAPI
+	handle /api/v1/* {
+		reverse_proxy backend:8000
+	}
+
+	# Next.js и Better Auth (/api/auth/*)
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

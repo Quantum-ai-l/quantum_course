@@ -1,0 +1,140 @@
+# Запуск на сервере. Инструкция: docs/deploy.md
+# docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+name: qazquantum
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+asyncpg://quantum:${POSTGRES_PASSWORD}@db:5432/quantum
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT: http://s3:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+  S3_BUCKET: quantum
+  AUTH_JWKS_URL: http://frontend:3000/api/auth/jwks
+  AUTH_ISSUER: ${SITE_URL}
+  AUTH_AUDIENCE: ${SITE_URL}
+  CORS_ORIGINS: ${SITE_URL}
+  APP_BASE_URL: ${SITE_URL}
+  APP_ENV: production
+  SMTP_HOST: mail
+  SMTP_PORT: "587"
+  MAIL_FROM: ${MAIL_FROM}
+
+x-backend: &backend
+  <<: *common
+  image: qazquantum-backend
+  env_file: ${ENV_FILE:-.env.production}
+  environment: *backend-env
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  db:
+    <<: *common
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: quantum
+      POSTGRES_USER: quantum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quantum -d quantum"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    <<: *common
+    image: redis:7-alpine
+
+  s3:
+    <<: *common
+    image: chrislusf/seaweedfs
+    command: server -dir=/data -s3 -s3.port=8333
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+    volumes: [s3data:/data]
+
+  backend:
+    <<: *backend
+    build: ./backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+  worker:
+    <<: *backend
+    pull_policy: never  # образ собирает сервис backend
+    command: celery -A app.workers.celery_app worker -l info -c 2 -Q default,content
+
+  sim-worker:
+    <<: *backend
+    pull_policy: never  # образ собирает сервис backend
+    command: celery -A app.workers.celery_app worker -l info -Q sim -c 1 -n sim@%h
+    mem_limit: 1g
+    cpus: 1
+
+  frontend:
+    <<: *common
+    image: qazquantum-frontend
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        NEXT_PUBLIC_API_URL: ${SITE_URL}/api/v1
+    # напрямую, без pnpm: corepack не будет скачивать его при каждом создании контейнера
+    command: node_modules/.bin/next start
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      API_INTERNAL_URL: http://backend:8000/api/v1
+      BETTER_AUTH_URL: ${SITE_URL}
+      AUTH_ISSUER: ${SITE_URL}
+      AUTH_AUDIENCE: ${SITE_URL}
+      AUTH_DATABASE_URL: postgres://quantum:${POSTGRES_PASSWORD}@db:5432/quantum
+      SMTP_HOST: mail
+      SMTP_PORT: "587"
+      MAIL_FROM: ${MAIL_FROM}
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+
+  # приложение шлёт письма без пароля, а этот ретранслятор входит на ваш SMTP-сервер
+  mail:
+    <<: *common
+    image: boky/postfix
+    environment:
+      ALLOWED_SENDER_DOMAINS: ${MAIL_DOMAIN}
+      RELAYHOST: ${SMTP_RELAY_HOST}
+      RELAYHOST_USERNAME: ${SMTP_RELAY_USER:-}
+      RELAYHOST_PASSWORD: ${SMTP_RELAY_PASSWORD:-}
+      # без STARTTLS внутри сети Docker: самоподписанный сертификат приложение отвергает
+      POSTFIX_smtpd_tls_security_level: none
+    volumes: [mailqueue:/var/spool/postfix]
+
+  # HTTPS: сертификат Let's Encrypt выпускается и продлевается сам
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./infra/prod/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on: [frontend, backend]
+
+volumes:
+  pgdata:
+  s3data:
+  mailqueue:
+  caddydata:
+  caddyconfig:
