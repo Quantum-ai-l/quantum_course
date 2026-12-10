@@ -111,6 +111,8 @@ services:
       mail: { condition: service_started }
 
   # приложение шлёт письма без пароля, а этот ретранслятор входит на ваш SMTP-сервер
+  # Образ хранит /etc/postfix в безымянном томе, и старый пароль переживает пересоздание.
+  # После смены SMTP_RELAY_* пересоздавать так: up -d --force-recreate -V mail
   mail:
     <<: *common
     image: boky/postfix
@@ -121,6 +123,8 @@ services:
       RELAYHOST_PASSWORD: ${SMTP_RELAY_PASSWORD:-}
       # без STARTTLS внутри сети Docker: самоподписанный сертификат приложение отвергает
       POSTFIX_smtpd_tls_security_level: none
+      # у многих серверов нет IPv6: без этого первая попытка к Gmail всегда «Network is unreachable»
+      POSTFIX_inet_protocols: ipv4
     volumes: [mailqueue:/var/spool/postfix]
 
   # единственный вход в приложение; HTTPS даёт общий прокси сервера

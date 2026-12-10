@@ -441,6 +441,7 @@ qq build && qq up -d
 | После смены `SITE_URL` фронтенд ходит по старому адресу | адрес вшит в сборку: `qq build frontend && qq up -d` |
 | Загрузка картинки обрывается, `413` | у прокси не задан `client_max_body_size 25m` |
 | Письма не приходят | `qq logs mail` (строки `status=` и `authentication failed`), `qq logs frontend` (строки `[mail]`), `qq exec mail postqueue -p` |
+| В логах mail `535 Username and Password not accepted` | для Gmail нужен пароль приложения, а не пароль от почты. После правки `SMTP_RELAY_*` пересоздайте сервис с ключом `-V`: `qq up -d --force-recreate -V mail`, иначе останется старый пароль. Затем `qq exec mail postqueue -f` |
 | Симуляция висит в очереди | `qq logs sim-worker` |
 | Сборка обрывается, `Killed` | не хватает памяти. Добавьте подкачку: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile` |
 | Кончается место | `docker system df`, `docker image prune -f`, `docker builder prune -f` |
