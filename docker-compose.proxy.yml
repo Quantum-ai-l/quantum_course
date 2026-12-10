@@ -1,0 +1,13 @@
+# Только если общий прокси сервера сам работает в Docker (Nginx Proxy Manager, Traefik, Caddy).
+# Подключает web к его сети под именем qazquantum-web. См. docs/deploy.md, раздел 7.
+services:
+  web:
+    networks:
+      default:
+      proxy:
+        aliases: [qazquantum-web]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK}

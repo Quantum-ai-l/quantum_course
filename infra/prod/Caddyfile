@@ -1,13 +1,22 @@
-{$DOMAIN} {
+# Внутренний разбор адресов. HTTPS и сертификат — на общем прокси сервера (docs/deploy.md).
+{
+	auto_https off
+	servers {
+		# IP посетителя берём из заголовков внешнего прокси, иначе лимиты запросов будут общими на всех
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
 	encode zstd gzip
 
 	# FastAPI
 	handle /api/v1/* {
-		reverse_proxy backend:8000
+		reverse_proxy qq-backend:8000
 	}
 
 	# Next.js и Better Auth (/api/auth/*)
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy qq-frontend:3000
 	}
 }

@@ -1,81 +1,69 @@
 # Запуск QazQuantum на сервере
 
-Инструкция для чистого сервера с Ubuntu 22.04 или 24.04. Все команды выполняются на сервере, если не сказано иначе.
+Инструкция для сервера, где уже работает Docker и другие сайты. QazQuantum не занимает порты 80 и 443 и не трогает чужие контейнеры: он слушает один внутренний порт, а ваш общий прокси (Nginx, Nginx Proxy Manager, Traefik или Caddy) направляет на него домен и выдаёт HTTPS.
 
-## Что получится
+## Как это устроено
 
 ```
-Интернет ──443──> caddy ──┬── /api/v1/*  ──> backend (FastAPI)
-                          └── всё остальное ──> frontend (Next.js, вход)
+Интернет ──443──> ваш общий прокси (HTTPS) ──> web :8090 ──┬── /api/v1/*  ──> backend (FastAPI)
+                                                         └── остальное  ──> frontend (Next.js, вход)
 
-внутри сети Docker: db (PostgreSQL), redis, s3 (файлы), worker, sim-worker, mail
+внутри своей сети Docker: db (PostgreSQL), redis, s3 (файлы), worker, sim-worker, mail
 ```
 
-Наружу открыты только порты 80 и 443. HTTPS-сертификат выпускается и продлевается сам.
+- Все контейнеры в проекте Docker `qazquantum`, тома называются `qazquantum_*`. С другими сайтами ничего не пересекается.
+- Порт `8090` открыт только для самого сервера (`127.0.0.1`), из интернета он недоступен.
+- База, Redis и хранилище файлов наружу не открыты.
 
 | Файл | Назначение |
 |---|---|
-| `docker-compose.prod.yml` | состав сервисов для сервера |
-| `infra/prod/Caddyfile` | HTTPS и разбор адресов |
+| `docker-compose.prod.yml` | сервисы для сервера |
+| `docker-compose.proxy.yml` | подключение к сети прокси, если прокси работает в Docker |
+| `infra/prod/Caddyfile` | внутренний разбор адресов (не HTTPS) |
 | `.env.production.example` | образец настроек |
-| `frontend/Dockerfile` | сборка фронтенда |
 
 Обычный `docker-compose.yml` и `make up` на сервере **не использовать**: это режим разработки, он открывает базу в интернет и не отправляет настоящие письма.
 
-## 0. Что подготовить
+Ниже `quantum.duckdns.org` — пример, везде подставляйте свой домен из DuckDNS.
 
-| Что | Требование |
+## 1. Проверить сервер
+
+```bash
+ssh ВАШ_ПОЛЬЗОВАТЕЛЬ@IP_СЕРВЕРА
+
+# домен смотрит на этот сервер: оба IP должны совпасть
+getent hosts quantum.duckdns.org
+curl -4 -s ifconfig.me; echo
+
+# свободная память и диск: нужно около 1,5 ГБ памяти и 10 ГБ диска
+free -h
+df -h /
+
+# порт 8090 свободен: команда ничего не должна вывести
+ss -ltn | grep ':8090 '
+```
+
+Если порт 8090 занят, возьмите любой свободный (например 8091) и впишите его в `HTTP_PORT` в разделе 3.
+
+Если у сервера постоянный IP, обновлять DuckDNS по расписанию не нужно: запись, которую вы уже поменяли, сохранится.
+
+**Узнайте, какой у вас общий прокси.** От этого зависит раздел 7:
+
+```bash
+docker ps --format '{{.Names}}\t{{.Image}}\t{{.Ports}}' | grep -E ':80->|:443->'
+sudo ss -ltnp | grep -E ':(80|443) '
+```
+
+| Что увидели | Ваш прокси |
 |---|---|
-| Сервер | 2 ядра, 4 ГБ памяти, 30 ГБ диска, публичный IP, доступ по SSH |
-| Домен | например `quantum.example.kz`. Без домена HTTPS не заработает |
-| Почтовый ящик для отправки | адрес SMTP-сервера, порт 587, логин и пароль |
-| Репозиторий | файлы из таблицы выше должны быть закоммичены и отправлены в GitHub |
+| контейнер с образом `jc21/nginx-proxy-manager` | Nginx Proxy Manager, раздел 7.2 |
+| контейнер `traefik` | Traefik, раздел 7.3 |
+| контейнер `caddy` | Caddy, раздел 7.4 |
+| контейнеров на 80/443 нет, порт держит процесс `nginx` | Nginx на самом сервере, раздел 7.1 |
 
-В покое сервисы занимают около 1,1 ГБ памяти, при сборке нужно заметно больше. Если памяти только 2 ГБ, добавьте файл подкачки:
+## 2. Код
 
-```bash
-sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
-sudo mkswap /swapfile && sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-```
-
-## 1. Домен
-
-В панели регистратора домена создайте запись:
-
-| Тип | Имя | Значение |
-|---|---|---|
-| A | `quantum` (или `@` для корня) | IP сервера |
-
-Проверка (должен показать IP сервера, обновление занимает от минут до нескольких часов):
-
-```bash
-getent hosts quantum.example.kz
-```
-
-## 2. Сервер
-
-```bash
-ssh root@IP_СЕРВЕРА
-
-apt update && apt upgrade -y
-apt install -y git ufw
-
-# Docker вместе с docker compose
-curl -fsSL https://get.docker.com | sh
-
-# брандмауэр
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw enable
-```
-
-Проверка: `docker compose version`.
-
-## 3. Код
-
-Для закрытого репозитория серверу нужен ключ:
+Для закрытого репозитория серверу нужен ключ (если ключа ещё нет):
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
@@ -85,18 +73,19 @@ cat ~/.ssh/id_ed25519.pub
 Скопируйте строку в GitHub: репозиторий → Settings → Deploy keys → Add deploy key. Право на запись не включайте.
 
 ```bash
+sudo mkdir -p /opt/quantum && sudo chown $USER: /opt/quantum
 git clone git@github.com:Quantum-ai-l/quantum_course.git /opt/quantum
 cd /opt/quantum
 ```
 
-## 4. Настройки
+## 3. Настройки
 
 ```bash
 cp .env.production.example .env.production
 chmod 600 .env.production
 ```
 
-Сгенерируйте четыре разных секрета (команду выполните для каждого):
+Сгенерируйте три разных секрета (команду выполните для каждого):
 
 ```bash
 openssl rand -hex 32
@@ -106,46 +95,59 @@ openssl rand -hex 32
 
 | Переменная | Что вписать |
 |---|---|
-| `DOMAIN` | `quantum.example.kz`, без `https://` |
-| `SITE_URL` | `https://quantum.example.kz`, без `/` в конце |
+| `SITE_URL` | `https://quantum.duckdns.org`, без `/` в конце |
+| `HTTP_PORT` | `8090` или другой свободный порт из раздела 1 |
+| `PROXY_NETWORK` | только для прокси в Docker, см. раздел 7; иначе оставить пустым |
 | `POSTGRES_PASSWORD` | секрет 1 |
 | `BETTER_AUTH_SECRET` | секрет 2 |
 | `S3_SECRET_KEY` | секрет 3 |
-| `SEED_ADMIN_PASSWORD`, `SEED_USER_PASSWORD` | секрет 4 и ещё один; нужны только для варианта Б в разделе 6 |
+| `SEED_ADMIN_PASSWORD`, `SEED_USER_PASSWORD` | любые длинные пароли; нужны только для варианта Б в разделе 6 |
 
 `POSTGRES_PASSWORD` после первого запуска в файле просто так не поменять: пароль уже записан в базу. `BETTER_AUTH_SECRET` тоже не меняйте: им зашифрованы ключи входа. Сохраните копию `.env.production` в надёжном месте.
 
 ### Почта
 
-Без работающей почты никто не сможет зарегистрироваться: нужно подтверждение адреса. Приложение отдаёт письма сервису `mail`, а он пересылает их через ваш SMTP-сервер.
+Сайт сам отправляет письма: подтверждение почты при регистрации, сброс пароля, ссылку для входа. Без работающей почты никто не сможет зарегистрироваться. Отправитель — `mrera000@gmail.com`.
 
-| Переменная | Пример для Gmail |
+| Переменная | Значение |
 |---|---|
-| `MAIL_FROM` | `you@gmail.com` |
-| `MAIL_DOMAIN` | `gmail.com` (домен из `MAIL_FROM`) |
+| `MAIL_FROM` | `mrera000@gmail.com` |
+| `MAIL_DOMAIN` | `gmail.com` |
 | `SMTP_RELAY_HOST` | `[smtp.gmail.com]:587` (скобки обязательны) |
-| `SMTP_RELAY_USER` | `you@gmail.com` |
-| `SMTP_RELAY_PASSWORD` | пароль приложения (Аккаунт Google → Безопасность → Пароли приложений, нужна двухэтапная проверка) |
+| `SMTP_RELAY_USER` | `mrera000@gmail.com` |
+| `SMTP_RELAY_PASSWORD` | пароль приложения, без пробелов |
 
-Gmail подходит для запуска и небольшого числа пользователей. Для постоянной работы лучше ящик на своём домене или почтовый сервис, с записями SPF и DKIM из его инструкции, иначе письма будут попадать в спам.
+Пароль приложения — не пароль от почты, а отдельный код из 16 букв:
 
-## 5. Первый запуск
+1. Войдите в этот аккаунт Google и включите двухэтапную проверку: myaccount.google.com → Безопасность.
+2. Откройте myaccount.google.com/apppasswords и создайте пароль с названием `QazQuantum`.
+3. Впишите его только в `.env.production` на сервере, никуда больше.
 
-Чтобы не писать длинную команду каждый раз, добавьте сокращение `dc`:
+## 4. Сокращение для команд
+
+Все команды проекта длинные, поэтому заведём сокращение `qq`. Если прокси работает в Docker (разделы 7.2–7.4), добавляется второй файл:
 
 ```bash
-echo "alias dc='docker compose --env-file .env.production -f docker-compose.prod.yml'" >> ~/.bashrc
+# прокси на самом сервере (раздел 7.1)
+echo "alias qq='docker compose --project-directory /opt/quantum --env-file /opt/quantum/.env.production -f /opt/quantum/docker-compose.prod.yml'" >> ~/.bashrc
+
+# ИЛИ прокси в Docker (разделы 7.2–7.4)
+echo "alias qq='docker compose --project-directory /opt/quantum --env-file /opt/quantum/.env.production -f /opt/quantum/docker-compose.prod.yml -f /opt/quantum/docker-compose.proxy.yml'" >> ~/.bashrc
+
 source ~/.bashrc
-cd /opt/quantum
 ```
 
-Соберите образы (первый раз 5–15 минут):
+Выполните **одну** из двух строк `echo`. Дальше `qq ps`, `qq logs` и так далее работают из любой папки и затрагивают только QazQuantum.
+
+## 5. Сборка
 
 ```bash
-dc build
+qq build
 ```
 
-Предупреждение `Compiled with warnings` про `jose` и `Edge Runtime` сборке не мешает. Если сборка оборвалась на `pip install` или `pnpm install`, запустите её ещё раз: чаще всего это сбой сети.
+Первый раз 5–15 минут. Сборка нагружает процессор, другие сайты в это время могут отвечать медленнее, поэтому лучше собирать, когда посетителей мало.
+
+Предупреждение `Compiled with warnings` про `jose` и `Edge Runtime` сборке не мешает. Если сборка оборвалась на `pip install` или `pnpm install`, запустите её ещё раз: чаще всего это сбой сети. Если в выводе `Killed`, не хватает памяти, см. раздел 12.
 
 ## 6. Данные
 
@@ -171,29 +173,29 @@ docker compose start s3
 Отправьте оба файла на сервер:
 
 ```bash
-scp quantum.dump files.tar.gz root@IP_СЕРВЕРА:/opt/quantum/
+scp quantum.dump files.tar.gz ВАШ_ПОЛЬЗОВАТЕЛЬ@IP_СЕРВЕРА:/opt/quantum/
 ```
 
-**На сервере.** Команды удаляют базу и файлы на сервере, поэтому выполняйте их только при первом запуске или восстановлении из копии:
+**На сервере.** Команды удаляют базу и файлы QazQuantum на сервере, поэтому выполняйте их только при первом запуске или восстановлении из копии. Другие сайты они не затрагивают.
 
 ```bash
 cd /opt/quantum
-dc up -d db s3
+qq up -d db s3
 sleep 15
 
 # база
-dc exec -T db sh -c 'dropdb -U quantum --force quantum && createdb -U quantum quantum && pg_restore -U quantum -d quantum --no-owner' < quantum.dump
+qq exec -T db sh -c 'dropdb -U quantum --force quantum && createdb -U quantum quantum && pg_restore -U quantum -d quantum --no-owner' < quantum.dump
 
 # ключи и сессии зашифрованы секретом компьютера: удаляем, они создадутся заново
-dc exec -T db psql -U quantum -d quantum -c 'TRUNCATE auth_sessions, auth_jwks;'
+qq exec -T db psql -U quantum -d quantum -c 'TRUNCATE auth_sessions, auth_jwks;'
 
 # файлы
-dc stop s3
+qq stop s3
 docker run --rm -v qazquantum_s3data:/data -v "$PWD:/backup" alpine sh -c 'rm -rf /data/* && tar xzf /backup/files.tar.gz -C /data'
 
 # довести базу до версии кода и запустить всё
-dc up -d
-dc exec backend alembic upgrade head
+qq up -d
+qq exec backend alembic upgrade head
 
 rm quantum.dump files.tar.gz
 ```
@@ -205,35 +207,137 @@ rm quantum.dump files.tar.gz
 Курс QC 101 из 14 занятий, устройства, глоссарий и демо-пользователи:
 
 ```bash
-dc up -d
-dc exec backend alembic upgrade head
-dc exec backend python -m app.seed
-dc exec backend sh -c 'for f in app/content/qc101/*.json; do python -m app.import_lesson "$f" || exit 1; done'
+qq up -d
+qq exec backend alembic upgrade head
+qq exec backend python -m app.seed
+qq exec backend sh -c 'for f in app/content/qc101/*.json; do python -m app.import_lesson "$f" || exit 1; done'
 ```
 
-## 7. Администратор
+### Проверка без домена
 
-1. Откройте `https://quantum.example.kz`.
+```bash
+qq ps                                           # все сервисы в состоянии Up
+curl -s http://127.0.0.1:8090/api/v1/ready; echo # {"db":"ok","redis":"ok","s3":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8090/ru   # 200
+```
+
+Для прокси в Docker вместо этого: `docker run --rm --network ИМЯ_СЕТИ curlimages/curl -s http://qazquantum-web/api/v1/ready`.
+
+## 7. Подключить домен к общему прокси
+
+Выполните **один** подраздел, по таблице из раздела 1. Во всех вариантах прокси должен передавать заголовки `Host`, `X-Forwarded-For` и `X-Forwarded-Proto`. Без них не работает вход и не считаются лимиты запросов.
+
+### 7.1. Nginx на самом сервере
+
+`PROXY_NETWORK` оставьте пустым, сокращение `qq` — первый вариант из раздела 4.
+
+```bash
+sudo tee /etc/nginx/sites-available/qazquantum >/dev/null <<'EOF'
+server {
+    listen 80;
+    server_name quantum.duckdns.org;
+
+    # аватары, обложки, PDF занятий — до 20 МБ
+    client_max_body_size 25m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+EOF
+sudo ln -s /etc/nginx/sites-available/qazquantum /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# сертификат Let's Encrypt; certbot сам допишет HTTPS в этот файл
+sudo certbot --nginx -d quantum.duckdns.org
+```
+
+Если `certbot` не установлен: `sudo apt install -y certbot python3-certbot-nginx`. Если на сервере sites-enabled не используется, положите файл в `/etc/nginx/conf.d/qazquantum.conf`.
+
+`X-Forwarded-For $remote_addr` сделано намеренно: так посетитель не сможет подделать свой IP и обойти лимиты.
+
+### 7.2. Nginx Proxy Manager
+
+1. Узнайте сеть контейнера NPM:
+
+   ```bash
+   docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' ИМЯ_КОНТЕЙНЕРА_NPM
+   ```
+
+2. Впишите её в `.env.production`: `PROXY_NETWORK=имя_сети`. Сокращение `qq` — второй вариант из раздела 4. Затем `qq up -d`.
+3. В панели NPM: Hosts → Proxy Hosts → Add Proxy Host:
+   - Domain Names: `quantum.duckdns.org`
+   - Scheme: `http`, Forward Hostname: `qazquantum-web`, Forward Port: `80`
+   - включить Block Common Exploits и Websockets Support
+   - вкладка SSL: Request a new SSL Certificate, Force SSL, HTTP/2 Support
+   - вкладка Advanced: `client_max_body_size 25m;`
+
+### 7.3. Traefik
+
+1. Узнайте сеть Traefik так же, как в 7.2, и впишите её в `PROXY_NETWORK`. Сокращение `qq` — второй вариант.
+2. Посмотрите в настройках Traefik имена точки входа HTTPS (часто `websecure`) и выпуска сертификатов (часто `letsencrypt`):
+
+   ```bash
+   docker inspect ИМЯ_КОНТЕЙНЕРА_TRAEFIK | grep -E 'entrypoints|certresolver'
+   ```
+
+3. Допишите в `docker-compose.proxy.yml` у сервиса `web`, подставив эти имена и домен:
+
+   ```yaml
+       labels:
+         traefik.enable: "true"
+         traefik.docker.network: ${PROXY_NETWORK}
+         traefik.http.routers.qazquantum.rule: Host(`quantum.duckdns.org`)
+         traefik.http.routers.qazquantum.entrypoints: websecure
+         traefik.http.routers.qazquantum.tls.certresolver: letsencrypt
+         traefik.http.services.qazquantum.loadbalancer.server.port: "80"
+   ```
+
+4. `qq up -d`. Эту правку не коммитьте: она для одного сервера. При `git pull` git может попросить сначала её убрать: `git stash`, `git pull`, `git stash pop`.
+
+### 7.4. Caddy в Docker
+
+1. Сеть Caddy впишите в `PROXY_NETWORK`, сокращение `qq` — второй вариант, затем `qq up -d`.
+2. Добавьте в Caddyfile общего Caddy и перезагрузите его (`docker exec ИМЯ caddy reload --config /etc/caddy/Caddyfile`):
+
+   ```
+   quantum.duckdns.org {
+       request_body {
+           max_size 25MB
+       }
+       reverse_proxy qazquantum-web:80
+   }
+   ```
+
+Если общий Caddy установлен на самом сервере, а не в Docker, вместо `qazquantum-web:80` укажите `127.0.0.1:8090` и не задавайте `PROXY_NETWORK`.
+
+## 8. Администратор
+
+1. Откройте `https://quantum.duckdns.org`.
 2. Зарегистрируйтесь своей почтой и перейдите по ссылке из письма. Если аккаунт уже перенесён с компьютера (вариант А), этот шаг не нужен.
 3. Выдайте себе роль:
 
-```bash
-dc exec backend python -m app.make_admin ваша@почта
-```
+   ```bash
+   qq exec backend python -m app.make_admin ваша@почта
+   ```
 
 4. **Обязательно** заблокируйте демо-аккаунты, у них общие тестовые пароли:
 
-```bash
-dc exec -T db psql -U quantum -d quantum -c "UPDATE users SET banned_at = now() WHERE email LIKE '%@digitalem.kz'; DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE banned_at IS NOT NULL);"
-```
+   ```bash
+   qq exec -T db psql -U quantum -d quantum -c "UPDATE users SET banned_at = now() WHERE email IN ('admin@digitalem.kz','user@digitalem.kz','user2@digitalem.kz','teacher@digitalem.kz'); DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE banned_at IS NOT NULL);"
+   ```
 
-Если среди адресов `@digitalem.kz` есть настоящие сотрудники, перечислите демо-адреса по одному: `admin@`, `user@`, `user2@`, `teacher@`.
-
-## 8. Проверка
+## 9. Проверка
 
 ```bash
-dc ps                                             # все сервисы в состоянии Up
-curl https://quantum.example.kz/api/v1/ready      # {"db":"ok","redis":"ok","s3":"ok"}
+qq ps
+curl -s https://quantum.duckdns.org/api/v1/ready; echo    # {"db":"ok","redis":"ok","s3":"ok"}
 ```
 
 В браузере:
@@ -244,33 +348,37 @@ curl https://quantum.example.kz/api/v1/ready      # {"db":"ok","redis":"ok","s3"
 - [ ] вход по паролю и по ссылке из письма работает;
 - [ ] конструктор схем считает схему;
 - [ ] меню админки видно под вашим аккаунтом;
-- [ ] загрузка аватара работает.
+- [ ] загрузка аватара работает;
+- [ ] другие сайты на сервере открываются как раньше.
 
-## 9. Вход через Google, GitHub, Microsoft, Apple (по желанию)
+## 10. Вход через Google, GitHub, Microsoft, Apple (по желанию)
 
 Кнопка появляется, только если заданы оба ключа. В кабинете провайдера укажите адрес возврата:
 
 ```
-https://quantum.example.kz/api/auth/callback/google
-https://quantum.example.kz/api/auth/callback/github
-https://quantum.example.kz/api/auth/callback/microsoft
-https://quantum.example.kz/api/auth/callback/apple
+https://quantum.duckdns.org/api/auth/callback/google
+https://quantum.duckdns.org/api/auth/callback/github
+https://quantum.duckdns.org/api/auth/callback/microsoft
+https://quantum.duckdns.org/api/auth/callback/apple
 ```
 
-Впишите ключи в `.env.production` и выполните `dc up -d`.
+Впишите ключи в `.env.production` и выполните `qq up -d`.
 
-## 10. Резервные копии
+## 11. Резервные копии и обновление
 
-Скрипт копирует базу и файлы, хранит 14 дней:
+### Копии
+
+Скрипт копирует базу и файлы QazQuantum, хранит 14 дней. В строке `QQ=` при прокси в Docker допишите `-f docker-compose.proxy.yml`.
 
 ```bash
 cat > /opt/quantum-backup.sh <<'EOF'
 #!/bin/sh
 set -e
 cd /opt/quantum
+QQ="docker compose --env-file .env.production -f docker-compose.prod.yml"
 mkdir -p backups
 day=$(date +%F)
-docker compose --env-file .env.production -f docker-compose.prod.yml exec -T db pg_dump -Fc -U quantum quantum > backups/db-$day.dump
+$QQ exec -T db pg_dump -Fc -U quantum quantum > backups/db-$day.dump
 docker run --rm -v qazquantum_s3data:/data:ro -v /opt/quantum/backups:/backup alpine tar czf /backup/files-$day.tar.gz -C /data .
 find backups -type f -mtime +14 -delete
 EOF
@@ -278,14 +386,14 @@ chmod +x /opt/quantum-backup.sh
 /opt/quantum-backup.sh && ls -lh /opt/quantum/backups
 
 # каждый день в 03:00
-(crontab -l 2>/dev/null; echo "0 3 * * * /opt/quantum-backup.sh >> /var/log/quantum-backup.log 2>&1") | crontab -
+(crontab -l 2>/dev/null; echo "0 3 * * * /opt/quantum-backup.sh >> /opt/quantum/backups/backup.log 2>&1") | crontab -
 ```
 
-Копии на том же сервере не спасут при потере диска. Раз в неделю скачивайте их к себе: `scp -r root@IP_СЕРВЕРА:/opt/quantum/backups .`
+Если на сервере уже настроено общее копирование, добавьте в него папку `/opt/quantum/backups`. Копии на том же сервере не спасут при потере диска, поэтому раз в неделю скачивайте их к себе: `scp -r ВАШ_ПОЛЬЗОВАТЕЛЬ@IP_СЕРВЕРА:/opt/quantum/backups .`
 
 Восстановление: команды из раздела 6, вариант А, с нужными файлами копии.
 
-## 11. Обновление
+### Обновление
 
 Сначала на компьютере: коммит и `git push`. Затем на сервере:
 
@@ -293,16 +401,18 @@ chmod +x /opt/quantum-backup.sh
 cd /opt/quantum
 /opt/quantum-backup.sh
 git pull
-dc build
-dc run --rm backend alembic upgrade head
-dc up -d
+qq build
+qq run --rm backend alembic upgrade head
+qq up -d
 docker image prune -f
 ```
+
+`docker image prune -f` удаляет только образы без имени, оставшиеся от старых сборок. Образы других сайтов, которые используются, он не трогает.
 
 Если в обновлении изменились занятия в `backend/app/content/`, загрузите их отдельно:
 
 ```bash
-dc exec backend python -m app.import_lesson app/content/qc101/05-single-gates.json
+qq exec backend python -m app.import_lesson app/content/qc101/05-single-gates.json
 ```
 
 Загрузка заменяет все шаги этого занятия, включая правки через админку и прогресс студентов по нему.
@@ -312,25 +422,27 @@ dc exec backend python -m app.import_lesson app/content/qc101/05-single-gates.js
 ```bash
 git log --oneline -5          # найти прежний коммит
 git checkout КОММИТ
-dc build && dc up -d
+qq build && qq up -d
 ```
 
 Если обновление включало миграции, восстановите также базу из копии, сделанной перед ним. Вернуться к последней версии: `git checkout main`.
 
 ## 12. Если что-то не работает
 
-Логи: `dc logs -f --tail 100 ИМЯ`, где имя — `caddy`, `frontend`, `backend`, `worker`, `sim-worker`, `mail`, `db`.
+Логи: `qq logs -f --tail 100 ИМЯ`, где имя — `web`, `frontend`, `backend`, `worker`, `sim-worker`, `mail`, `db`. Логи общего прокси смотрите там, где вы их обычно смотрите.
 
 | Признак | Где смотреть и что делать |
 |---|---|
-| Сайт не открывается или ошибка сертификата | `dc logs caddy`. Проверьте DNS (раздел 1) и открытые порты 80, 443, в том числе в брандмауэре хостинга |
-| 502 | `dc ps`: какой сервис не запущен, затем его логи |
-| Ошибка 500 на страницах, `column ... does not exist` в логах backend | не применены миграции: `dc exec backend alembic upgrade head` |
-| Письма не приходят | `dc logs mail` (строки `status=` и `authentication failed`), `dc logs frontend` (строки `[mail]`), `dc exec mail postqueue -p` |
-| Вход не работает, `403 Invalid origin` | `SITE_URL` не совпадает с адресом в браузере (`www`, `http`) |
-| После смены `SITE_URL` фронтенд ходит по старому адресу | адрес вшит в сборку: `dc build frontend && dc up -d` |
-| Симуляция висит в очереди | `dc logs sim-worker` |
-| Сборка обрывается, `Killed` | не хватает памяти: добавьте подкачку (раздел 0) |
+| Ошибка сертификата | сертификат выдаёт общий прокси: его логи; проверьте `getent hosts quantum.duckdns.org` |
+| 502 Bad Gateway | прокси не достаёт до QazQuantum. `qq ps`; для прокси на сервере: `curl http://127.0.0.1:8090/ru`; для прокси в Docker: заданы ли `PROXY_NETWORK` и второй файл в `qq` |
+| Открылся другой сайт | у прокси два правила на один домен или неверный `server_name` |
+| Ошибка 500, в логах backend `column ... does not exist` | не применены миграции: `qq exec backend alembic upgrade head` |
+| Вход не работает, `403 Invalid origin` | `SITE_URL` не совпадает с адресом в браузере или прокси не передаёт `Host` и `X-Forwarded-Proto` |
+| После смены `SITE_URL` фронтенд ходит по старому адресу | адрес вшит в сборку: `qq build frontend && qq up -d` |
+| Загрузка картинки обрывается, `413` | у прокси не задан `client_max_body_size 25m` |
+| Письма не приходят | `qq logs mail` (строки `status=` и `authentication failed`), `qq logs frontend` (строки `[mail]`), `qq exec mail postqueue -p` |
+| Симуляция висит в очереди | `qq logs sim-worker` |
+| Сборка обрывается, `Killed` | не хватает памяти. Добавьте подкачку: `sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile` |
 | Кончается место | `docker system df`, `docker image prune -f`, `docker builder prune -f` |
 
-`dc down` останавливает сервисы, данные сохраняются. **`dc down -v` удаляет базу, файлы и сертификаты** — не выполняйте без свежей копии.
+`qq down` останавливает только QazQuantum, данные сохраняются. **`qq down -v` удаляет базу и файлы QazQuantum** — не выполняйте без свежей копии. Команды `docker system prune --volumes` и `docker volume prune` на общем сервере не используйте: они удаляют данные остановленных проектов, в том числе чужих.

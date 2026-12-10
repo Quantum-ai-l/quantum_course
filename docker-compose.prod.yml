@@ -67,6 +67,9 @@ services:
     <<: *backend
     build: ./backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    networks:
+      default:
+        aliases: [qq-backend]
 
   worker:
     <<: *backend
@@ -90,6 +93,9 @@ services:
         NEXT_PUBLIC_API_URL: ${SITE_URL}/api/v1
     # напрямую, без pnpm: corepack не будет скачивать его при каждом создании контейнера
     command: node_modules/.bin/next start
+    networks:
+      default:
+        aliases: [qq-frontend]
     env_file: ${ENV_FILE:-.env.production}
     environment:
       API_INTERNAL_URL: http://backend:8000/api/v1
@@ -117,24 +123,17 @@ services:
       POSTFIX_smtpd_tls_security_level: none
     volumes: [mailqueue:/var/spool/postfix]
 
-  # HTTPS: сертификат Let's Encrypt выпускается и продлевается сам
-  caddy:
+  # единственный вход в приложение; HTTPS даёт общий прокси сервера
+  web:
     <<: *common
     image: caddy:2-alpine
-    environment:
-      DOMAIN: ${DOMAIN}
     ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${HTTP_PORT:-8090}:80"
     volumes:
       - ./infra/prod/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddydata:/data
-      - caddyconfig:/config
     depends_on: [frontend, backend]
 
 volumes:
   pgdata:
   s3data:
   mailqueue:
-  caddydata:
-  caddyconfig:
